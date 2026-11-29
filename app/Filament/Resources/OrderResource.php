@@ -312,6 +312,8 @@ class OrderResource extends Resource
     {
         return [
             'index' => Pages\ListOrders::route('/'),
+            'warehouse' => Pages\ListWarehouseProcessingOrders::route('/warehouse-processing'),
+            'outputs' => Pages\ListShippedOutputsOrders::route('/outputs'),
             'create' => Pages\CreateOrder::route('/create'),
             'view' => Pages\ViewOrder::route('/{record}'),
         ];

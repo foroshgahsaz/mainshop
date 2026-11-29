@@ -375,6 +375,11 @@ class Order extends Model
         ], true);
     }
 
+    public function canExitWarehouse(): bool
+    {
+        return $this->status === self::STATUS_WAREHOUSE_PROCESSING;
+    }
+
     public function stockWasDeducted(): bool
     {
         return (bool) $this->stock_reserved;

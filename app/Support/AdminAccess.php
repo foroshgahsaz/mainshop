@@ -319,6 +319,18 @@ class AdminAccess
         return static::isFullAdmin($user) || static::isAccountantOnly($user);
     }
 
+    /** خروج از انبار → ارسال شده (مدیر سیستم یا حسابداری). */
+    public static function canExitWarehouseInAdmin(?User $user = null): bool
+    {
+        return static::isFullAdmin($user) || static::isAccountantOnly($user);
+    }
+
+    /** یادداشت روی سفارش در پنل ادمین (خصوصی برای حسابداری). */
+    public static function canAddOrderNotesInAdmin(?User $user = null): bool
+    {
+        return static::canEditOrdersInAdmin($user) || static::isAccountantOnly($user);
+    }
+
     /**
      * بلوک «مدیریت سفارش» در جزئیات: ویرایش کامل برای staff؛ برای حسابداری فقط مسیر پردازش انبار.
      */

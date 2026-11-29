@@ -1231,6 +1231,8 @@ $settings->site();       // نام سایت، لوگو، ...
 | Page | URL | کار |
 |------|-----|-----|
 | List | `/admin/orders` | لیست + فیلتر — ستون کاربر فقط **نام**؛ فیلتر **روش پرداخت** = درگاه‌های فعال (`PaymentGatewayCatalog`) + پرداخت در محل؛ دکمه **خروجی اکسل** (ستون **موبایل مشتری** + فیلترهای جدول) → `GET /admin/orders/export` (`OrderExcelExportService` / OpenSpout) |
+| Warehouse queue | `/admin/orders/warehouse-processing` | فقط `warehouse_processing`؛ دکمه **خروج از انبار** |
+| Outputs | `/admin/orders/outputs` | فقط `shipped` (پس از خروج انبار) |
 | View | `/admin/orders/{id}` | جزئیات، timeline، items؛ دکمه **PDF فاکتور** (همان قالب `pdf/sales-invoice` نماینده) برای سفارش‌های سایت و پیش‌فاکتور |
 
 **View custom:** `resources/views/filament/orders/` — items table، notes
@@ -1419,6 +1421,7 @@ resources/views/layouts/shop.blade.php
 
 | تاریخ | توضیح |
 |-------|--------|
+| 2026-11-29 | حسابداری: منو پردازش انبار + خروجی‌ها؛ خروج از انبار → `shipped` + لاگ؛ یادداشت خصوصی حسابدار |
 | 2026-11-29 | سفارش سایت ادمین: روش پرداخت = آخرین پرداخت موفق؛ ویرایش آدرس پس از پرداخت؛ ردیف هزینه/تخفیف فاکتور (`ShopOrderAdminService`) |
 | 2026-11-26 | مدیر فروش: **محصولات من** — نمایش legacy بدون `created_by` اگر `last_edited_by` همان مدیر؛ `shop:backfill-product-created-by` |
 | 2026-11-26 | مدیر فروش: منوی **محصولات من** (`/admin/products/mine`) — فیلتر `created_by_user_id` + ستون آخرین ویرایش‌کننده؛ فیلد `products.created_by_user_id` |

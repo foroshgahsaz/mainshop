@@ -4,6 +4,7 @@ namespace App\Services\Order;
 
 use App\Models\CouponUsage;
 use App\Models\Order;
+use App\Models\OrderNote;
 use App\Models\Payment;
 use App\Models\User;
 use App\Notifications\OrderCanceledNotification;
@@ -183,6 +184,30 @@ class OrderService
         }
 
         return $this->updateStatus($order, Order::STATUS_WAREHOUSE_PROCESSING, $actor);
+    }
+
+    /** خروج از انبار (پردازش انبار → ارسال شده) — حسابداری / ادمین. */
+    public function exitWarehouseToShipped(Order $order, ?User $actor = null, ?string $trackingCode = null): Order
+    {
+        $order = $order->fresh(['user']);
+
+        if (! $order->canExitWarehouse()) {
+            throw new \RuntimeException('خروج از انبار فقط برای سفارش‌های «پردازش انبار» مجاز است.');
+        }
+
+        $shipped = $this->markShipped($order, $trackingCode, $actor);
+
+        if ($actor) {
+            $this->orderLog->byUser(
+                $shipped,
+                $actor,
+                'خروج از انبار انجام شد؛ سفارش به لیست خروجی‌ها منتقل شد.',
+                OrderNote::TYPE_PRIVATE,
+                'warehouse_exit',
+            );
+        }
+
+        return $shipped->fresh(['user', 'notes.author']);
     }
 
     public function updateTracking(Order $order, ?string $trackingCode, ?User $actor = null): Order

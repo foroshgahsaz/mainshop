@@ -241,6 +241,8 @@
             'menus' => [
                 ['label' => 'سفارش‌ها', 'icon' => 'fa-shopping-bag', 'items' => [
                     ['label' => 'لیست همه', 'url' => OrderResource::getUrl('index'), 'icon' => 'fa-list'],
+                    ['label' => 'پردازش انبار', 'url' => OrderResource::getUrl('warehouse'), 'icon' => 'fa-warehouse'],
+                    ['label' => 'خروجی‌ها', 'url' => OrderResource::getUrl('outputs'), 'icon' => 'fa-truck-ramp-box'],
                 ]],
             ],
         ],

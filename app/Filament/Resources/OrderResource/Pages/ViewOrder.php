@@ -145,6 +145,17 @@ class ViewOrder extends ViewRecord
                 ->action(fn () => $this->advanceOrderToWarehouse());
         }
 
+        if (AdminAccess::canExitWarehouseInAdmin() && $order->canExitWarehouse()) {
+            $actions[] = Actions\Action::make('exitWarehouse')
+                ->label('خروج از انبار')
+                ->icon('heroicon-o-truck')
+                ->color('primary')
+                ->requiresConfirmation()
+                ->modalHeading('خروج از انبار')
+                ->modalDescription('وضعیت به «ارسال شده» تغییر می‌کند؛ سفارش در منوی «خروجی‌ها» دیده می‌شود و تغییر در تاریخچه ثبت می‌شود.')
+                ->action(fn () => $this->exitWarehouseToShipped());
+        }
+
         $actions[] = OrderDeleteActions::pageDeleteAction();
 
         if ($order->isProforma() && $order->hasActiveStockReservation()) {
@@ -189,14 +200,22 @@ class ViewOrder extends ViewRecord
 
     public function addNote(OrderActivityLogger $logger): void
     {
-        if (! AdminAccess::canEditOrdersInAdmin()) {
+        if (! AdminAccess::canAddOrderNotesInAdmin()) {
             return;
         }
 
-        $this->validate([
+        $rules = [
             'newNote' => ['required', 'string', 'max:2000'],
-            'newNoteType' => ['required', 'in:private,customer'],
-        ]);
+        ];
+
+        if (AdminAccess::isAccountantOnly()) {
+            $this->newNoteType = OrderNote::TYPE_PRIVATE;
+            $rules['newNoteType'] = ['required', 'in:private'];
+        } else {
+            $rules['newNoteType'] = ['required', 'in:private,customer'];
+        }
+
+        $this->validate($rules);
 
         $logger->byUser($this->record, auth()->user(), trim($this->newNote), $this->newNoteType);
         $this->newNote = '';
@@ -218,6 +237,23 @@ class ViewOrder extends ViewRecord
             Notification::make()->title('سفارش به پردازش انبار منتقل شد')->success()->send();
         } catch (\RuntimeException $e) {
             Notification::make()->title('انتقال ممکن نیست')->body($e->getMessage())->danger()->send();
+        }
+    }
+
+    public function exitWarehouseToShipped(): void
+    {
+        if (! AdminAccess::canExitWarehouseInAdmin()) {
+            return;
+        }
+
+        try {
+            $tracking = trim($this->editTracking) !== '' ? trim($this->editTracking) : null;
+            app(OrderService::class)->exitWarehouseToShipped($this->record->fresh(), auth()->user(), $tracking);
+            $this->refreshRecord();
+            $this->syncFormFields();
+            Notification::make()->title('خروج از انبار ثبت شد')->success()->send();
+        } catch (\RuntimeException $e) {
+            Notification::make()->title('خروج از انبار ممکن نیست')->body($e->getMessage())->danger()->send();
         }
     }
 

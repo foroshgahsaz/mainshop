@@ -19,6 +19,23 @@
             >
                 تأیید پرداخت — پردازش انبار
             </button>
+        @elseif($order->canExitWarehouse() && \App\Support\AdminAccess::canExitWarehouseInAdmin())
+            <div class="admin-order__field">
+                <label class="admin-order__label">کد رهگیری پست (اختیاری)</label>
+                <input type="text" wire:model="editTracking" class="admin-order__input" dir="ltr" placeholder="POST-...">
+            </div>
+            <button
+                type="button"
+                wire:click="exitWarehouseToShipped"
+                wire:confirm="خروج از انبار انجام شود و سفارش به «ارسال شده» و لیست خروجی‌ها برود؟"
+                class="admin-order__btn admin-order__btn--primary admin-order__btn--block"
+            >
+                خروج از انبار
+            </button>
+        @elseif($order->canExitWarehouse())
+            <p class="admin-order__hint" style="font-size:0.875rem;color:var(--gray-500);">
+                این سفارش در پردازش انبار است؛ خروج از انبار توسط حسابداری یا ادمین انجام می‌شود.
+            </p>
         @else
             <p class="admin-order__hint" style="font-size:0.875rem;color:var(--gray-500);">
                 انتقال به پردازش انبار برای این سفارش در حال حاضر ممکن نیست (پرداخت یا وضعیت نامناسب).

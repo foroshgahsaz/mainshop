@@ -265,6 +265,33 @@ class Order extends Model
         return $this->hasOne(Payment::class)->latestOfMany();
     }
 
+    public function latestSuccessfulPayment(): ?Payment
+    {
+        if ($this->relationLoaded('payments')) {
+            return $this->payments
+                ->where('status', Payment::STATUS_SUCCESS)
+                ->sortByDesc(fn (Payment $payment) => $payment->paid_at?->timestamp ?? $payment->id)
+                ->first();
+        }
+
+        return $this->payments()
+            ->where('status', Payment::STATUS_SUCCESS)
+            ->orderByDesc('paid_at')
+            ->orderByDesc('id')
+            ->first();
+    }
+
+    public function isShopSiteOrder(): bool
+    {
+        return $this->representative_id === null || $this->isDirectShopRepresentativeAttribution();
+    }
+
+    public function canAdminAdjustShopOrderDetails(): bool
+    {
+        return $this->isShopSiteOrder()
+            && ! in_array($this->status, [self::STATUS_CANCELED, self::STATUS_RETURNED, self::STATUS_DELIVERED], true);
+    }
+
     public function couponUsage(): HasOne
     {
         return $this->hasOne(CouponUsage::class);

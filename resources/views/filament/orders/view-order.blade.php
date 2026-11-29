@@ -43,6 +43,9 @@
                     @include('filament.orders.partials.proforma-items-edit', ['order' => $order])
                     @include('filament.orders.partials.proforma-invoice-lines-edit', ['order' => $order])
                     @include('filament.orders.partials.proforma-admin-modals')
+                @elseif($this->canAdminEditShopInvoiceLines)
+                    @include('filament.orders.partials.proforma-invoice-lines-edit', ['order' => $order])
+                    @include('filament.orders.partials.proforma-admin-modals')
                 @endif
 
                 @include('filament.orders.partials.totals', ['order' => $order])

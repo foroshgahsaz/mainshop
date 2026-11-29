@@ -47,7 +47,7 @@
                 <dd>{{ number_format($order->paidAmount()) }} تومان</dd>
             </div>
         @endif
-        @if($order->remainingAmount() > 0 && $order->payment_method === 'online')
+        @if($order->remainingAmount() > 0)
             <div class="admin-order__totals-row">
                 <dt>مانده</dt>
                 <dd>{{ number_format($order->remainingAmount()) }} تومان</dd>

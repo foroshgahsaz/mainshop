@@ -64,23 +64,19 @@ class ShopLabels
         return is_string($label) && $label !== '' ? $label : self::gateway($method);
     }
 
-    /** برچسب روش پرداخت سفارش (لیست ادمین): درگاه واقعی از payments اگر orders.payment_method=online باشد. */
+    /** برچسب روش پرداخت سفارش (لیست ادمین): درگاه آخرین پرداخت موفق، سپس orders.payment_method. */
     public static function orderPaymentMethodLabel(Order $order): string
     {
+        $successful = $order->latestSuccessfulPayment();
+
+        if ($successful !== null && filled($successful->gateway)) {
+            return self::gateway($successful->gateway);
+        }
+
         $method = (string) ($order->payment_method ?? '');
 
         if ($method !== '' && $method !== 'online') {
             return self::paymentMethod($method);
-        }
-
-        if ($method === 'online') {
-            $payment = $order->relationLoaded('payments')
-                ? $order->payments->sortByDesc('id')->first()
-                : $order->payments()->latest('id')->first();
-
-            if ($payment !== null && filled($payment->gateway)) {
-                return self::gateway($payment->gateway);
-            }
         }
 
         return self::paymentMethod($method);

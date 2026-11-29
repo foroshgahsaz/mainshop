@@ -1235,7 +1235,7 @@ $settings->site();       // نام سایت، لوگو، ...
 
 **View custom:** `resources/views/filament/orders/` — items table، notes
 
-**ستون روش پرداخت:** `ShopLabels::orderPaymentMethodLabel()` — برای سفارش‌های قدیمی با `payment_method=online` نام درگاه از آخرین رکورد `payments.gateway` (مثلاً باجت‌پی)؛ سفارش‌های جدید فروشگاه slug درگاه (`bajet`، `tara`، …) را در `orders.payment_method` ذخیره می‌کنند.
+**ستون روش پرداخت:** `ShopLabels::orderPaymentMethodLabel()` — نام درگاه از **آخرین پرداخت موفق** (`payments.status=success`، `paid_at`/`id`)؛ در غیر این صورت از `orders.payment_method`.
 
 **ستون نماینده (خرید مستقیم سایت):** `SHOP_DIRECT_REPRESENTATIVE_ID` (پیش‌فرض `81` — چینی بازار) در `CheckoutService::placeOrder` روی `orders.representative_id` ست می‌شود. این سفارش‌ها `isRepresentativeOrder()` نیستند (`isDirectShopRepresentativeAttribution()`). سفارش‌های قدیمی بدون نماینده: `php artisan shop:assign-direct-shop-representative` (یا `--dry-run`).
 
@@ -1419,6 +1419,7 @@ resources/views/layouts/shop.blade.php
 
 | تاریخ | توضیح |
 |-------|--------|
+| 2026-11-29 | سفارش سایت ادمین: روش پرداخت = آخرین پرداخت موفق؛ ویرایش آدرس پس از پرداخت؛ ردیف هزینه/تخفیف فاکتور (`ShopOrderAdminService`) |
 | 2026-11-26 | مدیر فروش: **محصولات من** — نمایش legacy بدون `created_by` اگر `last_edited_by` همان مدیر؛ `shop:backfill-product-created-by` |
 | 2026-11-26 | مدیر فروش: منوی **محصولات من** (`/admin/products/mine`) — فیلتر `created_by_user_id` + ستون آخرین ویرایش‌کننده؛ فیلد `products.created_by_user_id` |
 | 2026-11-25 | جستجوی SKU: دکمه‌های **بازگردانی** و **حذف برای همیشه** (مدیر سیستم) روی محصولات soft-delete — `ProductDeletionService::restore` / `forceDeleteForever` |

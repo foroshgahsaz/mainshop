@@ -14,7 +14,33 @@ class ShopLabelsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_order_payment_method_label_uses_latest_payment_gateway_for_legacy_online(): void
+    public function test_order_payment_method_label_prefers_latest_successful_payment(): void
+    {
+        $order = $this->makeOrder(['payment_method' => 'parsian']);
+
+        Payment::query()->create([
+            'order_id' => $order->id,
+            'user_id' => $order->user_id,
+            'amount' => $order->final_amount,
+            'gateway' => 'parsian',
+            'status' => Payment::STATUS_PENDING,
+            'tracking_code' => 'PAY1',
+        ]);
+
+        Payment::query()->create([
+            'order_id' => $order->id,
+            'user_id' => $order->user_id,
+            'amount' => $order->final_amount,
+            'gateway' => 'digipay',
+            'status' => Payment::STATUS_SUCCESS,
+            'tracking_code' => 'PAY2',
+            'paid_at' => now(),
+        ]);
+
+        $this->assertSame('دیجی‌پی', ShopLabels::orderPaymentMethodLabel($order->fresh()->load('payments')));
+    }
+
+    public function test_order_payment_method_label_falls_back_to_order_method_without_success(): void
     {
         $order = $this->makeOrder(['payment_method' => 'online']);
 
@@ -27,7 +53,7 @@ class ShopLabelsTest extends TestCase
             'tracking_code' => 'PAY1',
         ]);
 
-        $this->assertSame('باجت‌پی', ShopLabels::orderPaymentMethodLabel($order->fresh()->load('payments')));
+        $this->assertSame('پرداخت آنلاین', ShopLabels::orderPaymentMethodLabel($order->fresh()->load('payments')));
     }
 
     public function test_order_payment_method_label_uses_stored_gateway_slug(): void

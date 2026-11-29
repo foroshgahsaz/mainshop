@@ -63,6 +63,43 @@ class OrderInvoiceTotalsService
         return $order->fresh(['items', 'invoiceLines']);
     }
 
+    /**
+     * بازمحاسبه مبلغ نهایی سفارش سایت بعد از افزودن ردیف هزینه/تخفیف ادمین (پس از پرداخت هم مجاز).
+     */
+    public function recalculateDirectShop(Order $order): Order
+    {
+        $order->loadMissing(['items', 'invoiceLines', 'coupon']);
+
+        $itemsGross = (int) $order->items->sum(
+            fn ($item) => (int) $item->price * (int) $item->quantity
+        );
+        $itemsNet = (int) $order->items->sum('total_price');
+        $itemDiscountTotal = max(0, $itemsGross - $itemsNet);
+
+        $orderDiscount = (int) $order->invoiceLines
+            ->where('kind', OrderInvoiceLine::KIND_ORDER_DISCOUNT)
+            ->sum('amount');
+
+        $feesTotal = (int) $order->invoiceLines
+            ->where('kind', OrderInvoiceLine::KIND_FEE)
+            ->sum('amount');
+
+        $invoiceDiscountBefore = $this->orderLevelDiscountTotal($order);
+        $couponDiscount = max(0, (int) $order->discount_amount - $itemDiscountTotal - $invoiceDiscountBefore);
+
+        $taxable = max(0, $itemsNet - $orderDiscount - $couponDiscount);
+        $vat = ShopVat::amountOnTaxable($taxable);
+        $shipping = (int) $order->shipping_amount;
+
+        $order->update([
+            'total_amount' => $itemsGross > 0 ? $itemsGross : (int) $order->total_amount,
+            'discount_amount' => $itemDiscountTotal + $orderDiscount + $couponDiscount,
+            'final_amount' => max(0, $taxable + $vat + $feesTotal + $shipping),
+        ]);
+
+        return $order->fresh(['items', 'invoiceLines']);
+    }
+
     public function feesTotal(Order $order): int
     {
         $order->loadMissing('invoiceLines');

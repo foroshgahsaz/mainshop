@@ -8,6 +8,7 @@ use App\Models\FreightCarrier;
 use App\Models\OrderNote;
 use App\Services\Order\OrderActivityLogger;
 use App\Services\Order\OrderService;
+use App\Services\Order\ShopOrderAdminService;
 use App\Models\Payment;
 use App\Services\Payment\DigiPayRefundService;
 use App\Services\Payment\PaymentGatewayCatalog;
@@ -68,6 +69,18 @@ class ViewOrder extends ViewRecord
     public string $modalItemDiscountType = 'none';
 
     public int $modalItemDiscountValue = 0;
+
+    public string $editReceiverName = '';
+
+    public string $editReceiverPhone = '';
+
+    public string $editAddressProvince = '';
+
+    public string $editAddressCity = '';
+
+    public string $editAddressText = '';
+
+    public string $editPostalCode = '';
 
     public function mount(int|string $record): void
     {
@@ -302,22 +315,53 @@ class ViewOrder extends ViewRecord
 
     protected function persistInvoiceLinesToDatabase(?RepresentativeOrderAdminService $admin = null): void
     {
-        if (! $this->canAdminEditProforma) {
+        if (! $this->canAdminEditProforma && ! $this->canAdminEditShopInvoiceLines) {
             throw ValidationException::withMessages([
                 'order' => 'در حال حاضر ویرایش ردیف‌های فاکتور مجاز نیست.',
             ]);
         }
 
-        ($admin ?? app(RepresentativeOrderAdminService::class))->syncInvoiceLines(
-            $this->record->fresh(['invoiceLines']),
-            $this->editInvoiceLines,
-            auth()->user(),
-        );
+        if ($this->canAdminEditShopInvoiceLines) {
+            app(ShopOrderAdminService::class)->syncInvoiceLines(
+                $this->record->fresh(['invoiceLines']),
+                $this->editInvoiceLines,
+                auth()->user(),
+            );
+        } else {
+            ($admin ?? app(RepresentativeOrderAdminService::class))->syncInvoiceLines(
+                $this->record->fresh(['invoiceLines']),
+                $this->editInvoiceLines,
+                auth()->user(),
+            );
+        }
 
         $this->refreshRecord();
         $this->syncFormFields();
 
         Notification::make()->title('ردیف‌های فاکتور ذخیره شد')->success()->send();
+    }
+
+    public function saveDeliveryAddress(ShopOrderAdminService $shopAdmin): void
+    {
+        if (! $this->canAdminEditShopDeliveryAddress) {
+            throw ValidationException::withMessages([
+                'address' => 'ویرایش آدرس برای این سفارش مجاز نیست.',
+            ]);
+        }
+
+        $shopAdmin->updateDeliveryAddress($this->record, [
+            'receiver_name' => $this->editReceiverName,
+            'receiver_phone' => $this->editReceiverPhone,
+            'province' => $this->editAddressProvince,
+            'city' => $this->editAddressCity,
+            'address' => $this->editAddressText,
+            'postal_code' => $this->editPostalCode,
+        ], auth()->user());
+
+        $this->refreshRecord();
+        $this->syncFormFields();
+
+        Notification::make()->title('آدرس تحویل ذخیره شد')->success()->send();
     }
 
     public function openInvoiceLineModal(?int $index = null): void
@@ -465,6 +509,17 @@ class ViewOrder extends ViewRecord
             && ! $order->isPaid();
     }
 
+    public function getCanAdminEditShopInvoiceLinesProperty(): bool
+    {
+        return AdminAccess::canEditOrdersInAdmin()
+            && $this->record->canAdminAdjustShopOrderDetails();
+    }
+
+    public function getCanAdminEditShopDeliveryAddressProperty(): bool
+    {
+        return $this->getCanAdminEditShopInvoiceLinesProperty();
+    }
+
     protected function syncFormFields(): void
     {
         $this->editStatus = $this->record->status;
@@ -492,6 +547,15 @@ class ViewOrder extends ViewRecord
             ])
             ->values()
             ->all();
+
+        if ($this->record->address) {
+            $this->editReceiverName = (string) $this->record->address->receiver_name;
+            $this->editReceiverPhone = (string) $this->record->address->receiver_phone;
+            $this->editAddressProvince = (string) $this->record->address->province;
+            $this->editAddressCity = (string) $this->record->address->city;
+            $this->editAddressText = (string) $this->record->address->address;
+            $this->editPostalCode = (string) $this->record->address->postal_code;
+        }
     }
 
     /** @return Collection<int, FreightCarrier> */

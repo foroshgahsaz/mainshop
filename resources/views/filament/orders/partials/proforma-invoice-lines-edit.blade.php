@@ -2,6 +2,9 @@
     <h3 class="admin-order__box-title">ردیف‌های اضافه فاکتور (ادمین)</h3>
     <p class="admin-order__hint">
         تخفیف کل یا هزینه‌های اضافه با دکمه زیر اضافه می‌شوند و در PDF به‌صورت ردیف جدا نمایش داده می‌شوند.
+        @if($order->isShopSiteOrder())
+            اگر بعد از پرداخت هزینه اضافه کنید، ماندهٔ سفارش در خلاصه مبالغ به‌روز می‌شود.
+        @endif
     </p>
 
     <div class="admin-order__proforma-items-form">

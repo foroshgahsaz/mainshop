@@ -162,6 +162,15 @@ return [
 
     ],
 
+    /*
+    | صفحهٔ مستقیم /nopay — فقط با NOPAY_STANDALONE_ENABLED=true و درگاه فعال.
+    */
+    'nopay_standalone' => [
+        'enabled' => filter_var(env('NOPAY_STANDALONE_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
+        'min_amount' => (int) env('NOPAY_STANDALONE_MIN_AMOUNT', 1_000),
+        'max_amount' => (int) env('NOPAY_STANDALONE_MAX_AMOUNT', 500_000_000),
+    ],
+
     'currency' => 'IRT',
 
 ];

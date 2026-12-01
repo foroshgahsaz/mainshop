@@ -736,6 +736,8 @@ $middleware->validateCsrfTokens(except: [
 
 **جزئیات پرداخت:** در `raw_response` فیلدهای `request`، `password_source` (`service_password_encrypted` یا `aes_from_service_password`)، و `response` ذخیره می‌شود تا منبع رمز ارسالی مشخص باشد.
 
+**صفحهٔ پرداخت مستقیم `/nopay`:** جدا از چک‌اوت؛ فرم مبلغ (تومان) + ورود کاربر → `NopayStandalonePaymentService` سفارش بدون آیتم می‌سازد (`note` = `nopay_standalone`، `stock_reserved` = true) و همان callback `/payment/callback/nopay` را استفاده می‌کند. پیش‌فرض **غیرفعال** — روشن کردن: `NOPAY_STANDALONE_ENABLED=true`؛ اختیاری: `NOPAY_STANDALONE_MIN_AMOUNT`، `NOPAY_STANDALONE_MAX_AMOUNT`. Livewire: `App\Livewire\Payment\NopayStandalonePage`.
+
 ### 9.15 درگاه داریک (credit — کیف پول `docs/darik.pdf`)
 
 | مورد | مقدار |
@@ -1654,5 +1656,6 @@ resources/views/layouts/shop.blade.php
 | 2026-11-12 | **سلسله‌مراتب بنکدار:** منطقه = نام+استان؛ نقش `is_bankdar`؛ مدیر فروش CRUD بنکدار؛ بنکدار CRUD نماینده با استان قفل؛ اسکوپ سفارش/کاربر؛ انتقال مشتری با OTP روی کد ملی — [dev/11](dev/11-bankdar-sales-hierarchy.md) |
 | 2026-10-25 | صفحه استاتیک `/plans/digipay-leasing/` — معرفی خرید اقساطی دیجی‌پی در چینی بازار (`DigipayLeasingController`، `plans-leasing.css`، سقف اعتبار ۲۰۰M) |
 | 2026-10-23 | checkout کد تخفیف: پیام دقیق (کف سبد، درگاه، …) + مودال؛ ادمین: آنالیز `/admin/coupons/{id}/analytics` (`CouponAnalyticsPage`)، درگاه‌های مجاز (Select چندتایی)، npm `follow-redirects` ≥1.16.1؛ پس از deploy: `migrate --force` + `optimize:clear` |
+| 2026-12-01 | صفحه `/nopay`: پرداخت مستقیم نوپی (`NopayStandalonePage`، `NOPAY_STANDALONE_ENABLED`) |
 
 > اگر بخش جدیدی به پروژه اضافه شد، همین فایل را در `docs/DEVELOPER_GUIDE.md` به‌روز کنید و در صورت نیاز `docs/README.md` و `docs/dev/*`.

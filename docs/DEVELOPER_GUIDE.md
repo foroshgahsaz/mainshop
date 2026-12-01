@@ -736,7 +736,7 @@ $middleware->validateCsrfTokens(except: [
 
 **جزئیات پرداخت:** در `raw_response` فیلدهای `request`، `password_source` (`service_password_encrypted` یا `aes_from_service_password`)، و `response` ذخیره می‌شود تا منبع رمز ارسالی مشخص باشد.
 
-**صفحهٔ پرداخت مستقیم `/nopay`:** جدا از چک‌اوت؛ فرم مبلغ (تومان) + ورود کاربر → `NopayStandalonePaymentService` سفارش بدون آیتم می‌سازد (`note` = `nopay_standalone`، `stock_reserved` = true) و همان callback `/payment/callback/nopay` را استفاده می‌کند. پیش‌فرض **غیرفعال** — روشن کردن: `NOPAY_STANDALONE_ENABLED=true`؛ اختیاری: `NOPAY_STANDALONE_MIN_AMOUNT`، `NOPAY_STANDALONE_MAX_AMOUNT`. Livewire: `App\Livewire\Payment\NopayStandalonePage`.
+**صفحهٔ پرداخت مستقیم `/nopay`:** جدا از چک‌اوت؛ فرم مبلغ (تومان) + ورود کاربر → `NopayStandalonePaymentService` سفارش بدون آیتم می‌سازد (`note` = `nopay_standalone`، `stock_reserved` = true) و همان callback `/payment/callback/nopay` را استفاده می‌کند. **قبل از redirect** تایم‌لاین مرحله‌به‌مرحله (سفارش، پرداخت، RequestToken، توکن/redirect) روی صفحه نشان داده می‌شود؛ رمز سرویس در UI ماسک است. پیش‌فرض **غیرفعال** — روشن کردن: `NOPAY_STANDALONE_ENABLED=true`؛ اختیاری: `NOPAY_STANDALONE_MIN_AMOUNT`، `NOPAY_STANDALONE_MAX_AMOUNT`. Livewire: `App\Livewire\Payment\NopayStandalonePage`.
 
 ### 9.15 درگاه داریک (credit — کیف پول `docs/darik.pdf`)
 

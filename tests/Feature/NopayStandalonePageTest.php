@@ -76,6 +76,15 @@ class NopayStandalonePageTest extends TestCase
             ->test(\App\Livewire\Payment\NopayStandalonePage::class)
             ->set('amount', '50000')
             ->call('pay')
+            ->assertSet('flowComplete', true)
+            ->assertSet('redirectUrl', 'https://pay.nopay.test/start?tv=abc')
+            ->tap(function ($component) {
+                $keys = collect($component->get('flowSteps'))->pluck('key');
+                $this->assertTrue($keys->contains('nopay_request_sent'));
+                $this->assertTrue($keys->contains('nopay_response_received'));
+                $this->assertTrue($keys->contains('ready_redirect'));
+            })
+            ->call('goToGateway')
             ->assertRedirect('https://pay.nopay.test/start?tv=abc');
 
         $order = Order::query()->where('user_id', $user->id)->where('note', 'nopay_standalone')->first();

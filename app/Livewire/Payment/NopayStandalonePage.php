@@ -3,6 +3,7 @@
 namespace App\Livewire\Payment;
 
 use App\Livewire\Concerns\PromptsLoginModal;
+use App\Services\Payment\NopayStandalonePaymentException;
 use App\Services\Payment\NopayStandalonePaymentService;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\On;
@@ -18,6 +19,17 @@ class NopayStandalonePage extends Component
     public bool $awaitingLogin = false;
 
     public string $amount = '';
+
+    /** @var list<array{key: string, label: string, status: string, at: string, detail?: array<string, mixed>|string|null}> */
+    public array $flowSteps = [];
+
+    public bool $flowComplete = false;
+
+    public ?string $redirectUrl = null;
+
+    public ?string $orderTracking = null;
+
+    public ?string $paymentTracking = null;
 
     public function mount(NopayStandalonePaymentService $standalone): void
     {
@@ -39,6 +51,15 @@ class NopayStandalonePage extends Component
         $this->awaitingLogin = false;
     }
 
+    public function resetFlow(): void
+    {
+        $this->flowSteps = [];
+        $this->flowComplete = false;
+        $this->redirectUrl = null;
+        $this->orderTracking = null;
+        $this->paymentTracking = null;
+    }
+
     public function pay(NopayStandalonePaymentService $standalone): void
     {
         if (! auth()->check()) {
@@ -47,6 +68,8 @@ class NopayStandalonePage extends Component
 
             return;
         }
+
+        $this->resetFlow();
 
         $min = $standalone->minAmount();
         $max = $standalone->maxAmount();
@@ -64,14 +87,34 @@ class NopayStandalonePage extends Component
         );
 
         try {
-            $redirect = $standalone->startPayment(auth()->user(), (int) $this->amount);
+            $result = $standalone->startPayment(auth()->user(), (int) $this->amount);
+        } catch (NopayStandalonePaymentException $e) {
+            $this->flowSteps = $e->steps;
+            session()->flash('error', $e->getMessage());
+
+            return;
         } catch (\Throwable $e) {
             session()->flash('error', $e->getMessage());
 
             return;
         }
 
-        $this->redirect($redirect);
+        $this->flowSteps = $result->steps;
+        $this->redirectUrl = $result->redirectUrl;
+        $this->orderTracking = $result->orderTracking;
+        $this->paymentTracking = $result->paymentTracking;
+        $this->flowComplete = true;
+    }
+
+    public function goToGateway(): void
+    {
+        if (! $this->flowComplete || blank($this->redirectUrl)) {
+            session()->flash('error', 'ابتدا اتصال به درگاه را انجام دهید.');
+
+            return;
+        }
+
+        $this->redirect($this->redirectUrl);
     }
 
     public function render(NopayStandalonePaymentService $standalone)

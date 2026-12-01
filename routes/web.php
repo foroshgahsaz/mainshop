@@ -34,7 +34,6 @@ use App\Livewire\Auth\Login;
 use App\Livewire\Auth\Register;
 use App\Livewire\Cart\CartPage;
 use App\Livewire\Checkout\CheckoutPage;
-use App\Livewire\Payment\NopayStandalonePage;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
@@ -129,9 +128,6 @@ Route::middleware('guest')->group(function () {
 
 Route::get('/cart', CartPage::class)->name('cart');
 Route::get('/checkout', CheckoutPage::class)->name('checkout');
-Route::get('/nopay', NopayStandalonePage::class)
-    ->middleware('throttle:30,1')
-    ->name('nopay.standalone');
 Route::match(['get', 'post'], '/payment/callback', [PaymentController::class, 'callback'])->name('payment.callback');
 Route::match(['get', 'post'], '/payment/callback/tara', [PaymentController::class, 'taraCallback'])->name('payment.callback.tara');
 Route::match(['get', 'post'], '/payment/callback/bajet', [PaymentController::class, 'bajetCallback'])->name('payment.callback.bajet');

@@ -94,9 +94,20 @@ var CatalogApp = (function () {
   }
 
   function categoryDivider(data) {
+    var hero =
+      data.dividerImage
+        ? '<div class="category-hero" aria-hidden="true"><img src="' +
+          escapeHtml(data.dividerImage) +
+          '" alt=""></div>'
+        : "";
+    var heroClass = data.dividerImage ? " category--has-hero" : "";
     return (
-      '<div class="page category bordered">' +
-      '<div class="page-inner"><div class="category-inner">' +
+      '<div class="page category bordered' +
+      heroClass +
+      '">' +
+      '<div class="page-inner">' +
+      hero +
+      '<div class="category-inner">' +
       '<div class="num">01</div>' +
       "<h2>" + escapeHtml(data.title) + "</h2>" +
       "<p>" + escapeHtml(data.groupTitle) + "</p>" +

@@ -46,29 +46,71 @@ var CatalogApp = (function () {
     );
   }
 
+  function productViewLink(product) {
+    if (!product.url) {
+      return "";
+    }
+    return (
+      '<a class="product-view-link" href="' +
+      escapeHtml(product.url) +
+      '" target="_blank" rel="noopener noreferrer">مشاهده محصول</a>'
+    );
+  }
+
   function productPage(product, index) {
     var priceBlock = product.price
       ? '<div class="price-line">' + escapeHtml(product.price) + "</div>"
       : "";
+    var viewLink = productViewLink(product);
     return (
       '<div class="page product bordered">' +
       '<div class="page-inner">' +
       '<div class="product-photo">' +
+      '<div class="product-photo__loader" role="status" aria-live="polite">' +
+      '<span class="product-photo__spinner" aria-hidden="true"></span>' +
+      '<span class="product-photo__load-text">در حال بارگذاری…</span>' +
+      "</div>" +
       '<img class="product-img" src="' +
       escapeHtml(product.image) +
       '" alt="' +
       escapeHtml(product.title) +
-      '" loading="lazy">' +
+      '" decoding="async" loading="lazy">' +
       "</div>" +
       "<h3>" +
       escapeHtml(product.title) +
       "</h3>" +
       priceBlock +
+      viewLink +
       "</div>" +
       '<span class="pno">' +
       String(index).padStart(2, "0") +
       "</span></div>"
     );
+  }
+
+  function wireProductImages($root) {
+    $root.find(".product-photo").each(function () {
+      var $photo = $(this);
+      var $img = $photo.find(".product-img");
+      var $loader = $photo.find(".product-photo__loader");
+
+      if (!$img.length) {
+        return;
+      }
+
+      function markLoaded() {
+        $loader.addClass("is-hidden");
+        $img.addClass("is-loaded");
+      }
+
+      var el = $img.get(0);
+      if (el.complete && el.naturalWidth > 0) {
+        markLoaded();
+        return;
+      }
+
+      $img.one("load error", markLoaded);
+    });
   }
 
   function finalPage() {
@@ -223,6 +265,7 @@ var CatalogApp = (function () {
         }
         destroyTurn();
         $book.html(buildBookHtml(data));
+        wireProductImages($book);
         initTurn();
         showCatalog();
         $book.turn("page", 1);

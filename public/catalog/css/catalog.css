@@ -286,6 +286,39 @@ body{
   background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.9),transparent 60%);
   pointer-events:none;
 }
+.product-photo__loader{
+  position:absolute;
+  inset:0;
+  z-index:2;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  background:rgba(247,248,251,.92);
+  transition:opacity .28s ease,visibility .28s ease;
+}
+.product-photo__loader.is-hidden{
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+}
+.product-photo__spinner{
+  width:40px;
+  height:40px;
+  border:3px solid rgba(2,21,54,.1);
+  border-top-color:var(--orange-3);
+  border-radius:50%;
+  animation:catalog-img-spin .7s linear infinite;
+}
+.product-photo__load-text{
+  font-size:12px;
+  font-weight:600;
+  color:var(--ink-3);
+}
+@keyframes catalog-img-spin{
+  to{transform:rotate(360deg);}
+}
 .product-photo img.product-img{
   max-width:88%;
   max-height:88%;
@@ -296,6 +329,11 @@ body{
   z-index:1;
   border-radius:12px;
   display:block;
+  opacity:0;
+  transition:opacity .28s ease;
+}
+.product-photo img.product-img.is-loaded{
+  opacity:1;
 }
 .product-photo .fake{
   width:68%;height:68%;
@@ -311,6 +349,37 @@ body{
   font-weight:800;
   color:var(--ink-1);
   letter-spacing:-.4px;
+}
+.price-line{
+  font-size:16px;
+  font-weight:800;
+  color:var(--orange-3);
+  margin:4px 0 0;
+}
+.product-view-link{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  align-self:center;
+  margin-top:auto;
+  padding:10px 20px;
+  font-size:13px;
+  font-weight:700;
+  color:#fff;
+  text-decoration:none;
+  border-radius:999px;
+  background:linear-gradient(135deg,var(--orange-2),var(--orange-3));
+  box-shadow:0 6px 18px rgba(201,160,58,.35);
+  transition:transform .15s ease,box-shadow .15s ease;
+}
+.product-view-link:hover,
+.product-view-link:focus-visible{
+  transform:translateY(-1px);
+  box-shadow:0 8px 22px rgba(201,160,58,.45);
+}
+.product-view-link:focus-visible{
+  outline:2px solid var(--ink-1);
+  outline-offset:2px;
 }
 .desc{
   font-size:11.5px;

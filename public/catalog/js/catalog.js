@@ -3,6 +3,7 @@ var CatalogApp = (function () {
   var $book = $("#book");
   var turnReady = false;
   var loaderPollTimer = null;
+  var productJsonCache = {};
 
   function escapeHtml(text) {
     return String(text)
@@ -82,7 +83,7 @@ var CatalogApp = (function () {
     return (
       '<div class="page cover">' +
       '<div class="page-inner"><div class="cover-inner">' +
-      '<div class="logo logo--wide"><img src="assets/hooman-tejarat-etemad-logo.jpg" alt="هومن تجارت اعتماد"></div>' +
+      '<div class="logo logo--wide"><img src="assets/hooman-tejarat-etemad-logo.png" alt="هومن تجارت اعتماد"></div>' +
       '<div class="brand brand--hte">هومن تجارت اعتماد</div>' +
       "<h2>" + escapeHtml(categoryTitle) + "</h2>" +
       '<div class="line"></div>' +
@@ -176,7 +177,7 @@ var CatalogApp = (function () {
     return (
       '<div class="page final">' +
       '<div class="page-inner"><div class="final-inner">' +
-      '<div class="logo logo--wide"><img src="assets/hooman-tejarat-etemad-logo.jpg" alt="هومن تجارت اعتماد"></div>' +
+      '<div class="logo logo--wide"><img src="assets/hooman-tejarat-etemad-logo.png" alt="هومن تجارت اعتماد"></div>' +
       "<h2>هومن تجارت اعتماد</h2>" +
       "<p>پایان کاتالوگ این دسته</p>" +
       "</div></div></div>"
@@ -317,10 +318,30 @@ var CatalogApp = (function () {
     $("body").removeClass("mode-catalog").addClass("mode-gate");
   }
 
+  function prefetchCategoryJson(slug) {
+    if (!slug || productJsonCache[slug]) {
+      return;
+    }
+
+    $.getJSON("data/products/" + slug + ".json").done(function (data) {
+      productJsonCache[slug] = data;
+    });
+  }
+
+  function loadCategoryJson(slug) {
+    if (productJsonCache[slug]) {
+      return $.when(productJsonCache[slug]);
+    }
+
+    return $.getJSON("data/products/" + slug + ".json").done(function (data) {
+      productJsonCache[slug] = data;
+    });
+  }
+
   function openCategory(slug) {
     bindChromeOnce();
     var def = $.Deferred();
-    $.getJSON("data/products/" + slug + ".json")
+    loadCategoryJson(slug)
       .done(function (data) {
         if (!data.products || !data.products.length) {
           def.reject({ reason: "empty", slug: slug });
@@ -344,6 +365,7 @@ var CatalogApp = (function () {
 
   return {
     openCategory: openCategory,
+    prefetchCategoryJson: prefetchCategoryJson,
     showGate: showGate,
     showCatalog: showCatalog,
   };

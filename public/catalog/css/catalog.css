@@ -138,6 +138,13 @@ body{
   aspect-ratio:3/2;
   border-radius:12px;
   padding:10px;
+  background:transparent;
+  box-shadow:none;
+}
+.cover .logo--wide,
+.final .logo--wide{
+  background:transparent;
+  box-shadow:none;
 }
 .logo--wide img{
   height:auto;

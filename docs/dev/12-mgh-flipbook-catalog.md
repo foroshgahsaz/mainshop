@@ -19,7 +19,7 @@
 
 به‌روزرسانی فعلاً با جایگزینی JSON (یا اسکریپت dev در `public/catalog/tools/scrape-chinibazar.py` از repo UI). **هدف بعدی:** export شبانه بدون بار DB روی هر بازدید.
 
-برند: لوگو `public/catalog/assets/hooman-tejarat-etemad-logo.jpg`؛ عنوان مرورگر و صفحهٔ ورودی **کاتالوگ دیجیتال محصولات هومن تجارت اعتماد** (بدون نام MGH در UI).
+برند: لوگو `public/catalog/assets/hooman-tejarat-etemad-logo.png` (پس‌زمینه شفاف)؛ گیت دسته‌ها سه کارت در یک ردیف؛ اگر گروه فقط یک زیردسته دارد (مثلاً بلور) مستقیم فلیپ‌بوک باز می‌شود + prefetch `data/products/*.json`.
 
 صفحات محصول: اسپینر تا لود تصویر (بدون `loading=lazy` — Turn.js صفحات مخفی را لود نمی‌کند)؛ لینک **مشاهده محصول** (`product.url`).
 

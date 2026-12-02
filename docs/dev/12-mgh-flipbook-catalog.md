@@ -7,7 +7,7 @@
 | مسیر | توضیح |
 |------|--------|
 | `/catalog` | route `catalog.flipbook` → `public/catalog/index.html` |
-| `/catalog/` | همان (قانون `.htaccess`: `RewriteRule ^catalog/?$`) |
+| `/catalog/` | همان (قانون `.htaccess`: `RewriteRule ^catalog/?$` تا با وجود پوشهٔ فیزیکی به Laravel برسد) |
 | `/catalog/css/*`, `/catalog/js/*`, `/catalog/data/*` | فایل استاتیک از `public/catalog/` (بدون PHP) |
 
 هیچ `layouts.shop`، هدر، فوتر، یا منوی فروشگاه لود نمی‌شود.
@@ -24,3 +24,7 @@
 ## استقرار
 
 فایل‌های `public/catalog/` جزو آرتیفکت deploy هستند؛ پس از deploy نیازی به `migrate` نیست.
+
+بعد از merge: **حداقل یک deploy جدید** (`migrate --force && shop:deploy-recover` در پاد) — تا قبل از آن route و فایل‌های `public/catalog/` روی سرور نیستند و `/catalog` 404 می‌دهد.
+
+Apache: چون `public/catalog/` یک **پوشه** است، بدون قانون اضافه در `public/.htaccess` درخواست `/catalog` به `index.php` نمی‌رسد.

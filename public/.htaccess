@@ -5,6 +5,9 @@
 
     RewriteEngine On
 
+    # MGH flipbook: public/catalog is a directory; without this, Apache never hits Laravel for /catalog
+    RewriteRule ^catalog/?$ index.php [L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

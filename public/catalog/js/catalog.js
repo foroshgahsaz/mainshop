@@ -2,6 +2,7 @@
 var CatalogApp = (function () {
   var $book = $("#book");
   var turnReady = false;
+  var loaderPollTimer = null;
 
   function escapeHtml(text) {
     return String(text)
@@ -11,7 +12,15 @@ var CatalogApp = (function () {
       .replace(/"/g, "&quot;");
   }
 
+  function stopLoaderPoll() {
+    if (loaderPollTimer) {
+      clearInterval(loaderPollTimer);
+      loaderPollTimer = null;
+    }
+  }
+
   function destroyTurn() {
+    stopLoaderPoll();
     if ($book.data() && $book.data().totalPages) {
       try {
         $book.turn("destroy");
@@ -19,6 +28,54 @@ var CatalogApp = (function () {
     }
     $book.empty().removeClass("ready");
     turnReady = false;
+  }
+
+  function syncProductPhotoLoader($photo) {
+    var $img = $photo.find("img.product-img");
+    var $loader = $photo.find(".product-photo__loader");
+
+    if (!$img.length || !$loader.length || $loader.hasClass("is-hidden")) {
+      return;
+    }
+
+    var el = $img.get(0);
+
+    if (el.naturalWidth > 0) {
+      $loader.addClass("is-hidden");
+      $img.addClass("is-loaded");
+      return;
+    }
+
+    if (el.complete) {
+      $loader.addClass("is-hidden");
+      $img.addClass("is-loaded");
+    }
+  }
+
+  function refreshAllProductLoaders() {
+    var pending = 0;
+
+    $book.find(".product-photo").each(function () {
+      var $photo = $(this);
+      var $loader = $photo.find(".product-photo__loader");
+
+      if (!$loader.length || $loader.hasClass("is-hidden")) {
+        return;
+      }
+
+      pending++;
+      syncProductPhotoLoader($photo);
+    });
+
+    if (pending === 0) {
+      stopLoaderPoll();
+    }
+  }
+
+  function startLoaderPoll() {
+    stopLoaderPoll();
+    refreshAllProductLoaders();
+    loaderPollTimer = setInterval(refreshAllProductLoaders, 120);
   }
 
   function coverPage(groupTitle, categoryTitle) {
@@ -88,82 +145,31 @@ var CatalogApp = (function () {
     );
   }
 
-  function settleProductPhoto($photo) {
-    if ($photo.data("catalogImgSettled")) {
+  function bindProductImageWatchers() {
+    if (bindProductImageWatchers.done) {
+      return;
+    }
+    bindProductImageWatchers.done = true;
+
+    var bookEl = $book[0];
+    if (!bookEl) {
       return;
     }
 
-    var $img = $photo.find(".product-img");
-    var $loader = $photo.find(".product-photo__loader");
-
-    if (!$img.length) {
-      return;
-    }
-
-    function markDone() {
-      $photo.data("catalogImgSettled", true);
-      $loader.addClass("is-hidden");
-      $img.addClass("is-loaded");
-    }
-
-    var el = $img.get(0);
-
-    if (el.complete) {
-      markDone();
-      return;
-    }
-
-    $img.one("load error", markDone);
-  }
-
-  function wireProductImages($root) {
-    $root.find(".product-photo").each(function () {
-      settleProductPhoto($(this));
-    });
-  }
-
-  function kickVisibleProductImageLoads() {
-    if (!turnReady) {
-      return;
-    }
-
-    var view = $book.turn("view");
-    var pages = [];
-
-    if ($.isArray(view)) {
-      pages = view;
-    } else if (typeof view === "number") {
-      pages = [view];
-    }
-
-    pages.forEach(function (pageNum) {
-      if (!pageNum) {
+    function onImgEvent(e) {
+      var target = e.target;
+      if (
+        !target ||
+        !target.classList ||
+        !target.classList.contains("product-img")
+      ) {
         return;
       }
+      syncProductPhotoLoader($(target).closest(".product-photo"));
+    }
 
-      var $page = $book.find(".page").eq(pageNum - 1);
-      if (!$page.length) {
-        return;
-      }
-
-      $page.find(".product-photo").each(function () {
-        var $photo = $(this);
-        var $img = $photo.find(".product-img");
-        var el = $img.get(0);
-
-        if (!el || $photo.data("catalogImgSettled")) {
-          return;
-        }
-
-        var src = el.getAttribute("src");
-        if (src) {
-          el.src = "";
-          el.src = src;
-        }
-
-        settleProductPhoto($photo);
-      });
-    });
+    bookEl.addEventListener("load", onImgEvent, true);
+    bookEl.addEventListener("error", onImgEvent, true);
   }
 
   function finalPage() {
@@ -243,6 +249,8 @@ var CatalogApp = (function () {
     if (bindChromeOnce.done) return;
     bindChromeOnce.done = true;
 
+    bindProductImageWatchers();
+
     $("#next").on("click", function (e) {
       e.preventDefault();
       if (turnReady) $book.turn("next");
@@ -260,7 +268,7 @@ var CatalogApp = (function () {
       }
       $("#pageNow").text(p);
       $("#pageTotal").text($book.turn("pages"));
-      kickVisibleProductImageLoads();
+      refreshAllProductLoaders();
     });
 
     $(document).on("keydown", function (e) {
@@ -304,6 +312,7 @@ var CatalogApp = (function () {
   }
 
   function showGate() {
+    stopLoaderPoll();
     destroyTurn();
     $("body").removeClass("mode-catalog").addClass("mode-gate");
   }
@@ -324,11 +333,7 @@ var CatalogApp = (function () {
         $book.turn("page", 1);
         $("#pageTotal").text($book.turn("pages"));
         $("#pageNow").text($book.turn("page") || 1);
-        wireProductImages($book);
-        setTimeout(function () {
-          kickVisibleProductImageLoads();
-          wireProductImages($book);
-        }, 50);
+        startLoaderPoll();
         def.resolve(data);
       })
       .fail(function (xhr) {

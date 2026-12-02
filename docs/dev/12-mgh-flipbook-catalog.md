@@ -1,4 +1,4 @@
-# کاتالوگ فلیپ‌بوک MGH (`/catalog/`)
+# کاتالوگ دیجیتال محصولات هومن تجارت اعتماد (`/catalog`)
 
 صفحهٔ **مستقل** از قالب فروشگاه — فقط گیت دسته + فلیپ‌بوک Turn.js (منبع UI: repo `foroshgahsaz/ui` → `catalog/`).
 
@@ -17,7 +17,9 @@
 - `public/catalog/data/categories.json` — گیت دسته‌ها
 - `public/catalog/data/products/{slug}.json` — محصولات هر زیردسته (تصاویر معمولاً `https://chinibazar.ir/thumb/...`)
 
-به‌روزرسانی فعلاً با جایگزینی JSON (یا اسکریپت dev در `public/catalog/tools/scrape-chinibazar.py` از repo UI). **هدف بعدی:** `shop:export-mgh-catalog` برای export شبانه بدون بار DB روی هر بازدید.
+به‌روزرسانی فعلاً با جایگزینی JSON (یا اسکریپت dev در `public/catalog/tools/scrape-chinibazar.py` از repo UI). **هدف بعدی:** export شبانه بدون بار DB روی هر بازدید.
+
+برند: لوگو `public/catalog/assets/hooman-tejarat-etemad-logo.jpg`؛ عنوان مرورگر و صفحهٔ ورودی **کاتالوگ دیجیتال محصولات هومن تجارت اعتماد** (بدون نام MGH در UI).
 
 ## استقرار
 

@@ -1,4 +1,4 @@
-/* صفحه دسته‌بندی — الهام از چینی‌بازار، جدا از فلیپ‌بوک MGH */
+/* صفحه دسته‌بندی — ورودی کاتالوگ دیجیتال هومن تجارت اعتماد */
 
 :root {
   --cb-bg: #f4f6fa;
@@ -53,6 +53,14 @@ body.mode-catalog .back-btn--gate-only {
   text-align: center;
   max-width: 520px;
   margin: 0 auto 28px;
+}
+
+.gate-logo {
+  display: block;
+  width: min(240px, 72vw);
+  height: auto;
+  margin: 0 auto 20px;
+  object-fit: contain;
 }
 
 .gate-kicker {

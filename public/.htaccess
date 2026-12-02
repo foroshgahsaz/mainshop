@@ -5,7 +5,7 @@
 
     RewriteEngine On
 
-    # MGH flipbook: public/catalog is a directory; without this, Apache never hits Laravel for /catalog
+    # Flipbook catalog: public/catalog is a directory; route /catalog through Laravel
     RewriteRule ^catalog/?$ index.php [L]
 
     # Handle Authorization Header

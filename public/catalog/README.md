@@ -1,4 +1,4 @@
-# کاتالوگ ام جی اچ (استاتیک)
+# کاتالوگ دیجیتال محصولات هومن تجارت اعتماد (استاتیک)
 
 دو مرحله:
 
@@ -21,7 +21,7 @@ python3 -m http.server 8080 --bind 127.0.0.1
 | `tools/scrape-chinibazar.py` | به‌روزرسانی داده از سایت |
 | `js/category-gate.js` | UI انتخاب دسته + مودال |
 | `js/catalog.js` | ساخت صفحات و turn.js |
-| `partials/mgh-static-book.html` | آرشیو کاتالوگ ۵۱ صفحهٔ قبلی |
+| `partials/mgh-static-book.html` | آرشیو HTML قدیمی (نام فایل تاریخی) |
 
 ## به‌روزرسانی محصولات
 

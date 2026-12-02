@@ -275,8 +275,11 @@ var CatalogApp = (function () {
     var w;
     var h;
     if (isMobile) {
+      var insetTop = 8;
+      var insetBottom = 56 + 8;
+      var availH = window.innerHeight - insetTop - insetBottom;
       w = Math.min(window.innerWidth - 16, 480);
-      h = Math.min(window.innerHeight - 88, Math.round(w * 1.36));
+      h = Math.min(availH, Math.round(w * 1.36));
     } else {
       h = Math.min(window.innerHeight - 120, 720);
       w = Math.min(window.innerWidth - 120, Math.round(h * 1.52));

@@ -675,11 +675,13 @@ body{
 /* ============================================================ */
 @media(max-width:767px){
   body.mode-catalog .stage{
-    align-items:flex-start;
+    align-items:center;
     justify-content:center;
-    padding-top:max(4px, env(safe-area-inset-top, 0px));
+    box-sizing:border-box;
     height:100dvh;
     min-height:100vh;
+    padding-top:max(8px, env(safe-area-inset-top, 0px));
+    padding-bottom:calc(56px + max(8px, env(safe-area-inset-bottom, 0px)));
   }
   .brand{font-size:48px}
   .logo{width:86px;height:86px}

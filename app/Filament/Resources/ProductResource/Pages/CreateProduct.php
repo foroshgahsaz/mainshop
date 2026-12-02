@@ -9,11 +9,13 @@ use App\Filament\Support\RecordsProductLastEditor;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
+use App\Filament\Resources\Pages\Concerns\GuardsAdminEditLock;
 use App\Support\AdminAccess;
 use Illuminate\Support\Str;
 
 class CreateProduct extends EditRecord
 {
+    use GuardsAdminEditLock;
     use RecordsProductLastEditor;
 
     protected static string $resource = ProductResource::class;
@@ -43,6 +45,7 @@ class CreateProduct extends EditRecord
 
         $this->authorizeAccess();
         $this->fillForm();
+        $this->acquireAdminEditLockForRecord();
         $this->previousUrl = url()->previous();
     }
 
@@ -92,9 +95,9 @@ class CreateProduct extends EditRecord
 
     protected function getHeaderActions(): array
     {
-        return [
+        return $this->mergeAdminEditLockHeaderActions([
             ProductDeleteActions::pageDeleteAction('حذف پیش‌نویس'),
-        ];
+        ]);
     }
 
     protected function getRedirectUrl(): ?string

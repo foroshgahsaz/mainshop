@@ -331,6 +331,17 @@ components/shop/
 
 `resources/views/filament/partials/admin-sidebar.blade.php` — منوی چندپanel (فروشگاه، درگاه‌ها، ...)
 
+### 5.5.1 قفل همزمانی ویرایش (محصول / پست / صفحه)
+
+شبیه وردپرس: با ورود به صفحهٔ ویرایش، رکورد قفل می‌شود؛ کاربر دوم با اعلان «فلان کاربر در حال ویرایش است» به لیست برمی‌گردد. Heartbeat هر `SHOP_ADMIN_EDIT_LOCK_HEARTBEAT` ثانیه (پیش‌فرض ۴۵)؛ بدون heartbeat بیش از `SHOP_ADMIN_EDIT_LOCK_TTL` ثانیه (پیش‌فرض ۱۲۰) قفل منقضی می‌شود.
+
+| مورد | مقدار |
+|------|--------|
+| جدول | `admin_edit_locks` |
+| سرویس | `App\Services\Admin\AdminRecordEditLockService` |
+| Trait | `GuardsAdminEditLock` روی `EditProduct`، `CreateProduct`، `EditPost`، `EditPage` |
+| دکمه | «خروج و آزادسازی قفل» در هدر فرم |
+
 ### 5.6 Helperهای Filament — `app/Filament/Support/`
 
 | کلاس | کار |
@@ -1654,4 +1665,9 @@ resources/views/layouts/shop.blade.php
 | 2026-11-12 | **سلسله‌مراتب بنکدار:** منطقه = نام+استان؛ نقش `is_bankdar`؛ مدیر فروش CRUD بنکدار؛ بنکدار CRUD نماینده با استان قفل؛ اسکوپ سفارش/کاربر؛ انتقال مشتری با OTP روی کد ملی — [dev/11](dev/11-bankdar-sales-hierarchy.md) |
 | 2026-10-25 | صفحه استاتیک `/plans/digipay-leasing/` — معرفی خرید اقساطی دیجی‌پی در چینی بازار (`DigipayLeasingController`، `plans-leasing.css`، سقف اعتبار ۲۰۰M) |
 | 2026-10-23 | checkout کد تخفیف: پیام دقیق (کف سبد، درگاه، …) + مودال؛ ادمین: آنالیز `/admin/coupons/{id}/analytics` (`CouponAnalyticsPage`)، درگاه‌های مجاز (Select چندتایی)، npm `follow-redirects` ≥1.16.1؛ پس از deploy: `migrate --force` + `optimize:clear` |
+<<<<<<< HEAD
+| 2026-12-01 | قفل همزمانی ویرایش ادمین برای محصول، پست، صفحه (`admin_edit_locks`، `GuardsAdminEditLock`) |
+
+=======
+>>>>>>> origin/master
 > اگر بخش جدیدی به پروژه اضافه شد، همین فایل را در `docs/DEVELOPER_GUIDE.md` به‌روز کنید و در صورت نیاز `docs/README.md` و `docs/dev/*`.

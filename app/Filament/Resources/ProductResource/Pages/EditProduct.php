@@ -5,10 +5,12 @@ namespace App\Filament\Resources\ProductResource\Pages;
 use App\Filament\Resources\Pages\EditRecord as BaseEditRecord;
 use App\Filament\Resources\ProductResource;
 use App\Filament\Support\ProductDeleteActions;
+use App\Filament\Resources\Pages\Concerns\GuardsAdminEditLock;
 use App\Filament\Support\RecordsProductLastEditor;
 
 class EditProduct extends BaseEditRecord
 {
+    use GuardsAdminEditLock;
     use RecordsProductLastEditor;
 
     protected static string $resource = ProductResource::class;
@@ -16,6 +18,7 @@ class EditProduct extends BaseEditRecord
     public function mount(int|string $record): void
     {
         parent::mount($record);
+        $this->acquireAdminEditLockForRecord();
 
         $product = $this->getRecord();
 
@@ -34,8 +37,8 @@ class EditProduct extends BaseEditRecord
 
     protected function getHeaderActions(): array
     {
-        return [
+        return $this->mergeAdminEditLockHeaderActions([
             ProductDeleteActions::pageDeleteAction(),
-        ];
+        ]);
     }
 }

@@ -21,7 +21,7 @@ html,body{width:100%;margin:0}
 body.mode-catalog{height:100%;overflow:hidden}
 body.mode-gate,body.mode-gate html{min-height:100%;height:auto;overflow:auto}
 body{
-  font-family:Vazirmatn,Tahoma,sans-serif;
+  font-family:"Lalezar","Vazirmatn",Tahoma,sans-serif;
   background:var(--cream);
   color:var(--ink-1);
 }
@@ -150,13 +150,13 @@ body{
   height:auto;
 }
 .brand{
-  font:600 62px "Playfair Display",serif;
+  font:400 62px "Lalezar",sans-serif;
   letter-spacing:7px;
   color:var(--white);
   text-shadow:0 4px 20px rgba(0,0,0,.15);
 }
 .brand--hte{
-  font-family:Vazirmatn,Tahoma,sans-serif;
+  font-family:"Lalezar","Vazirmatn",Tahoma,sans-serif;
   font-size:clamp(1rem,4vw,1.35rem);
   font-weight:700;
   letter-spacing:0;
@@ -231,7 +231,7 @@ body{
   z-index:2;
 }
 .category .num{
-  font:600 60px "Playfair Display",serif;
+  font:400 60px "Lalezar",sans-serif;
   color:rgba(255,255,255,.95);
   letter-spacing:2px;
   text-shadow:0 6px 20px rgba(0,0,0,.2);
@@ -353,40 +353,59 @@ body{
 .product h3{
   font-size:19px;
   margin:16px 0 6px;
-  font-weight:800;
+  font-weight:400;
   color:var(--ink-1);
-  letter-spacing:-.4px;
+  letter-spacing:0;
+  text-align:center;
+  width:100%;
 }
 .price-line{
   font-size:16px;
-  font-weight:800;
+  font-weight:400;
   color:var(--orange-3);
   margin:4px 0 0;
+  text-align:center;
+  width:100%;
 }
-.product-view-link{
-  display:inline-flex;
-  align-items:center;
+.product-gallery-thumbs{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
   justify-content:center;
-  align-self:center;
-  margin-top:auto;
-  padding:10px 20px;
-  font-size:13px;
-  font-weight:700;
-  color:#fff;
-  text-decoration:none;
-  border-radius:999px;
-  background:linear-gradient(135deg,var(--orange-2),var(--orange-3));
-  box-shadow:0 6px 18px rgba(201,160,58,.35);
-  transition:transform .15s ease,box-shadow .15s ease;
+  align-items:center;
+  margin:12px 0 4px;
+  padding:0;
+  width:100%;
+  max-height:92px;
+  overflow-x:auto;
+  overflow-y:hidden;
 }
-.product-view-link:hover,
-.product-view-link:focus-visible{
-  transform:translateY(-1px);
-  box-shadow:0 8px 22px rgba(201,160,58,.45);
+.product-gallery-thumbs__item{
+  flex:0 0 auto;
+  width:64px;
+  height:64px;
+  padding:0;
+  border:2px solid #e5e7eb;
+  border-radius:12px;
+  overflow:hidden;
+  cursor:pointer;
+  background:#fafafa;
+  opacity:.75;
+  transition:border-color .2s,opacity .2s;
 }
-.product-view-link:focus-visible{
+.product-gallery-thumbs__item.is-active{
+  border-color:var(--orange-3);
+  opacity:1;
+}
+.product-gallery-thumbs__item:focus-visible{
   outline:2px solid var(--ink-1);
   outline-offset:2px;
+}
+.product-gallery-thumbs__item img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  display:block;
 }
 .desc{
   font-size:11.5px;
@@ -439,7 +458,7 @@ body{
 /* === FINAL === */
 /* ============================================================ */
 .final h2{
-  font:600 46px "Playfair Display",serif;
+  font:400 46px "Lalezar",sans-serif;
   color:var(--white);
   letter-spacing:5px;
   margin:5px 0 12px;

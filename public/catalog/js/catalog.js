@@ -104,22 +104,45 @@ var CatalogApp = (function () {
     );
   }
 
-  function productViewLink(product) {
-    if (!product.url) {
+  function productImages(product) {
+    if (product.images && product.images.length) {
+      return product.images;
+    }
+    if (product.image) {
+      return [product.image];
+    }
+    return [];
+  }
+
+  function productGalleryHtml(product) {
+    var images = productImages(product);
+    if (images.length <= 1) {
       return "";
     }
-    return (
-      '<a class="product-view-link" href="' +
-      escapeHtml(product.url) +
-      '" target="_blank" rel="noopener noreferrer">مشاهده محصول</a>'
-    );
+    var html = '<div class="product-gallery-thumbs" role="list">';
+    var i;
+    for (i = 0; i < images.length; i++) {
+      html +=
+        '<button type="button" class="product-gallery-thumbs__item' +
+        (i === 0 ? " is-active" : "") +
+        '" role="listitem" data-gallery-src="' +
+        escapeHtml(images[i]) +
+        '">' +
+        '<img src="' +
+        escapeHtml(images[i]) +
+        '" alt="" decoding="async">' +
+        "</button>";
+    }
+    return html + "</div>";
   }
 
   function productPage(product, index) {
+    var images = productImages(product);
+    var mainImage = images.length ? images[0] : product.image || "";
     var priceBlock = product.price
       ? '<div class="price-line">' + escapeHtml(product.price) + "</div>"
       : "";
-    var viewLink = productViewLink(product);
+    var gallery = productGalleryHtml(product);
     return (
       '<div class="page product bordered">' +
       '<div class="page-inner">' +
@@ -129,16 +152,16 @@ var CatalogApp = (function () {
       '<span class="product-photo__load-text">در حال بارگذاری…</span>' +
       "</div>" +
       '<img class="product-img" src="' +
-      escapeHtml(product.image) +
+      escapeHtml(mainImage) +
       '" alt="' +
       escapeHtml(product.title) +
       '" decoding="async">' +
       "</div>" +
+      gallery +
       "<h3>" +
       escapeHtml(product.title) +
       "</h3>" +
       priceBlock +
-      viewLink +
       "</div>" +
       '<span class="pno">' +
       String(index).padStart(2, "0") +
@@ -251,6 +274,24 @@ var CatalogApp = (function () {
     bindChromeOnce.done = true;
 
     bindProductImageWatchers();
+
+    $book.on("click", ".product-gallery-thumbs__item", function (e) {
+      e.preventDefault();
+      var src = $(this).attr("data-gallery-src");
+      if (!src) {
+        return;
+      }
+      var $page = $(this).closest(".page.product");
+      var $photo = $page.find(".product-photo");
+      var $img = $photo.find(".product-img");
+      $page.find(".product-gallery-thumbs__item").removeClass("is-active");
+      $(this).addClass("is-active");
+      $photo.find(".product-photo__loader").removeClass("is-hidden");
+      $img.removeClass("is-loaded");
+      $photo.data("catalogImgSettled", false);
+      $img.attr("src", src);
+      syncProductPhotoLoader($photo);
+    });
 
     $("#next").on("click", function (e) {
       e.preventDefault();

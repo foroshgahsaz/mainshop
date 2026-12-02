@@ -82,6 +82,10 @@ Route::get('/catalog', function () {
     ]);
 })->name('catalog.flipbook');
 
+Route::get('/catalog/api/category/{slug}', \App\Http\Controllers\Catalog\CatalogCategoryApiController::class)
+    ->where('slug', '[a-z0-9\-]+')
+    ->name('catalog.api.category');
+
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
 Route::redirect('/blackfriday', '/blackfriday/', 301);

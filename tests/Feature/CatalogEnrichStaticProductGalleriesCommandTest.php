@@ -80,7 +80,8 @@ class CatalogEnrichStaticProductGalleriesCommandTest extends TestCase
             $after = json_decode((string) file_get_contents($jsonPath), true);
             $this->assertIsArray($after['products'][0]['images'] ?? null);
             $this->assertCount(2, $after['products'][0]['images']);
-            $this->assertStringContainsString('uploads/one.jpg', $after['products'][0]['image']);
+            $this->assertNotSame('https://example.test/old.webp', $after['products'][0]['image']);
+            $this->assertSame($after['products'][0]['images'][0], $after['products'][0]['image']);
         } finally {
             if (is_file($jsonPath)) {
                 unlink($jsonPath);

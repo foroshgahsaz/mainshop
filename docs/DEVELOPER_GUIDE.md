@@ -1435,7 +1435,7 @@ resources/views/layouts/shop.blade.php
 
 | تاریخ | توضیح |
 |-------|--------|
-| 2026-12-03 | کاتالوگ `/catalog`: فونت Lalezar، گالری بندانگشتی محصول (بدون «مشاهده محصول»)، `shop:catalog-enrich-product-images` — [dev/12](dev/12-mgh-flipbook-catalog.md) |
+| 2026-12-03 | کاتالوگ: API `GET /catalog/api/category/{slug}` (گالری از DB)، حذف قیمت از صفحه محصول، Lalezar + بندانگشتی — [dev/12](dev/12-mgh-flipbook-catalog.md) |
 | 2026-12-02 | کاتالوگ `/catalog`: گیت یک‌ردیفی، لوگو PNG شفاف، بلور بدون مودال تک‌فرزند + prefetch JSON — [dev/12](dev/12-mgh-flipbook-catalog.md) |
 | 2026-11-29 | حسابداری: منو پردازش انبار + خروجی‌ها؛ خروج از انبار → `shipped` + لاگ؛ یادداشت خصوصی حسابدار |
 | 2026-11-29 | سفارش سایت ادمین: روش پرداخت = آخرین پرداخت موفق؛ ویرایش آدرس پس از پرداخت؛ ردیف هزینه/تخفیف فاکتور (`ShopOrderAdminService`) |

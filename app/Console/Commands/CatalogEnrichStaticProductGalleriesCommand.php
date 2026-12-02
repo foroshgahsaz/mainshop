@@ -2,10 +2,8 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Product;
-use App\Support\ShopFormatter;
+use App\Services\Catalog\CatalogStaticProductGalleryEnricher;
 use Illuminate\Console\Command;
-use Illuminate\Support\Str;
 
 class CatalogEnrichStaticProductGalleriesCommand extends Command
 {
@@ -14,7 +12,7 @@ class CatalogEnrichStaticProductGalleriesCommand extends Command
 
     protected $description = 'پر کردن فیلد images[] در public/catalog/data/products/*.json از گالری محصول در DB';
 
-    public function handle(): int
+    public function handle(CatalogStaticProductGalleryEnricher $enricher): int
     {
         $dir = public_path('catalog/data/products');
         if (! is_dir($dir)) {
@@ -26,7 +24,6 @@ class CatalogEnrichStaticProductGalleriesCommand extends Command
         $dryRun = (bool) $this->option('dry-run');
         $files = glob($dir.'/*.json') ?: [];
         $updatedProducts = 0;
-        $skipped = 0;
 
         foreach ($files as $file) {
             $raw = file_get_contents($file);
@@ -41,48 +38,18 @@ class CatalogEnrichStaticProductGalleriesCommand extends Command
                 continue;
             }
 
-            $fileChanged = false;
+            $before = json_encode($data['products'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            $data = $enricher->enrichCategoryPayload($data);
+            $after = json_encode($data['products'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
-            foreach ($data['products'] as $index => &$product) {
-                if (! is_array($product)) {
-                    continue;
-                }
-
-                $slug = $this->slugFromProductUrl((string) ($product['url'] ?? ''));
-                if ($slug === '') {
-                    $skipped++;
-                    continue;
-                }
-
-                $model = Product::query()
-                    ->where('slug', $slug)
-                    ->with(['images' => fn ($q) => $q->orderByDesc('is_primary')->orderBy('position')])
-                    ->first();
-
-                if ($model === null || $model->images->isEmpty()) {
-                    $skipped++;
-                    continue;
-                }
-
-                $urls = [];
-                foreach ($model->images as $image) {
-                    $urls[] = ShopFormatter::sectionImage('product_thumb', $image->image);
-                }
-
-                $existing = $product['images'] ?? null;
-                if ($existing === $urls) {
-                    continue;
-                }
-
-                $product['images'] = $urls;
-                $product['image'] = $urls[0];
-                $fileChanged = true;
-                $updatedProducts++;
-            }
-            unset($product);
-
-            if (! $fileChanged) {
+            if ($before === $after) {
                 continue;
+            }
+
+            foreach ($data['products'] as $product) {
+                if (is_array($product) && ! empty($product['images'])) {
+                    $updatedProducts++;
+                }
             }
 
             if ($dryRun) {
@@ -105,28 +72,11 @@ class CatalogEnrichStaticProductGalleriesCommand extends Command
         }
 
         $this->line(sprintf(
-            'انجام شد — %d محصول به‌روز، %d رد شد%s.',
+            'انجام شد — %d محصول با گالری%s.',
             $updatedProducts,
-            $skipped,
             $dryRun ? ' (dry-run)' : ''
         ));
 
         return self::SUCCESS;
-    }
-
-    private function slugFromProductUrl(string $url): string
-    {
-        if ($url === '') {
-            return '';
-        }
-
-        $path = parse_url($url, PHP_URL_PATH);
-        if (! is_string($path) || $path === '') {
-            return '';
-        }
-
-        $segment = Str::afterLast(rtrim($path, '/'), '/');
-
-        return rawurldecode($segment);
     }
 }

@@ -43,13 +43,7 @@ $(function () {
     $list.empty();
   }
 
-  $("#modal-close").on("click", closeModal);
-  $modal.on("click", function (e) {
-    if (e.target === $modal[0]) closeModal();
-  });
-
-  $list.on("click", ".modal-item", function () {
-    var slug = $(this).data("slug");
+  function openCatalogSlug(slug) {
     closeModal();
     $loading.addClass("is-visible");
     CatalogApp.openCategory(slug)
@@ -63,6 +57,34 @@ $(function () {
           showToast("خطا در بارگذاری کاتالوگ این دسته.");
         }
       });
+  }
+
+  function openGroup(group) {
+    if (group.children && group.children.length === 1) {
+      openCatalogSlug(group.children[0].slug);
+      return;
+    }
+
+    openModal(group);
+  }
+
+  function prefetchGroupChildren(group) {
+    if (!group.children || !CatalogApp.prefetchCategoryJson) {
+      return;
+    }
+
+    group.children.forEach(function (child) {
+      CatalogApp.prefetchCategoryJson(child.slug);
+    });
+  }
+
+  $("#modal-close").on("click", closeModal);
+  $modal.on("click", function (e) {
+    if (e.target === $modal[0]) closeModal();
+  });
+
+  $list.on("click", ".modal-item", function () {
+    openCatalogSlug($(this).data("slug"));
   });
 
   $.getJSON("data/categories.json")
@@ -81,9 +103,26 @@ $(function () {
           $("<span>", { class: "gate-card__cta", text: "مشاهده زیرمجموعه‌ها ←" })
         );
         $card.on("click", function () {
-          openModal(group);
+          openGroup(group);
+        });
+        $card.on("mouseenter touchstart", function () {
+          prefetchGroupChildren(group);
         });
         $grid.append($card);
+      });
+
+      var prefetchIndex = 0;
+      data.groups.forEach(function (group) {
+        if (!group.children) {
+          return;
+        }
+        group.children.forEach(function (child) {
+          var delay = prefetchIndex * 60;
+          prefetchIndex += 1;
+          setTimeout(function () {
+            prefetchGroupChildren({ children: [child] });
+          }, delay);
+        });
       });
     })
     .fail(function () {

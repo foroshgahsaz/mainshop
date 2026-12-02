@@ -61,6 +61,7 @@ body.mode-catalog .back-btn--gate-only {
   height: auto;
   margin: 0 auto 20px;
   object-fit: contain;
+  background: transparent;
 }
 
 .gate-kicker {
@@ -73,40 +74,27 @@ body.mode-catalog .back-btn--gate-only {
 }
 
 .gate-header h1 {
-  margin: 0 0 8px;
-  font-size: clamp(1.35rem, 4vw, 1.75rem);
+  margin: 0;
+  font-size: clamp(1.1rem, 3.6vw, 1.75rem);
   font-weight: 800;
   color: var(--cb-ink);
 }
 
-.gate-header p {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.85;
-  color: var(--cb-muted);
-}
-
 .gate-grid {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 14px;
-  max-width: 920px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(6px, 2vw, 16px);
+  max-width: 960px;
   margin: 0 auto;
-}
-
-@media (min-width: 640px) {
-  .gate-grid {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 16px;
-  }
+  padding: 0 8px;
 }
 
 .gate-card {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
-  padding: 20px 18px 22px;
+  gap: 6px;
+  padding: clamp(12px, 3vw, 20px) clamp(10px, 2.5vw, 18px);
   border: 1px solid var(--cb-border);
   border-radius: 18px;
   background: var(--cb-surface);
@@ -133,20 +121,20 @@ body.mode-catalog .back-btn--gate-only {
 }
 
 .gate-card__title {
-  font-size: 1.15rem;
+  font-size: clamp(0.85rem, 3.2vw, 1.15rem);
   font-weight: 800;
   color: var(--cb-primary-dark);
 }
 
 .gate-card__subtitle {
-  font-size: 12px;
+  font-size: clamp(10px, 2.5vw, 12px);
   color: var(--cb-muted);
-  line-height: 1.6;
+  line-height: 1.5;
 }
 
 .gate-card__cta {
-  margin-top: 6px;
-  font-size: 11px;
+  margin-top: auto;
+  font-size: clamp(9px, 2.2vw, 11px);
   font-weight: 700;
   color: var(--cb-primary);
 }

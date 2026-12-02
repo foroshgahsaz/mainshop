@@ -23,10 +23,6 @@ class CatalogStaticProductGalleryEnricher
                 continue;
             }
 
-            if (! empty($product['images']) && is_array($product['images'])) {
-                continue;
-            }
-
             $slug = $this->slugFromProductUrl((string) ($product['url'] ?? ''));
             if ($slug === '') {
                 continue;
@@ -41,13 +37,17 @@ class CatalogStaticProductGalleryEnricher
                 continue;
             }
 
-            $urls = [];
+            $mainUrls = [];
+            $thumbUrls = [];
             foreach ($model->images as $image) {
-                $urls[] = ShopFormatter::sectionImage('product_thumb', $image->image);
+                $path = $image->image;
+                $mainUrls[] = ShopFormatter::sectionImage('product_main', $path);
+                $thumbUrls[] = ShopFormatter::sectionImage('product_thumb', $path);
             }
 
-            $data['products'][$index]['images'] = $urls;
-            $data['products'][$index]['image'] = $urls[0];
+            $data['products'][$index]['images'] = $mainUrls;
+            $data['products'][$index]['images_thumb'] = $thumbUrls;
+            $data['products'][$index]['image'] = $mainUrls[0];
         }
 
         return $data;

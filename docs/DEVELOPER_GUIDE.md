@@ -1435,6 +1435,7 @@ resources/views/layouts/shop.blade.php
 
 | تاریخ | توضیح |
 |-------|--------|
+| 2026-12-03 | کاتالوگ: `images` با preset `product_main`، `images_thumb` برای بندها، تصویر اصلی full-frame — [dev/12](dev/12-mgh-flipbook-catalog.md) |
 | 2026-12-03 | کاتالوگ: API `GET /catalog/api/category/{slug}` (گالری از DB)، حذف قیمت از صفحه محصول، Lalezar + بندانگشتی — [dev/12](dev/12-mgh-flipbook-catalog.md) |
 | 2026-12-02 | کاتالوگ `/catalog`: گیت یک‌ردیفی، لوگو PNG شفاف، بلور بدون مودال تک‌فرزند + prefetch JSON — [dev/12](dev/12-mgh-flipbook-catalog.md) |
 | 2026-11-29 | حسابداری: منو پردازش انبار + خروجی‌ها؛ خروج از انبار → `shipped` + لاگ؛ یادداشت خصوصی حسابدار |

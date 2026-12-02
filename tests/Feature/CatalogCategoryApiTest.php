@@ -82,8 +82,12 @@ class CatalogCategoryApiTest extends TestCase
             $response->assertOk();
             $response->assertHeader('X-Catalog-Enriched', '1');
             $images = $response->json('products.0.images');
+            $thumbs = $response->json('products.0.images_thumb');
             $this->assertIsArray($images);
+            $this->assertIsArray($thumbs);
             $this->assertCount(2, $images);
+            $this->assertCount(2, $thumbs);
+            $this->assertNotSame($images[0], $thumbs[0]);
         } finally {
             if (is_file($jsonPath)) {
                 unlink($jsonPath);

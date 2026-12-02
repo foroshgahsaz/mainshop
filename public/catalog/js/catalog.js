@@ -104,7 +104,7 @@ var CatalogApp = (function () {
     );
   }
 
-  function productImages(product) {
+  function productMainImages(product) {
     if (product.images && product.images.length) {
       return product.images;
     }
@@ -114,22 +114,31 @@ var CatalogApp = (function () {
     return [];
   }
 
+  function productThumbImages(product, mainImages) {
+    if (product.images_thumb && product.images_thumb.length) {
+      return product.images_thumb;
+    }
+    return mainImages;
+  }
+
   function productGalleryHtml(product) {
-    var images = productImages(product);
-    if (images.length <= 1) {
+    var mainImages = productMainImages(product);
+    if (mainImages.length <= 1) {
       return "";
     }
+    var thumbImages = productThumbImages(product, mainImages);
     var html = '<div class="product-gallery-thumbs" role="list">';
     var i;
-    for (i = 0; i < images.length; i++) {
+    for (i = 0; i < mainImages.length; i++) {
+      var thumbSrc = thumbImages[i] || mainImages[i];
       html +=
         '<button type="button" class="product-gallery-thumbs__item' +
         (i === 0 ? " is-active" : "") +
         '" role="listitem" data-gallery-src="' +
-        escapeHtml(images[i]) +
+        escapeHtml(mainImages[i]) +
         '">' +
         '<img src="' +
-        escapeHtml(images[i]) +
+        escapeHtml(thumbSrc) +
         '" alt="" decoding="async">' +
         "</button>";
     }
@@ -137,8 +146,8 @@ var CatalogApp = (function () {
   }
 
   function productPage(product, index) {
-    var images = productImages(product);
-    var mainImage = images.length ? images[0] : product.image || "";
+    var mainImages = productMainImages(product);
+    var mainImage = mainImages.length ? mainImages[0] : product.image || "";
     var gallery = productGalleryHtml(product);
     return (
       '<div class="page product bordered">' +

@@ -18,7 +18,8 @@
 - `public/catalog/data/categories.json` — گیت دسته‌ها
 - `public/catalog/data/products/{slug}.json` — محصولات هر زیردسته
   - `image` — تصویر اصلی (لیستینگ یا اول گالری)
-  - `images` — آرایهٔ URL بندانگشتی (مثل فروشگاه؛ اختیاری؛ با دستور enrich از DB)
+  - `images` — URLهای **product_main** (۹۰۰px؛ مثل تصویر اصلی صفحه محصول)
+  - `images_thumb` — بند **product_thumb** (۱۴۴px) برای ردیف پایین
   - `url` — برای تطبیق slug محصول در enrich (بدون لینک «مشاهده محصول» در UI)
 
 به‌روزرسانی فعلاً با جایگزینی JSON (یا `public/catalog/tools/scrape-chinibazar.py`). برای **گالری چندتصویری** روی سرور (با DB):

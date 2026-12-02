@@ -9,6 +9,7 @@
 | `/catalog` | route `catalog.flipbook` → `public/catalog/index.html` |
 | `/catalog/` | همان (قانون `.htaccess`: `RewriteRule ^catalog/?$` تا با وجود پوشهٔ فیزیکی به Laravel برسد) |
 | `/catalog/css/*`, `/catalog/js/*`, `/catalog/data/*` | فایل استاتیک از `public/catalog/` (بدون PHP) |
+| `/catalog/api/category/{slug}` | JSON همان فایل `data/products/{slug}.json` + **گالری از DB** (route Laravel؛ `.htaccess`: `^catalog/api/`) |
 
 هیچ `layouts.shop`، هدر، فوتر، یا منوی فروشگاه لود نمی‌شود.
 
@@ -34,7 +35,9 @@ php artisan shop:catalog-enrich-product-images --dry-run
 
 تایپوگرافی: فونت **Lalezar** (همان لینک Google Fonts که در پروژهٔ storefront/pluto استفاده می‌شود) + fallback `Vazirmatn`.
 
-صفحات محصول: اسپینر تا لود تصویر (بدون `loading=lazy` — Turn.js صفحات مخفی را لود نمی‌کند)؛ ردیف بندانگشتی گالری (کلیک → تعویض تصویر اصلی)؛ عنوان و قیمت وسط‌چین؛ بدون دکمهٔ مشاهده در فروشگاه.
+`catalog.js` داده را از **`/catalog/api/category/{slug}`** می‌گیرد (fallback: فایل استاتیک). گالری بدون `shop:catalog-enrich-product-images` هم روی سرور پر می‌شود.
+
+صفحات محصول: اسپینر تا لود تصویر (بدون `loading=lazy` — Turn.js صفحات مخفی را لود نمی‌کند)؛ ردیف بندانگشتی گالری (کلیک → تعویض تصویر اصلی)؛ عنوان وسط‌چین؛ **بدون قیمت** و بدون لینک فروشگاه.
 
 ## استقرار
 

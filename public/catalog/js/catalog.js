@@ -139,9 +139,6 @@ var CatalogApp = (function () {
   function productPage(product, index) {
     var images = productImages(product);
     var mainImage = images.length ? images[0] : product.image || "";
-    var priceBlock = product.price
-      ? '<div class="price-line">' + escapeHtml(product.price) + "</div>"
-      : "";
     var gallery = productGalleryHtml(product);
     return (
       '<div class="page product bordered">' +
@@ -161,7 +158,6 @@ var CatalogApp = (function () {
       "<h3>" +
       escapeHtml(product.title) +
       "</h3>" +
-      priceBlock +
       "</div>" +
       '<span class="pno">' +
       String(index).padStart(2, "0") +
@@ -359,12 +355,31 @@ var CatalogApp = (function () {
     $("body").removeClass("mode-catalog").addClass("mode-gate");
   }
 
+  function categoryJsonUrl(slug) {
+    return "/catalog/api/category/" + encodeURIComponent(slug);
+  }
+
+  function fetchCategoryJson(slug) {
+    return $.ajax({
+      url: categoryJsonUrl(slug),
+      dataType: "json",
+      cache: true,
+    }).then(
+      function (data) {
+        return data;
+      },
+      function () {
+        return $.getJSON("data/products/" + slug + ".json");
+      }
+    );
+  }
+
   function prefetchCategoryJson(slug) {
     if (!slug || productJsonCache[slug]) {
       return;
     }
 
-    $.getJSON("data/products/" + slug + ".json").done(function (data) {
+    fetchCategoryJson(slug).done(function (data) {
       productJsonCache[slug] = data;
     });
   }
@@ -374,7 +389,7 @@ var CatalogApp = (function () {
       return $.when(productJsonCache[slug]);
     }
 
-    return $.getJSON("data/products/" + slug + ".json").done(function (data) {
+    return fetchCategoryJson(slug).done(function (data) {
       productJsonCache[slug] = data;
     });
   }

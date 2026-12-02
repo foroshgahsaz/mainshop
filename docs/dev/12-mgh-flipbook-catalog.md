@@ -16,7 +16,7 @@
 ## داده
 
 - `public/catalog/data/categories.json` — گیت دسته‌ها (برندهای حذف‌شده از این فایل در UI نیستند)
-- `public/catalog/data/products/{slug}.json` — محصولات هر زیردسته
+- `public/catalog/data/products/{slug}.json` — محصولات هر زیردسته؛ فیلد اختیاری **`dividerImage`** برای صفحهٔ طلایی «۰۱ / عنوان / گروه» (مثال: والاس)
   - `image` — تصویر اصلی (لیستینگ یا اول گالری)
   - `images` — URLهای **product_main** (۹۰۰px؛ مثل تصویر اصلی صفحه محصول)
   - `images_thumb` — بند **product_thumb** (۱۴۴px) برای ردیف پایین
@@ -38,7 +38,7 @@ php artisan shop:catalog-enrich-product-images --dry-run
 
 `catalog.js` داده را از **`/catalog/api/category/{slug}`** می‌گیرد (fallback: فایل استاتیک). گالری بدون `shop:catalog-enrich-product-images` هم روی سرور پر می‌شود.
 
-صفحات محصول: اسپینر تا لود تصویر (بدون `loading=lazy` — Turn.js صفحات مخفی را لود نمی‌کند)؛ ردیف بندانگشتی گالری (کلیک → تعویض تصویر اصلی)؛ عنوان وسط‌چین؛ **بدون قیمت** و بدون لینک فروشگاه.
+صفحات محصول: اسپینر تا لود تصویر (رویداد `load`/`error`؛ پنهان بعد از `naturalWidth`)؛ موبایل: صفحه به بالای viewport، بندانگشتی‌ها `touch-action` + `stopPropagation` برای Turn.js (بدون `loading=lazy` — Turn.js صفحات مخفی را لود نمی‌کند)؛ ردیف بندانگشتی گالری (کلیک → تعویض تصویر اصلی)؛ عنوان وسط‌چین؛ **بدون قیمت** و بدون لینک فروشگاه.
 
 ## استقرار
 

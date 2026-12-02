@@ -14,5 +14,6 @@ class CatalogFlipbookRouteTest extends TestCase
         $response->assertHeader('content-type', 'text/html; charset=UTF-8');
         $this->assertStringContainsString('کاتالوگ دیجیتال محصولات هومن تجارت اعتماد', $response->getContent());
         $this->assertStringNotContainsString('MGH', $response->getContent());
+        $this->assertStringContainsString('family=Lalezar', $response->getContent());
     }
 }

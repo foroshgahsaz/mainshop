@@ -15,13 +15,26 @@
 ## داده
 
 - `public/catalog/data/categories.json` — گیت دسته‌ها
-- `public/catalog/data/products/{slug}.json` — محصولات هر زیردسته (تصاویر معمولاً `https://chinibazar.ir/thumb/...`)
+- `public/catalog/data/products/{slug}.json` — محصولات هر زیردسته
+  - `image` — تصویر اصلی (لیستینگ یا اول گالری)
+  - `images` — آرایهٔ URL بندانگشتی (مثل فروشگاه؛ اختیاری؛ با دستور enrich از DB)
+  - `url` — برای تطبیق slug محصول در enrich (بدون لینک «مشاهده محصول» در UI)
 
-به‌روزرسانی فعلاً با جایگزینی JSON (یا اسکریپت dev در `public/catalog/tools/scrape-chinibazar.py` از repo UI). **هدف بعدی:** export شبانه بدون بار DB روی هر بازدید.
+به‌روزرسانی فعلاً با جایگزینی JSON (یا `public/catalog/tools/scrape-chinibazar.py`). برای **گالری چندتصویری** روی سرور (با DB):
+
+```bash
+php artisan shop:catalog-enrich-product-images
+# پیش‌نمایش:
+php artisan shop:catalog-enrich-product-images --dry-run
+```
+
+دستور `product.url` را به `products.slug` نگاشت می‌کند و `images[]` را با `ShopFormatter::sectionImage('product_thumb', …)` می‌نویسد.
 
 برند: لوگو `public/catalog/assets/hooman-tejarat-etemad-logo.png` (پس‌زمینه شفاف)؛ گیت دسته‌ها سه کارت در یک ردیف؛ اگر گروه فقط یک زیردسته دارد (مثلاً بلور) مستقیم فلیپ‌بوک باز می‌شود + prefetch `data/products/*.json`.
 
-صفحات محصول: اسپینر تا لود تصویر (بدون `loading=lazy` — Turn.js صفحات مخفی را لود نمی‌کند)؛ لینک **مشاهده محصول** (`product.url`).
+تایپوگرافی: فونت **Lalezar** (همان لینک Google Fonts که در پروژهٔ storefront/pluto استفاده می‌شود) + fallback `Vazirmatn`.
+
+صفحات محصول: اسپینر تا لود تصویر (بدون `loading=lazy` — Turn.js صفحات مخفی را لود نمی‌کند)؛ ردیف بندانگشتی گالری (کلیک → تعویض تصویر اصلی)؛ عنوان و قیمت وسط‌چین؛ بدون دکمهٔ مشاهده در فروشگاه.
 
 ## استقرار
 

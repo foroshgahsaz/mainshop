@@ -356,6 +356,10 @@ body{
   background:rgba(247,248,251,.92);
   transition:opacity .28s ease,visibility .28s ease;
 }
+.product-photo__loader:not(.is-hidden){
+  opacity:1;
+  visibility:visible;
+}
 .product-photo__loader.is-hidden{
   opacity:0;
   visibility:hidden;
@@ -426,21 +430,28 @@ body{
 .product-gallery-thumbs{
   display:flex;
   flex-wrap:nowrap;
-  gap:8px;
-  justify-content:center;
+  gap:10px;
+  justify-content:flex-start;
   align-items:center;
   margin:8px 0 2px;
-  padding:0;
+  padding:4px 12px 6px;
   width:100%;
   flex:0 0 auto;
-  max-height:76px;
+  max-height:88px;
   overflow-x:auto;
   overflow-y:hidden;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-x;
+  position:relative;
+  z-index:5;
+  scroll-padding-inline:12px;
 }
 .product-gallery-thumbs__item{
   flex:0 0 auto;
   width:64px;
   height:64px;
+  min-width:64px;
+  min-height:64px;
   padding:0;
   border:2px solid #e5e7eb;
   border-radius:12px;
@@ -449,6 +460,14 @@ body{
   background:#fafafa;
   opacity:.75;
   transition:border-color .2s,opacity .2s;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+  position:relative;
+}
+.product-gallery-thumbs__item::after{
+  content:"";
+  position:absolute;
+  inset:-8px;
 }
 .product-gallery-thumbs__item.is-active{
   border-color:var(--orange-3);
@@ -655,12 +674,47 @@ body{
 /* === RESPONSIVE === */
 /* ============================================================ */
 @media(max-width:767px){
+  body.mode-catalog .stage{
+    align-items:flex-start;
+    justify-content:center;
+    padding-top:max(4px, env(safe-area-inset-top, 0px));
+    height:100dvh;
+    min-height:100vh;
+  }
   .brand{font-size:48px}
   .logo{width:86px;height:86px}
   .intro .page-inner{padding:30px 25px}
   .intro h1{font-size:26px}
-  .product .page-inner{padding:16px}
-  .toolbar{bottom:8px}
+  .product .page-inner{
+    padding:6px 8px 4px;
+  }
+  .product-photo{
+    min-height:0;
+    flex:1 1 0;
+    border-radius:12px;
+  }
+  .product-photo img.product-img{
+    padding:4px;
+  }
+  .product h3{
+    font-size:15px;
+    margin:6px 0 2px;
+  }
+  .product-gallery-thumbs{
+    margin:6px 0 0;
+    padding:6px 10px 8px;
+    gap:12px;
+  }
+  .product-gallery-thumbs__item{
+    width:56px;
+    height:56px;
+    min-width:56px;
+    min-height:56px;
+  }
+  .product-gallery-thumbs__item::after{
+    inset:-10px;
+  }
+  .toolbar{bottom:max(6px, env(safe-area-inset-bottom, 0px))}
   .category h2{font-size:26px}
   .category .num{font-size:52px}
   .back-btn{padding:7px 12px;font-size:11px;top:10px;right:10px}

@@ -61,7 +61,7 @@ class BackfillProductCreatedByCommand extends Command
         }
 
         $updated = 0;
-        $query->chunkById(200, function ($products) use (&$updated, $max): void {
+        $query->chunkById(200, function ($products) use (&$updated, $max) {
             foreach ($products as $product) {
                 if ($max !== null && $updated >= $max) {
                     return false;

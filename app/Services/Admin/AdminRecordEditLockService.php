@@ -6,6 +6,7 @@ use App\Models\AdminEditLock;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 
 class AdminRecordEditLockService
@@ -22,6 +23,10 @@ class AdminRecordEditLockService
 
     public function acquire(Model $record, ?int $userId = null): AdminRecordEditLockResult
     {
+        if (! $this->locksTableReady()) {
+            return new AdminRecordEditLockResult(acquired: true);
+        }
+
         $userId = $userId ?? auth()->id();
         if ($userId === null) {
             throw new RuntimeException('برای قفل ویرایش باید وارد شوید.');
@@ -62,6 +67,10 @@ class AdminRecordEditLockService
 
     public function heartbeat(Model $record, ?int $userId = null): bool
     {
+        if (! $this->locksTableReady()) {
+            return true;
+        }
+
         $userId = $userId ?? auth()->id();
         if ($userId === null) {
             return false;
@@ -83,6 +92,10 @@ class AdminRecordEditLockService
 
     public function release(Model $record, ?int $userId = null): void
     {
+        if (! $this->locksTableReady()) {
+            return;
+        }
+
         $userId = $userId ?? auth()->id();
         if ($userId === null) {
             return;
@@ -97,6 +110,10 @@ class AdminRecordEditLockService
 
     public function assertHeldByCurrentUser(Model $record, ?int $userId = null): void
     {
+        if (! $this->locksTableReady()) {
+            return;
+        }
+
         $userId = $userId ?? auth()->id();
         if ($userId === null) {
             throw new RuntimeException('نشست ویرایش منقضی شده است.');
@@ -133,8 +150,17 @@ class AdminRecordEditLockService
         return $phone !== '' ? $phone : 'کاربر #'.$user->id;
     }
 
+    protected function locksTableReady(): bool
+    {
+        return once(fn (): bool => Schema::hasTable('admin_edit_locks'));
+    }
+
     protected function findLock(Model $record): ?AdminEditLock
     {
+        if (! $this->locksTableReady()) {
+            return null;
+        }
+
         return AdminEditLock::query()
             ->where('lockable_type', $record->getMorphClass())
             ->where('lockable_id', $record->getKey())

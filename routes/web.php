@@ -69,6 +69,20 @@ Route::get('/session/ping', fn () => response()->noContent()->header('Cache-Cont
     ->middleware('throttle:30,1')
     ->name('session.ping');
 
+Route::redirect('/catalog', '/catalog/', 301);
+Route::get('/catalog/', function () {
+    $path = public_path('catalog/index.html');
+
+    if (! is_file($path)) {
+        abort(404);
+    }
+
+    return response()->file($path, [
+        'Content-Type' => 'text/html; charset=UTF-8',
+        'Cache-Control' => 'public, max-age=120',
+    ]);
+})->name('catalog.flipbook');
+
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
 Route::redirect('/blackfriday', '/blackfriday/', 301);

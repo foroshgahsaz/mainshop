@@ -189,6 +189,7 @@ Request → ShopCacheService::remember() → Redis
 | `/brands/{slug}` | `BrandController` | محصولات برند |
 | `/blog`, `/blog/{slug}` | `BlogController` | وبلاگ |
 | `/pages/{slug}` | `PageController` | صفحات CMS |
+| `/catalog/` | استاتیک + route `catalog.flipbook` | کاتالوگ فلیپ‌بوک MGH (بدون قالب فروشگاه) — [dev/12](dev/12-mgh-flipbook-catalog.md) |
 | `/cart` | `Livewire\Cart\CartPage` | سبد |
 | `/checkout` | `Livewire\Checkout\CheckoutPage` | تسویه (auth) |
 | `/login`, `/register` | Livewire Auth | OTP |
@@ -1434,6 +1435,7 @@ resources/views/layouts/shop.blade.php
 
 | تاریخ | توضیح |
 |-------|--------|
+| 2026-12-02 | کاتالوگ فلیپ‌بوک MGH: `/catalog/` — HTML/Turn.js مستقل از قالب فروشگاه؛ دارایی‌ها در `public/catalog/` — [dev/12](dev/12-mgh-flipbook-catalog.md) |
 | 2026-11-29 | حسابداری: منو پردازش انبار + خروجی‌ها؛ خروج از انبار → `shipped` + لاگ؛ یادداشت خصوصی حسابدار |
 | 2026-11-29 | سفارش سایت ادمین: روش پرداخت = آخرین پرداخت موفق؛ ویرایش آدرس پس از پرداخت؛ ردیف هزینه/تخفیف فاکتور (`ShopOrderAdminService`) |
 | 2026-11-26 | مدیر فروش: **محصولات من** — نمایش legacy بدون `created_by` اگر `last_edited_by` همان مدیر؛ `shop:backfill-product-created-by` |

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<base href="/catalog/">
+<title>کاتالوگ ام جی اچ</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/1.12.0/jquery.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/turn.js/3/turn.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/catalog.css">
+<link rel="stylesheet" href="css/category-gate.css">
+</head>
+<body class="mode-gate">
+
+<!-- ========== صفحه دسته‌بندی (قبل از فلیپ‌بوک) ========== -->
+<section id="category-gate" aria-label="انتخاب دسته‌بندی">
+  <header class="gate-header">
+    <span class="gate-kicker">CHINI BAZAR · CATALOG</span>
+    <h1>دسته‌بندی کاتالوگ</h1>
+    <p>یک دسته اصلی را انتخاب کنید؛ زیرمجموعه‌ها در پاپ‌آپ نمایش داده می‌شوند و سپس کاتالوگ ورق‌خور آن باز می‌شود.</p>
+  </header>
+  <div class="gate-grid" id="gate-grid" role="list"></div>
+</section>
+
+<div id="category-modal" aria-hidden="true" role="dialog" aria-labelledby="modal-title">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h2 id="modal-title">زیردسته‌ها</h2>
+      <button type="button" class="modal-close" id="modal-close" aria-label="بستن">×</button>
+    </div>
+    <div class="modal-list" id="modal-list"></div>
+  </div>
+</div>
+
+<div class="gate-loading" id="gate-loading" aria-live="polite">در حال بارگذاری کاتالوگ…</div>
+<div class="gate-toast" id="gate-toast" role="status"></div>
+
+<!-- ========== فلیپ‌بوک (پس از انتخاب دسته) ========== -->
+<div class="stage">
+  <div id="book"></div>
+</div>
+
+<div class="toolbar">
+  <button type="button" id="btn-categories" class="btn-categories" title="دسته‌بندی">دسته‌ها</button>
+  <button id="prev" title="صفحه قبل">‹</button>
+  <div class="counter"><span id="pageNow">1</span> / <span id="pageTotal">0</span></div>
+  <button id="next" title="صفحه بعد">›</button>
+  <button id="full" title="تمام صفحه">⛶</button>
+</div>
+
+<div class="error" id="errorBox">
+  <div>
+    <h2>کاتالوگ بارگذاری نشد</h2>
+    <p>کتابخانه Turn.js از اینترنت بارگذاری نشده است.<br>اتصال اینترنت را بررسی و صفحه را دوباره باز کنید.</p>
+  </div>
+</div>
+
+<script src="js/catalog.js"></script>
+<script src="js/category-gate.js"></script>
+</body>
+</html>

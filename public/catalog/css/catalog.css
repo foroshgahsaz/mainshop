@@ -132,11 +132,29 @@ body{
   object-fit:contain;
   display:block;
 }
+.logo--wide{
+  width:min(200px,70%);
+  height:auto;
+  aspect-ratio:3/2;
+  border-radius:12px;
+  padding:10px;
+}
+.logo--wide img{
+  height:auto;
+}
 .brand{
   font:600 62px "Playfair Display",serif;
   letter-spacing:7px;
   color:var(--white);
   text-shadow:0 4px 20px rgba(0,0,0,.15);
+}
+.brand--hte{
+  font-family:Vazirmatn,Tahoma,sans-serif;
+  font-size:clamp(1rem,4vw,1.35rem);
+  font-weight:700;
+  letter-spacing:0;
+  line-height:1.5;
+  margin-bottom:4px;
 }
 .cover h2{font-size:21px;font-weight:600;margin:12px 0;color:#fff}
 .cover p,.final p{color:rgba(255,255,255,.92);font-size:13px;line-height:2}

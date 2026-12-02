@@ -16,7 +16,7 @@ DATA = ROOT / "data"
 PRODUCTS_DIR = DATA / "products"
 CATEGORIES_FILE = DATA / "categories.json"
 
-UA = "Mozilla/5.0 (compatible; MGH-Catalog-Static/1.0)"
+UA = "Mozilla/5.0 (compatible; HTE-Catalog-Static/1.0)"
 CARD_RE = re.compile(
     r'<a href="([^"]+)" class="product-card product-card-link[^"]*">.*?'
     r'<img src="([^"]+)" alt="([^"]*)"[^>]*>.*?'

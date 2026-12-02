@@ -25,12 +25,12 @@ var CatalogApp = (function () {
     return (
       '<div class="page cover">' +
       '<div class="page-inner"><div class="cover-inner">' +
-      '<div class="logo"><img src="assets/mgh-logo.png" alt="ام جی اچ"></div>' +
-      '<div class="brand">MGH SHOP</div>' +
+      '<div class="logo logo--wide"><img src="assets/hooman-tejarat-etemad-logo.jpg" alt="هومن تجارت اعتماد"></div>' +
+      '<div class="brand brand--hte">هومن تجارت اعتماد</div>' +
       "<h2>" + escapeHtml(categoryTitle) + "</h2>" +
       '<div class="line"></div>' +
       '<p>' + escapeHtml(groupTitle) + "</p>" +
-      "<p>منبع محصولات: چینی بازار</p>" +
+      "<p>کاتالوگ دیجیتال محصولات</p>" +
       "</div></div></div>"
     );
   }
@@ -75,8 +75,8 @@ var CatalogApp = (function () {
     return (
       '<div class="page final">' +
       '<div class="page-inner"><div class="final-inner">' +
-      '<div class="logo"><img src="assets/mgh-logo.png" alt="ام جی اچ"></div>' +
-      "<h2>MGH SHOP</h2>" +
+      '<div class="logo logo--wide"><img src="assets/hooman-tejarat-etemad-logo.jpg" alt="هومن تجارت اعتماد"></div>' +
+      "<h2>هومن تجارت اعتماد</h2>" +
       "<p>پایان کاتالوگ این دسته</p>" +
       "</div></div></div>"
     );

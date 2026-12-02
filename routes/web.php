@@ -69,8 +69,7 @@ Route::get('/session/ping', fn () => response()->noContent()->header('Cache-Cont
     ->middleware('throttle:30,1')
     ->name('session.ping');
 
-Route::redirect('/catalog', '/catalog/', 301);
-Route::get('/catalog/', function () {
+Route::get('/catalog', function () {
     $path = public_path('catalog/index.html');
 
     if (! is_file($path)) {

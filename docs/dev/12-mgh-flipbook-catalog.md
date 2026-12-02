@@ -15,7 +15,7 @@
 
 ## داده
 
-- `public/catalog/data/categories.json` — گیت دسته‌ها
+- `public/catalog/data/categories.json` — گیت دسته‌ها (برندهای حذف‌شده از این فایل در UI نیستند)
 - `public/catalog/data/products/{slug}.json` — محصولات هر زیردسته
   - `image` — تصویر اصلی (لیستینگ یا اول گالری)
   - `images` — URLهای **product_main** (۹۰۰px؛ مثل تصویر اصلی صفحه محصول)

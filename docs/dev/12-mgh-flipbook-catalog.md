@@ -26,7 +26,7 @@
 
 ## JSON محصول
 
-- `image`, `images[]`, `images_thumb[]`, `dividerImage` → مسیر نسبی مثل `assets/products/valas/….webp`
+- `image`, `images[]`, `images_thumb[]`, `dividerImage` → مسیر نسبی مثل `assets/products/valas/….webp` (صفحه طلایی ۰۱؛ بلور، پارس اپال، لنوکس، FALKEN اپال و برندهای سرویس چینی)
 - `images` / `images_thumb` اختیاری؛ اگر نباشد فقط `image` نمایش داده می‌شود
 
 ## به‌روزرسانی (CLI — نه در مرورگر)

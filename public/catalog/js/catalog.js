@@ -1,6 +1,9 @@
 /* global $ */
 var CatalogApp = (function () {
-  var $book = $("#book");
+  function flipBook() {
+    return $("#book");
+  }
+
   var turnReady = false;
   var loaderPollTimer = null;
   var productJsonCache = {};
@@ -33,16 +36,31 @@ var CatalogApp = (function () {
 
   function destroyTurn() {
     stopLoaderPoll();
-    if ($book.length && $.fn.turn) {
+    var $b = flipBook();
+    if ($b.length && $.fn.turn) {
       try {
-        var turnData = $book.data();
+        var turnData = $b.data();
         if (turnData && (turnData.totalPages || turnData.pages)) {
-          $book.turn("destroy");
+          $b.turn("destroy");
         }
       } catch (e) {}
     }
-    $book.empty().removeClass("ready").removeAttr("style");
+    if ($b.length) {
+      $b.empty().removeClass("ready").removeAttr("style");
+    }
     turnReady = false;
+  }
+
+  /** DOM تازه برای Turn.js — re-init روی همان node موبایل را می‌شکند */
+  function recreateBookShell() {
+    stopLoaderPoll();
+    turnReady = false;
+    var $stage = $(".stage");
+    if (!$stage.length) {
+      return;
+    }
+    destroyTurn();
+    $stage.empty().append('<div id="book"></div>');
   }
 
   function showProductPhotoLoader($photo) {
@@ -143,7 +161,7 @@ var CatalogApp = (function () {
   function refreshAllProductLoaders() {
     var pending = 0;
 
-    $book.find(".product-photo").each(function () {
+    flipBook().find(".product-photo").each(function () {
       var $photo = $(this);
       var $loader = $photo.find(".product-photo__loader");
 
@@ -278,8 +296,8 @@ var CatalogApp = (function () {
     }
     bindProductImageWatchers.done = true;
 
-    var bookEl = $book[0];
-    if (!bookEl) {
+    var stageEl = $(".stage")[0];
+    if (!stageEl) {
       return;
     }
 
@@ -295,8 +313,8 @@ var CatalogApp = (function () {
       syncProductPhotoLoader($(target).closest(".product-photo"));
     }
 
-    bookEl.addEventListener("load", onImgEvent, true);
-    bookEl.addEventListener("error", onImgEvent, true);
+    stageEl.addEventListener("load", onImgEvent, true);
+    stageEl.addEventListener("error", onImgEvent, true);
   }
 
   function finalPage() {
@@ -343,8 +361,13 @@ var CatalogApp = (function () {
       return;
     }
 
+    var $b = flipBook();
     var dims = layoutSize();
-    $book.turn({
+    if (dims.w < 1 || dims.h < 1) {
+      throw new Error("Invalid book dimensions");
+    }
+
+    $b.turn({
       width: dims.w,
       height: dims.h,
       display: dims.isMobile ? "single" : "double",
@@ -356,23 +379,33 @@ var CatalogApp = (function () {
       duration: 750,
       turnCorners: "tl,tr",
     });
-    $book.addClass("ready");
+    $b.off("turned.catalogTurn").on("turned.catalogTurn", function (e, page) {
+      var p = parseInt(page, 10);
+      if (!p || p < 1) {
+        p = $b.turn("page") || 1;
+      }
+      $("#pageNow").text(p);
+      $("#pageTotal").text($b.turn("pages"));
+      refreshAllProductLoaders();
+    });
+    $b.addClass("ready");
     turnReady = true;
 
-    $("#pageTotal").text($book.turn("pages"));
-    $("#pageNow").text($book.turn("page") || 1);
+    $("#pageTotal").text($b.turn("pages"));
+    $("#pageNow").text($b.turn("page") || 1);
   }
 
   function resizeTurn() {
     if (!turnReady) return;
+    var $b = flipBook();
     var dims = layoutSize();
-    var currentDisplay = $book.turn("display");
+    var currentDisplay = $b.turn("display");
     var wanted = dims.isMobile ? "single" : "double";
     if (currentDisplay !== wanted) {
-      $book.turn("display", wanted);
+      $b.turn("display", wanted);
     }
-    $book.turn("size", dims.w, dims.h);
-    $book.turn("center");
+    $b.turn("size", dims.w, dims.h);
+    $b.turn("center");
   }
 
   function bindChromeOnce() {
@@ -396,36 +429,30 @@ var CatalogApp = (function () {
       setProductMainImage($photo, src);
     }
 
-    $book.on("click", ".product-gallery-thumbs__item", onGalleryThumbActivate);
-
-    $book.on("touchstart", ".product-gallery-thumbs, .product-gallery-thumbs__item", function (e) {
-      e.stopPropagation();
-    });
+    var $stage = $(".stage");
+    $stage
+      .off("click.catalogGallery", ".product-gallery-thumbs__item")
+      .on("click.catalogGallery", ".product-gallery-thumbs__item", onGalleryThumbActivate);
+    $stage
+      .off("touchstart.catalogGallery", ".product-gallery-thumbs, .product-gallery-thumbs__item")
+      .on("touchstart.catalogGallery", ".product-gallery-thumbs, .product-gallery-thumbs__item", function (e) {
+        e.stopPropagation();
+      });
 
     $("#next").on("click", function (e) {
       e.preventDefault();
-      if (turnReady) $book.turn("next");
+      if (turnReady) flipBook().turn("next");
     });
 
     $("#prev").on("click", function (e) {
       e.preventDefault();
-      if (turnReady) $book.turn("previous");
-    });
-
-    $book.on("turned", function (e, page) {
-      var p = parseInt(page, 10);
-      if (!p || p < 1) {
-        p = $book.turn("page") || 1;
-      }
-      $("#pageNow").text(p);
-      $("#pageTotal").text($book.turn("pages"));
-      refreshAllProductLoaders();
+      if (turnReady) flipBook().turn("previous");
     });
 
     $(document).on("keydown", function (e) {
       if (!$("body").hasClass("mode-catalog")) return;
-      if (e.key === "ArrowLeft") $book.turn("next");
-      if (e.key === "ArrowRight") $book.turn("previous");
+      if (e.key === "ArrowLeft") flipBook().turn("next");
+      if (e.key === "ArrowRight") flipBook().turn("previous");
     });
 
     var resizeTimer;
@@ -463,8 +490,7 @@ var CatalogApp = (function () {
   }
 
   function showGate() {
-    stopLoaderPoll();
-    destroyTurn();
+    recreateBookShell();
     $("body").removeClass("mode-catalog").addClass("mode-gate");
   }
 
@@ -500,16 +526,45 @@ var CatalogApp = (function () {
     return req;
   }
 
-  function mountCategoryBook(data) {
-    destroyTurn();
-    $book.html(buildBookHtml(data));
+  function mountCategoryBookAsync(data) {
+    var deferred = $.Deferred();
+    var html = buildBookHtml(data);
+
+    recreateBookShell();
     showCatalog();
-    initTurn();
-    $book.turn("page", 1);
-    $("#pageTotal").text($book.turn("pages"));
-    $("#pageNow").text($book.turn("page") || 1);
-    startLoaderPoll();
-    prefetchProductImages(data);
+    flipBook().html(html);
+
+    function tryMount(attempt) {
+      requestAnimationFrame(function () {
+        var dims = layoutSize();
+        if ((dims.w < 80 || dims.h < 100) && attempt < 30) {
+          tryMount(attempt + 1);
+          return;
+        }
+
+        try {
+          initTurn();
+          flipBook().turn("page", 1);
+          $("#pageTotal").text(flipBook().turn("pages"));
+          $("#pageNow").text(flipBook().turn("page") || 1);
+          startLoaderPoll();
+          prefetchProductImages(data);
+          deferred.resolve(data);
+        } catch (err) {
+          if (attempt < 5) {
+            recreateBookShell();
+            showCatalog();
+            flipBook().html(html);
+            tryMount(attempt + 1);
+            return;
+          }
+          deferred.reject(err);
+        }
+      });
+    }
+
+    tryMount(0);
+    return deferred.promise();
   }
 
   function openCategory(slug) {
@@ -522,12 +577,13 @@ var CatalogApp = (function () {
           return;
         }
 
-        try {
-          mountCategoryBook(data);
-          def.resolve(data);
-        } catch (err) {
-          def.reject({ reason: "init", slug: slug, error: err });
-        }
+        mountCategoryBookAsync(data)
+          .done(function () {
+            def.resolve(data);
+          })
+          .fail(function (err) {
+            def.reject({ reason: "init", slug: slug, error: err });
+          });
       })
       .fail(function (xhr) {
         def.reject({ reason: "fetch", slug: slug, xhr: xhr });

@@ -11,6 +11,7 @@ $(function () {
   var $toast = $("#gate-toast");
   var $loading = $("#gate-loading");
   var toastTimer;
+  var openingSlug = null;
 
   function showToast(message) {
     clearTimeout(toastTimer);
@@ -44,6 +45,10 @@ $(function () {
   }
 
   function openCatalogSlug(slug) {
+    if (openingSlug) {
+      return;
+    }
+    openingSlug = slug;
     closeModal();
     $loading.addClass("is-visible");
     var loadWatchdog = setTimeout(function () {
@@ -53,6 +58,7 @@ $(function () {
 
     CatalogApp.openCategory(slug)
       .always(function () {
+        openingSlug = null;
         clearTimeout(loadWatchdog);
         $loading.removeClass("is-visible");
       })

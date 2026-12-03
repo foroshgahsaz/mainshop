@@ -17,7 +17,24 @@ var CatalogApp = (function () {
       .replace(/"/g, "&quot;");
   }
 
-  var CATALOG_DATA_VERSION = "20251203-divider";
+  var CATALOG_DATA_VERSION = "20251203-gallery";
+
+  function normalizeCatalogUrl(url) {
+    if (!url) {
+      return "";
+    }
+    var out = String(url).replace(/\/catalog\/catalog\//gi, "/catalog/");
+    if (/^https?:\/\//i.test(out)) {
+      return out;
+    }
+    if (out.charAt(0) === "/") {
+      return out;
+    }
+    if (out.indexOf("catalog/") === 0) {
+      return "/" + out;
+    }
+    return out;
+  }
 
   function resolveAssetUrl(url) {
     if (!url) {
@@ -27,11 +44,11 @@ var CatalogApp = (function () {
       return url;
     }
     if (url.charAt(0) === "/" && url.indexOf("/catalog/") === 0) {
-      return url;
+      return normalizeCatalogUrl(url);
     }
     var rel = url.replace(/^\//, "");
     if (rel.indexOf("catalog/") === 0) {
-      return "/" + rel;
+      return normalizeCatalogUrl("/" + rel);
     }
     if (rel.indexOf("assets/") === 0 || rel.indexOf("data/") === 0) {
       return "/catalog/" + rel;
@@ -39,7 +56,7 @@ var CatalogApp = (function () {
     if (rel.indexOf("vendors/") === 0 || rel.indexOf("css/") === 0 || rel.indexOf("js/") === 0) {
       return "/catalog/" + rel;
     }
-    return rel;
+    return normalizeCatalogUrl(rel);
   }
 
   function stopLoaderPoll() {
@@ -295,7 +312,7 @@ var CatalogApp = (function () {
         '<button type="button" class="product-gallery-thumbs__item' +
         (i === 0 ? " is-active" : "") +
         '" role="listitem" data-gallery-src="' +
-        escapeHtml(resolveAssetUrl(mainImages[i])) +
+        escapeHtml(mainImages[i]) +
         '">' +
         '<img src="' +
         escapeHtml(resolveAssetUrl(thumbSrc)) +

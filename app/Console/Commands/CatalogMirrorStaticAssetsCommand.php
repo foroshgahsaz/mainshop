@@ -20,9 +20,9 @@ class CatalogMirrorStaticAssetsCommand extends Command
 
         $this->line($dryRun ? 'حالت dry-run' : 'آینهٔ فایل‌ها…');
         if ($enrichFromDb) {
-            $this->line('گالری از DB (در صورت تطابق slug) قبل از دانلود.');
+            $this->line('گالری از DB (images / images_thumb) قبل از دانلود — برای بندانگشتی زیر تصویر اصلی.');
         } else {
-            $this->line('فقط URLهای داخل JSON (بدون DB).');
+            $this->line('فقط URLهای داخل JSON (بدون DB؛ images[] باید از قبل در JSON باشد).');
         }
 
         $stats = $mirror->mirrorAll($enrichFromDb, $dryRun);

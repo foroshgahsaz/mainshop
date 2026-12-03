@@ -327,8 +327,10 @@ body{
   min-height:100%;
 }
 .product-photo{
-  flex:1 1 auto;
-  min-height:min(52vh, 380px);
+  flex:0 0 auto;
+  height:min(44vh, 340px);
+  min-height:200px;
+  max-height:calc(100% - 112px);
   display:flex;
   align-items:stretch;
   justify-content:stretch;
@@ -693,6 +695,7 @@ body{
   .product-photo{
     min-height:0;
     flex:1 1 0;
+    max-height:calc(100% - 96px);
     border-radius:12px;
   }
   .product-photo img.product-img{

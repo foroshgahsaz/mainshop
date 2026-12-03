@@ -13,6 +13,16 @@ var CatalogApp = (function () {
       .replace(/"/g, "&quot;");
   }
 
+  function resolveAssetUrl(url) {
+    if (!url) {
+      return "";
+    }
+    if (/^https?:\/\//i.test(url)) {
+      return url;
+    }
+    return url.replace(/^\//, "");
+  }
+
   function stopLoaderPoll() {
     if (loaderPollTimer) {
       clearInterval(loaderPollTimer);
@@ -74,19 +84,55 @@ var CatalogApp = (function () {
 
     showProductPhotoLoader($photo);
 
+    var timedOut = false;
+    var timer = setTimeout(function () {
+      timedOut = true;
+      settle();
+    }, 15000);
+
     function settle() {
+      clearTimeout(timer);
       hideProductPhotoLoader($photo);
       $img.off("load.catalogImg error.catalogImg", settle);
     }
 
     $img.on("load.catalogImg error.catalogImg", settle);
 
-    if (el.getAttribute("src") !== src) {
-      el.setAttribute("src", src);
+    var resolved = resolveAssetUrl(src);
+    if (el.getAttribute("src") !== resolved) {
+      el.setAttribute("src", resolved);
     }
 
-    if (el.complete && el.naturalWidth > 0) {
+    if (!timedOut && el.complete && el.naturalWidth > 0) {
       settle();
+    }
+  }
+
+  function prefetchProductImages(data) {
+    var i;
+    var j;
+    var urls;
+    var seen = {};
+    var products = data.products || [];
+
+    for (i = 0; i < products.length; i++) {
+      urls = productMainImages(products[i]).concat(
+        productThumbImages(products[i], productMainImages(products[i]))
+      );
+      for (j = 0; j < urls.length; j++) {
+        if (!urls[j] || seen[urls[j]]) {
+          continue;
+        }
+        seen[urls[j]] = true;
+        var img = new Image();
+        img.decoding = "async";
+        img.src = resolveAssetUrl(urls[j]);
+      }
+    }
+
+    if (data.dividerImage && !seen[data.dividerImage]) {
+      var hero = new Image();
+      hero.src = resolveAssetUrl(data.dividerImage);
     }
   }
 
@@ -134,7 +180,7 @@ var CatalogApp = (function () {
     var hero =
       data.dividerImage
         ? '<div class="category-hero" aria-hidden="true"><img src="' +
-          escapeHtml(data.dividerImage) +
+          escapeHtml(resolveAssetUrl(data.dividerImage)) +
           '" alt=""></div>'
         : "";
     var heroClass = data.dividerImage ? " category--has-hero" : "";
@@ -183,10 +229,10 @@ var CatalogApp = (function () {
         '<button type="button" class="product-gallery-thumbs__item' +
         (i === 0 ? " is-active" : "") +
         '" role="listitem" data-gallery-src="' +
-        escapeHtml(mainImages[i]) +
+        escapeHtml(resolveAssetUrl(mainImages[i])) +
         '">' +
         '<img src="' +
-        escapeHtml(thumbSrc) +
+        escapeHtml(resolveAssetUrl(thumbSrc)) +
         '" alt="" decoding="async">' +
         "</button>";
     }
@@ -206,7 +252,7 @@ var CatalogApp = (function () {
       '<span class="product-photo__load-text">در حال بارگذاری…</span>' +
       "</div>" +
       '<img class="product-img" src="' +
-      escapeHtml(mainImage) +
+      escapeHtml(resolveAssetUrl(mainImage)) +
       '" alt="' +
       escapeHtml(product.title) +
       '" decoding="async">' +
@@ -418,23 +464,8 @@ var CatalogApp = (function () {
     $("body").removeClass("mode-catalog").addClass("mode-gate");
   }
 
-  function categoryJsonUrl(slug) {
-    return "/catalog/api/category/" + encodeURIComponent(slug);
-  }
-
   function fetchCategoryJson(slug) {
-    return $.ajax({
-      url: categoryJsonUrl(slug),
-      dataType: "json",
-      cache: true,
-    }).then(
-      function (data) {
-        return data;
-      },
-      function () {
-        return $.getJSON("data/products/" + slug + ".json");
-      }
-    );
+    return $.getJSON("data/products/" + slug + ".json");
   }
 
   function prefetchCategoryJson(slug) {
@@ -466,6 +497,7 @@ var CatalogApp = (function () {
           def.reject({ reason: "empty", slug: slug });
           return;
         }
+        prefetchProductImages(data);
         destroyTurn();
         $book.html(buildBookHtml(data));
         initTurn();

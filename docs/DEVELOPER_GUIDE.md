@@ -1435,6 +1435,7 @@ resources/views/layouts/shop.blade.php
 
 | تاریخ | توضیح |
 |-------|--------|
+| 2026-12-03 | کاتالوگ ۱۰۰٪ استاتیک: `shop:catalog-mirror-static`، assets محلی، بدون API/CDN — [dev/12](dev/12-mgh-flipbook-catalog.md) |
 | 2026-12-03 | کاتالوگ موبایل: کم‌کردن فضای بالا، لمس بندانگشتی گالری، اسپینر لود تصویر — [dev/12](dev/12-mgh-flipbook-catalog.md) |
 | 2026-12-03 | کاتالوگ: `dividerImage` برندهای سرویس چینی (والاس، لورین، فالکن، مارشال، ادزک) — [dev/12](dev/12-mgh-flipbook-catalog.md) |
 | 2026-12-03 | کاتالوگ: حذف هرمیتاژ از گیت سرویس چینی؛ `dividerImage` والاس — [dev/12](dev/12-mgh-flipbook-catalog.md) |

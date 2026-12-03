@@ -17,6 +17,8 @@ var CatalogApp = (function () {
       .replace(/"/g, "&quot;");
   }
 
+  var CATALOG_DATA_VERSION = "20251203-divider";
+
   function resolveAssetUrl(url) {
     if (!url) {
       return "";
@@ -24,7 +26,14 @@ var CatalogApp = (function () {
     if (/^https?:\/\//i.test(url)) {
       return url;
     }
-    return url.replace(/^\//, "");
+    var rel = url.replace(/^\//, "");
+    if (rel.indexOf("assets/") === 0 || rel.indexOf("data/") === 0) {
+      return "/catalog/" + rel;
+    }
+    if (rel.indexOf("vendors/") === 0 || rel.indexOf("css/") === 0 || rel.indexOf("js/") === 0) {
+      return "/catalog/" + rel;
+    }
+    return rel;
   }
 
   function stopLoaderPoll() {
@@ -198,13 +207,37 @@ var CatalogApp = (function () {
     );
   }
 
+  function ensureCategoryHeroImages() {
+    flipBook()
+      .find(".page.category--has-hero .category-hero img")
+      .each(function () {
+        var img = this;
+        if (img.naturalWidth > 0) {
+          return;
+        }
+        var src = img.getAttribute("src");
+        if (!src) {
+          return;
+        }
+        img.setAttribute("loading", "eager");
+        img.setAttribute("decoding", "sync");
+        img.src = src;
+      });
+  }
+
   function categoryDivider(data) {
-    var hero =
-      data.dividerImage
-        ? '<div class="category-hero" aria-hidden="true"><img src="' +
-          escapeHtml(resolveAssetUrl(data.dividerImage)) +
-          '" alt=""></div>'
-        : "";
+    var heroUrl = data.dividerImage ? resolveAssetUrl(data.dividerImage) : "";
+    var hero = "";
+    if (heroUrl) {
+      hero =
+        '<div class="category-hero" style="background-image:url(\'' +
+        escapeHtml(heroUrl) +
+        '\')" aria-hidden="true">' +
+        '<img src="' +
+        escapeHtml(heroUrl) +
+        '" alt="" loading="eager" decoding="sync" fetchpriority="high">' +
+        "</div>";
+    }
     var heroClass = data.dividerImage ? " category--has-hero" : "";
     return (
       '<div class="page category bordered' +
@@ -387,6 +420,7 @@ var CatalogApp = (function () {
       $("#pageNow").text(p);
       $("#pageTotal").text($b.turn("pages"));
       refreshAllProductLoaders();
+      ensureCategoryHeroImages();
     });
     $b.addClass("ready");
     turnReady = true;
@@ -495,29 +529,36 @@ var CatalogApp = (function () {
   }
 
   function fetchCategoryJson(slug) {
-    return $.getJSON("data/products/" + slug + ".json");
+    return $.getJSON(
+      "data/products/" +
+        encodeURIComponent(slug) +
+        ".json?v=" +
+        CATALOG_DATA_VERSION
+    );
   }
 
   function prefetchCategoryJson(slug) {
-    if (!slug || productJsonCache[slug]) {
+    var cacheKey = slug + "@" + CATALOG_DATA_VERSION;
+    if (!slug || productJsonCache[cacheKey]) {
       return;
     }
 
     fetchCategoryJson(slug).done(function (data) {
-      productJsonCache[slug] = data;
+      productJsonCache[cacheKey] = data;
     });
   }
 
   function loadCategoryJson(slug) {
-    if (productJsonCache[slug]) {
-      return $.Deferred().resolve(productJsonCache[slug]).promise();
+    var cacheKey = slug + "@" + CATALOG_DATA_VERSION;
+    if (productJsonCache[cacheKey]) {
+      return $.Deferred().resolve(productJsonCache[cacheKey]).promise();
     }
     if (pendingJsonLoads[slug]) {
       return pendingJsonLoads[slug];
     }
 
     var req = fetchCategoryJson(slug).done(function (data) {
-      productJsonCache[slug] = data;
+      productJsonCache[cacheKey] = data;
     });
     pendingJsonLoads[slug] = req;
     req.always(function () {
@@ -549,6 +590,7 @@ var CatalogApp = (function () {
           $("#pageNow").text(flipBook().turn("page") || 1);
           startLoaderPoll();
           prefetchProductImages(data);
+          ensureCategoryHeroImages();
           deferred.resolve(data);
         } catch (err) {
           if (attempt < 5) {

@@ -101,7 +101,7 @@ $(function () {
     openCatalogSlug($(this).data("slug"));
   });
 
-  $.getJSON("data/categories.json")
+  $.getJSON("data/categories.json?v=20251203-divider")
     .done(function (data) {
       var $grid = $("#gate-grid");
       data.groups.forEach(function (group) {

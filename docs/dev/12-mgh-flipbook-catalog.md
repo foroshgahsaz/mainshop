@@ -52,6 +52,7 @@ python3 public/catalog/tools/mirror_json_assets.py
 
 ## UI
 
+- `dividerImage`: مسیر `/catalog/assets/...`، `background-image` + reload روی صفحه ۰۱ (موبایل/Turn.js). کش JSON با `?v=` در `catalog.js`.
 - prefetch تصاویر پس از mount کتاب (غیرمسدودکننده)
 - تعویض دسته از «دسته‌ها»: `showCatalog` قبل از Turn.js، destroy کامل، promise کش JSON
 - اسپینر لود با timeout ۱۵s

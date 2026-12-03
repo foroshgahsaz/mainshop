@@ -239,6 +239,10 @@ body{
   position:absolute;
   inset:0;
   z-index:0;
+  background-size:cover;
+  background-position:center center;
+  background-repeat:no-repeat;
+  background-color:#1a2230;
 }
 .category-hero img{
   width:100%;

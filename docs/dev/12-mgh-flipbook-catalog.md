@@ -39,9 +39,16 @@ php artisan shop:catalog-mirror-static --skip-db
 php artisan shop:catalog-mirror-static --dry-run
 ```
 
-اسکریپت dev (بدون PHP): `public/catalog/tools/mirror_json_assets.py`
+اسکریپت dev (بدون PHP):
 
-دستور قبلی `shop:catalog-enrich-product-images` فقط JSON را از DB enrich می‌کند؛ برای انتشار استاتیک از **`shop:catalog-mirror-static`** استفاده کنید.
+```bash
+python3 public/catalog/tools/enrich_product_galleries.py  # images[] + images_thumb[] (بندانگشتی زیر عکس اصلی)
+python3 public/catalog/tools/mirror_json_assets.py
+```
+
+روی سرور با DB (معادل enrich + آینه): **`php artisan shop:catalog-mirror-static`** — بدون `--skip-db`.
+
+بدون آرایهٔ `images` در JSON، UI فقط یک تصویر نشان می‌دهد (بدون ردیف بندانگشتی).
 
 ## UI
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import re
+import ssl
 import sys
 import urllib.request
 from pathlib import Path
@@ -36,23 +37,38 @@ def mirror_url(url: str, category_slug: str, fallback: str, stats: dict) -> str:
         return relative
 
     dest.parent.mkdir(parents=True, exist_ok=True)
-    try:
+    def try_download(fetch_url: str) -> bytes | None:
+        ctx = ssl.create_default_context()
         req = urllib.request.Request(
-            url,
+            fetch_url,
             headers={"User-Agent": "mainshop-catalog-mirror/1.0"},
         )
-        with urllib.request.urlopen(req, timeout=45) as resp:
+        with urllib.request.urlopen(req, timeout=45, context=ctx) as resp:
             data = resp.read()
-        if not data:
-            stats["failed"] += 1
-            return url
-        dest.write_bytes(data)
-        stats["downloaded"] += 1
-        return relative
-    except Exception as exc:
-        print(f"FAIL {url}: {exc}", file=sys.stderr)
-        stats["failed"] += 1
-        return url
+        return data if data else None
+
+    candidates = [url]
+    m = re.search(r"/products/([A-Z0-9]+)\.webp", url, re.I)
+    if m:
+        fid = m.group(1)
+        candidates.append(f"https://chinibazar.ir/data/products/{fid}.webp")
+
+    last_exc: Exception | None = None
+    for fetch_url in candidates:
+        try:
+            data = try_download(fetch_url)
+            if not data:
+                continue
+            dest.write_bytes(data)
+            stats["downloaded"] += 1
+            return relative
+        except Exception as exc:
+            last_exc = exc
+            continue
+
+    print(f"FAIL {url}: {last_exc}", file=sys.stderr)
+    stats["failed"] += 1
+    return url
 
 
 def process_file(path: Path, stats: dict) -> None:

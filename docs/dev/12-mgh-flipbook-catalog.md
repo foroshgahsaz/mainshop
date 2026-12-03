@@ -58,6 +58,26 @@ python3 public/catalog/tools/mirror_json_assets.py
 - اسپینر لود با timeout ۱۵s
 - موبایل: فلیپ‌بوک وسط عمودی بین نوار ابزار و بالا
 
+## نسخه چاپی (PDF)
+
+مشخصات تأییدشده: **A4 عمودی**، جلد + **QR** (`https://chinibazar.ir/catalog/`)، **divider**های فعلی هر زیردسته (`dividerImage`)، **۲ محصول در هر صفحه**، **بدون قیمت**، عنوان با **Lalezar** (mPDF از `resources/fonts/Lalezar-Regular.ttf`).
+
+```bash
+php artisan shop:catalog-print-pdf
+# پیش‌فرض: public/catalog/print/catalog-a4.pdf
+php artisan shop:catalog-print-pdf --output=storage/app/catalog-a4.pdf
+```
+
+پیش از اولین build، تصویر QR باید در `public/catalog/print/catalog-qr.png` باشد (همان URL کاتالوگ). با دادهٔ فعلی `categories.json` (بدون دسته‌های بدون محصول مثل `opal-hrt`) حدود **۴۶ صفحه** است — بیشتر از بازهٔ اولیهٔ ۲۴–۳۲ به‌خاطر تعداد واقعی زیردسته‌ها و محصولات؛ برای کوتاه‌تر کردن باید scope محتوا در JSON یا فلگ CLI (آینده) محدود شود.
+
+فایل `catalog-a4.pdf` را معمولاً commit نکنید؛ بعد از mirror روی سرور یا CI تولید کنید.
+
+| مسیر | نقش |
+|------|------|
+| `app/Services/Catalog/CatalogPrintPdfService.php` | HTML + mPDF |
+| `resources/views/catalog/print-catalog.blade.php` | قالب چاپ |
+| `shop:catalog-print-pdf` | Artisan |
+
 ## استقرار
 
 `public/catalog/` با deploy می‌آید. بعد از تغییر محصولات در سایت: mirror + commit/push یا mirror روی سرور قبل از serving.

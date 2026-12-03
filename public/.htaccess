@@ -7,7 +7,6 @@
 
     # Flipbook catalog: public/catalog is a directory; route /catalog through Laravel
     RewriteRule ^catalog/?$ index.php [L]
-    RewriteRule ^catalog/api/ index.php [L]
 
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .

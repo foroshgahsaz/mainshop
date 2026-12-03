@@ -46,13 +46,21 @@ $(function () {
   function openCatalogSlug(slug) {
     closeModal();
     $loading.addClass("is-visible");
+    var loadWatchdog = setTimeout(function () {
+      $loading.removeClass("is-visible");
+      showToast("بارگذاری طولانی شد. دوباره امتحان کنید.");
+    }, 25000);
+
     CatalogApp.openCategory(slug)
       .always(function () {
+        clearTimeout(loadWatchdog);
         $loading.removeClass("is-visible");
       })
       .fail(function (err) {
         if (err && err.reason === "empty") {
           showToast("فعلاً محصولی برای این دسته در داده استاتیک نیست.");
+        } else if (err && err.reason === "init") {
+          showToast("کتاب کاتالوگ دوباره ساخته نشد. یک‌بار صفحه را رفرش کنید.");
         } else {
           showToast("خطا در بارگذاری کاتالوگ این دسته.");
         }

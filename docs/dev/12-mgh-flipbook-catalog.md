@@ -52,7 +52,8 @@ python3 public/catalog/tools/mirror_json_assets.py
 
 ## UI
 
-- prefetch تصاویر هنگام باز کردن دسته
+- prefetch تصاویر پس از mount کتاب (غیرمسدودکننده)
+- تعویض دسته از «دسته‌ها»: `showCatalog` قبل از Turn.js، destroy کامل، promise کش JSON
 - اسپینر لود با timeout ۱۵s
 - موبایل: فلیپ‌بوک وسط عمودی بین نوار ابزار و بالا
 

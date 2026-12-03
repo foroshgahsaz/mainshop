@@ -4,6 +4,7 @@ var CatalogApp = (function () {
   var turnReady = false;
   var loaderPollTimer = null;
   var productJsonCache = {};
+  var pendingJsonLoads = {};
 
   function escapeHtml(text) {
     return String(text)
@@ -32,12 +33,15 @@ var CatalogApp = (function () {
 
   function destroyTurn() {
     stopLoaderPoll();
-    if ($book.data() && $book.data().totalPages) {
+    if ($book.length && $.fn.turn) {
       try {
-        $book.turn("destroy");
+        var turnData = $book.data();
+        if (turnData && (turnData.totalPages || turnData.pages)) {
+          $book.turn("destroy");
+        }
       } catch (e) {}
     }
-    $book.empty().removeClass("ready");
+    $book.empty().removeClass("ready").removeAttr("style");
     turnReady = false;
   }
 
@@ -480,12 +484,32 @@ var CatalogApp = (function () {
 
   function loadCategoryJson(slug) {
     if (productJsonCache[slug]) {
-      return $.when(productJsonCache[slug]);
+      return $.Deferred().resolve(productJsonCache[slug]).promise();
+    }
+    if (pendingJsonLoads[slug]) {
+      return pendingJsonLoads[slug];
     }
 
-    return fetchCategoryJson(slug).done(function (data) {
+    var req = fetchCategoryJson(slug).done(function (data) {
       productJsonCache[slug] = data;
     });
+    pendingJsonLoads[slug] = req;
+    req.always(function () {
+      delete pendingJsonLoads[slug];
+    });
+    return req;
+  }
+
+  function mountCategoryBook(data) {
+    destroyTurn();
+    $book.html(buildBookHtml(data));
+    showCatalog();
+    initTurn();
+    $book.turn("page", 1);
+    $("#pageTotal").text($book.turn("pages"));
+    $("#pageNow").text($book.turn("page") || 1);
+    startLoaderPoll();
+    prefetchProductImages(data);
   }
 
   function openCategory(slug) {
@@ -493,20 +517,17 @@ var CatalogApp = (function () {
     var def = $.Deferred();
     loadCategoryJson(slug)
       .done(function (data) {
-        if (!data.products || !data.products.length) {
+        if (!data || !data.products || !data.products.length) {
           def.reject({ reason: "empty", slug: slug });
           return;
         }
-        prefetchProductImages(data);
-        destroyTurn();
-        $book.html(buildBookHtml(data));
-        initTurn();
-        showCatalog();
-        $book.turn("page", 1);
-        $("#pageTotal").text($book.turn("pages"));
-        $("#pageNow").text($book.turn("page") || 1);
-        startLoaderPoll();
-        def.resolve(data);
+
+        try {
+          mountCategoryBook(data);
+          def.resolve(data);
+        } catch (err) {
+          def.reject({ reason: "init", slug: slug, error: err });
+        }
       })
       .fail(function (xhr) {
         def.reject({ reason: "fetch", slug: slug, xhr: xhr });

@@ -26,7 +26,13 @@ var CatalogApp = (function () {
     if (/^https?:\/\//i.test(url)) {
       return url;
     }
+    if (url.charAt(0) === "/" && url.indexOf("/catalog/") === 0) {
+      return url;
+    }
     var rel = url.replace(/^\//, "");
+    if (rel.indexOf("catalog/") === 0) {
+      return "/" + rel;
+    }
     if (rel.indexOf("assets/") === 0 || rel.indexOf("data/") === 0) {
       return "/catalog/" + rel;
     }
@@ -121,16 +127,21 @@ var CatalogApp = (function () {
       settle();
     }, 15000);
 
-    function settle() {
+    function settle(evt) {
       clearTimeout(timer);
-      hideProductPhotoLoader($photo);
       $img.off("load.catalogImg error.catalogImg", settle);
+      if (evt && evt.type === "error") {
+        $img.removeClass("is-loaded");
+        showProductPhotoLoader($photo);
+        return;
+      }
+      hideProductPhotoLoader($photo);
     }
 
     $img.on("load.catalogImg error.catalogImg", settle);
 
     var resolved = resolveAssetUrl(src);
-    if (el.getAttribute("src") !== resolved) {
+    if (el.src !== resolved && el.getAttribute("src") !== resolved) {
       el.setAttribute("src", resolved);
     }
 

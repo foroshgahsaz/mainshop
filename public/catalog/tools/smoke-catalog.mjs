@@ -26,9 +26,28 @@ if (thumbCount < 6) {
   throw new Error("Expected gallery thumbnails in static JSON");
 }
 
+const mainBefore = await page.locator("#book .product-img").first().getAttribute("src");
+const secondThumb = page.locator(".product-gallery-thumbs__item").nth(1);
+await secondThumb.click();
+await page.waitForTimeout(800);
+const mainAfter = await page.locator("#book .product-img").first().getAttribute("src");
+if (!mainAfter || !mainAfter.includes("/catalog/assets/")) {
+  throw new Error("Thumb click did not set main image to /catalog/assets/: " + mainAfter);
+}
+if (mainAfter === mainBefore && (await secondThumb.getAttribute("data-gallery-src")) !== mainBefore) {
+  throw new Error("Expected main src to change after thumb click");
+}
+const loaded = await page.evaluate(() => {
+  const img = document.querySelector("#book .product-img");
+  return img && img.naturalWidth > 0;
+});
+if (!loaded) {
+  throw new Error("Main product image failed to load after thumb click");
+}
+
 await page.locator("#book").screenshot({
   path: "/opt/cursor/artifacts/catalog-opal-falken-book.png",
 });
 
-console.log("smoke ok");
+console.log("smoke ok", { mainAfter });
 await browser.close();

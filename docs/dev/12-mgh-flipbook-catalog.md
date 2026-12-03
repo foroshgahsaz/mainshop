@@ -57,6 +57,7 @@ python3 public/catalog/tools/mirror_json_assets.py
 - تعویض دسته از «دسته‌ها»: `showCatalog` قبل از Turn.js، destroy کامل، promise کش JSON
 - اسپینر لود با timeout ۱۵s
 - موبایل: فلیپ‌بوک وسط عمودی بین نوار ابزار و بالا
+- بندانگشتی گالری: `data-gallery-src` مسیر `/catalog/...` دارد؛ `resolveAssetUrl` نباید دوباره آن را به مسیر نسبی `catalog/...` تبدیل کند (کلیک تامبنیل)
 
 ## نسخه چاپی (PDF)
 

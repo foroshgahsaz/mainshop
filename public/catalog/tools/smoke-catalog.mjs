@@ -31,10 +31,17 @@ const secondThumb = page.locator(".product-gallery-thumbs__item").nth(1);
 await secondThumb.click();
 await page.waitForTimeout(800);
 const mainAfter = await page.locator("#book .product-img").first().getAttribute("src");
+if (!mainAfter || mainAfter.includes("/catalog/catalog/")) {
+  throw new Error("Thumb click produced double /catalog/ path: " + mainAfter);
+}
 if (!mainAfter || !mainAfter.includes("/catalog/assets/")) {
   throw new Error("Thumb click did not set main image to /catalog/assets/: " + mainAfter);
 }
-if (mainAfter === mainBefore && (await secondThumb.getAttribute("data-gallery-src")) !== mainBefore) {
+const dataSrc = await secondThumb.getAttribute("data-gallery-src");
+if (dataSrc && dataSrc.indexOf("/catalog/") === 0) {
+  throw new Error("data-gallery-src should be relative JSON path, not /catalog/: " + dataSrc);
+}
+if (mainAfter === mainBefore && dataSrc && dataSrc !== mainBefore) {
   throw new Error("Expected main src to change after thumb click");
 }
 const loaded = await page.evaluate(() => {

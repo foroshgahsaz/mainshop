@@ -16,6 +16,8 @@ await page.waitForSelector("#category-gate", { state: "visible" });
 await page.locator(".gate-card").filter({ hasText: "سرویس چینی" }).click();
 await page.locator(".modal-item").filter({ hasText: "والاس" }).click();
 
+await page.waitForSelector("body.mode-catalog", { timeout: 20000 });
+
 await page.waitForFunction(
   () => !document.querySelector("#gate-loading.is-visible"),
   null,

@@ -72,7 +72,7 @@
                             name="number_of_installments"
                             required
                             class="w-full rounded-xl border-gray-200 text-sm"
-                            @if($otpSent) disabled @endif
+                            @if($otpSent || (! empty($checkoutConfirmed) && $selectedInstallments > 0)) disabled @endif
                         >
                             <option value="">انتخاب کنید</option>
                             @foreach ($installmentOptions as $option)
@@ -90,7 +90,7 @@
                             name="start_date_year_month"
                             required
                             class="w-full rounded-xl border-gray-200 text-sm"
-                            @if($otpSent) disabled @endif
+                            @if($otpSent || (! empty($checkoutConfirmed) && $selectedStartMonth !== '')) disabled @endif
                         >
                             <option value="">انتخاب کنید</option>
                             @foreach ($startMonths as $key => $label)

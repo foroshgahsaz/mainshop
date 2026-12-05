@@ -13,7 +13,11 @@ use App\Models\ProductFamily;
 use App\Models\ProductPlant;
 use App\Models\ProductTemplate;
 use App\Models\User;
+use App\Rules\DarikMemberCode;
 use App\Services\Media\DisplayImageService;
+use App\Services\Payment\BetaInstallmentCatalog;
+use App\Services\Payment\BetaRepresentativeCashGateway;
+use App\Services\Payment\BetaRepresentativeCheckoutService;
 use App\Services\Payment\PaymentGatewayCatalog;
 use App\Services\Representative\RepresentativeCatalogLookup;
 use App\Services\Representative\RepresentativeCategoryCatalogLookup;
@@ -95,6 +99,36 @@ class OrderWizard extends Component
 
     /** @var list<array{thumb: string, full: string}> */
     public array $productImagesModalItems = [];
+
+    public bool $showDarikWalletModal = false;
+
+    public string $darikMemberCodeDraft = '';
+
+    public bool $showBetaCheckoutModal = false;
+
+    public string $betaModalStep = 'inquiry';
+
+    /** @var list<array{label: string, value: string}> */
+    public array $betaInquiryRows = [];
+
+    public ?int $betaInquiryAvailableRial = null;
+
+    /** @var array<string, mixed>|null */
+    public ?array $betaInquiryApi = null;
+
+    public int $betaInstallments = 0;
+
+    public string $betaStartMonth = '';
+
+    /** @var array<string, string> */
+    public array $betaStartMonthOptions = [];
+
+    /** @var list<array{installments: int, label: string}> */
+    public array $betaInstallmentOptions = [];
+
+    public string $betaSaleAmountRial = '';
+
+    public bool $betaCheckoutConfigured = false;
 
     public function mount(): void
     {
@@ -484,6 +518,18 @@ class OrderWizard extends Component
     {
         $this->syncPlannedCreditFromRialInput();
 
+        if ($this->paymentGateway === 'beta' && ! $this->betaCheckoutConfigured) {
+            $this->openBetaWizardModal();
+
+            return;
+        }
+
+        if ($this->paymentGateway === 'darik' && ! $this->customerHasValidDarikCode()) {
+            $this->openDarikWizardModal();
+
+            return;
+        }
+
         if (! $this->persistLineQuantities() || ! $this->persistFulfillment()) {
             return;
         }
@@ -654,10 +700,10 @@ class OrderWizard extends Component
 
     public function updatedCreditPlanId(?int $value): void
     {
-        $this->applyCreditPlanSelection($value);
+        $this->applyCreditPlanSelection($value, openGatewayModals: true);
     }
 
-    protected function applyCreditPlanSelection(?int $planId): void
+    protected function applyCreditPlanSelection(?int $planId, bool $openGatewayModals = false): void
     {
         $this->resetErrorBag('credit_plan_id');
         $this->resetErrorBag('payment_gateway');
@@ -665,6 +711,7 @@ class OrderWizard extends Component
         if ($planId === null) {
             $this->paymentGateway = '';
             $this->cashGateway = '';
+            $this->betaCheckoutConfigured = false;
 
             return;
         }
@@ -691,6 +738,222 @@ class OrderWizard extends Component
             $this->plannedCreditAmount = null;
             $this->plannedCreditRial = '';
         }
+
+        if ($creditGw !== 'beta') {
+            $this->betaCheckoutConfigured = false;
+        }
+
+        if (! $openGatewayModals) {
+            return;
+        }
+
+        if ($creditGw === 'beta') {
+            $this->openBetaWizardModal();
+        } elseif ($creditGw === 'darik') {
+            $this->openDarikWizardModal();
+        }
+    }
+
+    public function openDarikWizardModal(): void
+    {
+        $order = $this->findOwnedDraft();
+
+        if ($order === null) {
+            Notification::make()->title('ابتدا مشتری و محصول را انتخاب کنید')->warning()->send();
+
+            return;
+        }
+
+        $order->loadMissing('user');
+        $this->darikMemberCodeDraft = (string) ($order->user?->darik_member_code ?? '');
+        $this->showDarikWalletModal = true;
+        $this->resetValidation(['darikMemberCodeDraft']);
+    }
+
+    public function cancelDarikWizardModal(): void
+    {
+        $this->showDarikWalletModal = false;
+        $this->resetValidation(['darikMemberCodeDraft']);
+    }
+
+    public function confirmDarikWizardModal(): void
+    {
+        $this->validate(
+            [
+                'darikMemberCodeDraft' => ['required', 'string', new DarikMemberCode],
+            ],
+            [
+                'darikMemberCodeDraft.required' => 'شناسه کیف پول داریک را وارد کنید.',
+            ]
+        );
+
+        $order = $this->findOwnedDraft();
+
+        if ($order === null) {
+            return;
+        }
+
+        $order->loadMissing('user');
+        $normalized = DarikMemberCode::normalize($this->darikMemberCodeDraft);
+        $customer = $order->user;
+
+        if ($customer && $customer->darik_member_code !== $normalized) {
+            $customer->update(['darik_member_code' => $normalized]);
+        }
+
+        $this->showDarikWalletModal = false;
+        $this->resetValidation(['darikMemberCodeDraft']);
+
+        Notification::make()
+            ->title('شناسه داریک ذخیره شد')
+            ->body('برای مشتری '.($customer?->name ?? '').' ثبت شد.')
+            ->success()
+            ->send();
+    }
+
+    public function openBetaWizardModal(): void
+    {
+        $order = $this->findOwnedDraft();
+
+        if ($order === null) {
+            Notification::make()->title('ابتدا مشتری و محصول را انتخاب کنید')->warning()->send();
+
+            return;
+        }
+
+        $checkout = app(BetaRepresentativeCheckoutService::class);
+        $installments = app(BetaInstallmentCatalog::class);
+
+        try {
+            $checkout->nationalCodeFromOrder($order);
+        } catch (\Throwable $e) {
+            Notification::make()->title('کد ملی مشتری')->body($e->getMessage())->danger()->send();
+
+            return;
+        }
+
+        $this->betaModalStep = 'inquiry';
+        $this->betaInquiryRows = [];
+        $this->betaInquiryAvailableRial = null;
+        $this->betaInquiryApi = null;
+        $this->betaInstallments = 0;
+        $this->betaStartMonth = '';
+        $this->betaInstallmentOptions = $installments->enabledOptions();
+
+        try {
+            $this->betaStartMonthOptions = $checkout->startMonthOptions();
+        } catch (\Throwable $e) {
+            $this->betaStartMonthOptions = [];
+        }
+
+        $final = (int) $order->fresh()->final_amount;
+        $this->betaSaleAmountRial = $checkout->formatRialDefaultForOrder($order, $final, null);
+        $this->showBetaCheckoutModal = true;
+        $this->resetValidation(['betaInstallments', 'betaStartMonth', 'betaSaleAmountRial']);
+    }
+
+    public function cancelBetaWizardModal(): void
+    {
+        $this->showBetaCheckoutModal = false;
+        $this->betaModalStep = 'inquiry';
+        $this->resetValidation(['betaInstallments', 'betaStartMonth', 'betaSaleAmountRial']);
+    }
+
+    public function runBetaWizardInquiry(BetaRepresentativeCheckoutService $checkout): void
+    {
+        $order = $this->findOwnedDraft();
+
+        if ($order === null) {
+            return;
+        }
+
+        $final = (int) $order->fresh()->final_amount;
+
+        try {
+            $result = $checkout->inquireForOrder($order);
+            $this->betaInquiryRows = $result['presentation']['rows'];
+            $this->betaInquiryAvailableRial = $result['presentation']['available_rial'];
+            $this->betaInquiryApi = $result['api'];
+            $this->betaModalStep = 'configure';
+            $this->betaSaleAmountRial = $checkout->formatRialDefaultForOrder(
+                $order,
+                $final,
+                $this->betaInquiryAvailableRial,
+            );
+        } catch (\Throwable $e) {
+            Notification::make()->title('استعلام بتا ناموفق بود')->body($e->getMessage())->danger()->send();
+        }
+    }
+
+    public function confirmBetaWizardModal(BetaRepresentativeCheckoutService $checkout): void
+    {
+        if ($this->betaModalStep === 'inquiry') {
+            Notification::make()->title('ابتدا استعلام اعتبار را بزنید')->warning()->send();
+
+            return;
+        }
+
+        $this->validate(
+            [
+                'betaInstallments' => ['required', 'integer', 'min:1', 'max:63'],
+                'betaStartMonth' => ['required', 'string', 'max:32'],
+                'betaSaleAmountRial' => ['required', 'string'],
+            ],
+            [
+                'betaInstallments.required' => 'تعداد اقساط را انتخاب کنید.',
+                'betaStartMonth.required' => 'ماه شروع را انتخاب کنید.',
+                'betaSaleAmountRial.required' => 'مبلغ فروش اعتباری (ریال) را وارد کنید.',
+            ]
+        );
+
+        $order = $this->findOwnedDraft();
+
+        if ($order === null) {
+            return;
+        }
+
+        $final = (int) $order->fresh()->final_amount;
+        $saleRialDigits = preg_replace('/\D/u', '', $this->betaSaleAmountRial) ?? '';
+        $saleRial = $saleRialDigits !== '' ? (int) $saleRialDigits : 0;
+
+        try {
+            $plan = $checkout->planCheckout($order, $final, [
+                'number_of_installments' => $this->betaInstallments,
+                'start_date_year_month' => $this->betaStartMonth,
+                'sale_amount_rial' => $saleRial,
+            ], $this->betaInquiryAvailableRial);
+        } catch (\Throwable $e) {
+            Notification::make()->title('تنظیمات بتا')->body($e->getMessage())->danger()->send();
+
+            return;
+        }
+
+        $this->plannedCreditAmount = $plan['credit_toman'];
+        $this->plannedCreditRial = RialAmountInput::formatRialFromToman($plan['credit_toman']);
+        $this->betaCheckoutConfigured = true;
+
+        if ($plan['needs_cash_remainder']) {
+            $this->cashGateway = $plan['cash_gateway'];
+            $cashLabel = app(PaymentGatewayCatalog::class)->definition($plan['cash_gateway'])['label'] ?? $plan['cash_gateway'];
+            Notification::make()
+                ->title('پرداخت ترکیبی بتا')
+                ->body('سهم اعتبار: '.ShopFormatter::money($plan['credit_toman'])
+                    .' — مابقی نقدی ('.$cashLabel.'): '.ShopFormatter::money($plan['cash_remain_toman']))
+                ->warning()
+                ->send();
+        } else {
+            Notification::make()->title('طرح بتا تأیید شد')->success()->send();
+        }
+
+        $this->cancelBetaWizardModal();
+    }
+
+    protected function customerHasValidDarikCode(): bool
+    {
+        $order = $this->findOwnedDraft();
+        $code = DarikMemberCode::normalize($order?->user?->darik_member_code ?? '');
+
+        return (bool) preg_match('/^5892\d{12}$/', $code);
     }
 
     #[Computed]
@@ -1105,7 +1368,7 @@ class OrderWizard extends Component
         $this->freightCarrierId = $order->freight_carrier_id;
         $this->creditPlanId = $order->credit_plan_id ? (int) $order->credit_plan_id : null;
         if ($this->creditPlanId) {
-            $this->applyCreditPlanSelection($this->creditPlanId);
+            $this->applyCreditPlanSelection($this->creditPlanId, openGatewayModals: false);
         } else {
             $this->paymentGateway = '';
             $this->cashGateway = '';
@@ -1209,7 +1472,7 @@ class OrderWizard extends Component
             return false;
         }
 
-        $this->applyCreditPlanSelection($this->creditPlanId);
+        $this->applyCreditPlanSelection($this->creditPlanId, openGatewayModals: false);
 
         if ($this->paymentGateway === '') {
             $this->addError('credit_plan_id', 'طرح انتخاب‌شده درگاه معتبر ندارد.');
@@ -1225,8 +1488,13 @@ class OrderWizard extends Component
             // طرح فقط‌نقدی (مثل دیبا): کل مبلغ از درگاه نقدی
             $creditAmount = null;
             $paymentGateway = $this->cashGateway !== '' ? $this->cashGateway : $this->paymentGateway;
+        } elseif ($plan?->isCreditOnlyCheckout() && $this->paymentGateway === 'beta' && $creditAmount !== null && $creditAmount > 0 && $creditAmount < $finalAmount) {
+            $paymentGateway = 'beta';
+            if ($this->cashGateway === '') {
+                $this->cashGateway = app(BetaRepresentativeCashGateway::class)->resolve($order);
+            }
         } elseif ($plan?->isCreditOnlyCheckout()) {
-            // طرح فقط‌اعتباری: تقسیم مجاز نیست
+            // طرح فقط‌اعتباری: تقسیم مجاز نیست (به‌جز بتا پس از استعلام)
             if ($creditAmount !== null && $creditAmount > 0 && $creditAmount < $finalAmount) {
                 $this->addError('planned_credit', 'این طرح فقط درگاه اعتباری دارد؛ پرداخت ترکیبی ممکن نیست.');
 

@@ -134,7 +134,7 @@ class PaymentLogTimelineParser
     private function isGatewayRelatedCode(string $code): bool
     {
         return (bool) preg_match(
-            '/^(parsian|zarinpal|digipay|tara|bajet|verify_gateway|callback_received|gateway_)/',
+            '/^(parsian|zarinpal|digipay|tara|bajet|beta|verify_gateway|callback_received|gateway_)/',
             $code
         );
     }

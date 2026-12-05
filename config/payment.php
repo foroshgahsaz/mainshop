@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\Payment\BajetPayGateway;
+use App\Services\Payment\BetaGateway;
 use App\Services\Payment\DarikGateway;
 use App\Services\Payment\DigiPayGateway;
 use App\Services\Payment\ParsianGateway;
@@ -118,6 +119,22 @@ return [
             'amount_unit' => env('NOPAY_AMOUNT_UNIT', 'toman'),
             'test_mode' => env('NOPAY_TEST_MODE', false),
             'test_cell_number' => env('NOPAY_TEST_CELL_NUMBER', ''),
+        ],
+
+        'beta' => [
+            'driver' => BetaGateway::class,
+            'type' => 'credit',
+            'label' => 'بتا (رفاه)',
+            'description' => 'پرداخت اقساطی بستر تأمین اعتبار بانک رفاه — فقط ویزارد نماینده',
+            'shop_checkout' => false,
+            'api_base_url' => env('BETA_API_BASE_URL', 'https://api.rb24.ir'),
+            'token_url' => env('BETA_TOKEN_URL', 'https://api.rb24.ir/connect/token'),
+            'grant_type' => env('BETA_GRANT_TYPE', 'client_credentials'),
+            'client_id' => env('BETA_CLIENT_ID', ''),
+            'client_secret' => env('BETA_CLIENT_SECRET', ''),
+            'api_key' => env('BETA_API_KEY', ''),
+            'amount_unit' => env('BETA_AMOUNT_UNIT', 'rial'),
+            'sale_title_template' => env('BETA_SALE_TITLE_TEMPLATE', 'فروش {tracking}'),
         ],
 
         'darik' => [

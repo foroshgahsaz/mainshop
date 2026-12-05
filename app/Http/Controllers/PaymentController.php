@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Payment;
 use App\Notifications\PaymentSuccessNotification;
+use App\Services\Payment\BetaApiClient;
+use App\Services\Payment\BetaGateway;
+use App\Services\Payment\BetaInstallmentCatalog;
 use App\Services\Payment\DarikGateway;
 use App\Services\Payment\PaymentAuditLogger;
 use App\Services\Payment\PaymentAuditStep;
@@ -127,6 +130,168 @@ class PaymentController extends Controller
         $this->assertDarikPaymentAccess($payment);
 
         return $this->processDarikVerification($payment, '', 'cancel');
+    }
+
+    public function betaOtp(
+        string $tracking,
+        BetaApiClient $api,
+        BetaInstallmentCatalog $installmentCatalog,
+        SettingsService $settings,
+    ) {
+        $payment = Payment::query()
+            ->where('tracking_code', $tracking)
+            ->where('gateway', 'beta')
+            ->firstOrFail();
+
+        $this->assertDarikPaymentAccess($payment);
+
+        if ($payment->status !== Payment::STATUS_PENDING) {
+            return redirect()->to($this->paymentReturnUrl($payment))
+                ->with('error', 'این پرداخت بتا دیگر در انتظار تأیید نیست.');
+        }
+
+        $startMonths = [];
+        $startMonthsError = null;
+
+        try {
+            $startMonths = $api->startMonthOptions($settings->beta());
+        } catch (Throwable $e) {
+            $startMonthsError = $e->getMessage();
+        }
+
+        $betaState = data_get($payment->raw_response, 'beta', []);
+
+        return response()
+            ->view('payments.beta-otp', [
+                'payment' => $payment,
+                'order' => $payment->order,
+                'installmentOptions' => $installmentCatalog->enabledOptions(),
+                'startMonths' => $startMonths,
+                'startMonthsError' => $startMonthsError,
+                'otpSent' => (bool) data_get($betaState, 'otp_sent', false),
+                'selectedInstallments' => (int) data_get($betaState, 'number_of_installments', 0),
+                'selectedStartMonth' => (string) data_get($betaState, 'start_date_year_month', ''),
+                'requestOtpUrl' => route('payment.beta.request_otp', ['tracking' => $payment->tracking_code]),
+                'confirmUrl' => route('payment.beta.confirm', ['tracking' => $payment->tracking_code]),
+                'cancelUrl' => route('payment.beta.cancel', ['tracking' => $payment->tracking_code]),
+            ])
+            ->header('Cache-Control', 'no-store');
+    }
+
+    public function betaRequestOtp(Request $request, string $tracking, BetaGateway $gateway)
+    {
+        $payment = Payment::query()
+            ->where('tracking_code', $tracking)
+            ->where('gateway', 'beta')
+            ->firstOrFail();
+
+        $this->assertDarikPaymentAccess($payment);
+
+        $validated = $request->validate([
+            'number_of_installments' => ['required', 'integer', 'min:1', 'max:63'],
+            'start_date_year_month' => ['required', 'string', 'max:32'],
+        ], [
+            'number_of_installments.required' => 'تعداد اقساط را انتخاب کنید.',
+            'start_date_year_month.required' => 'ماه شروع اقساط را انتخاب کنید.',
+        ]);
+
+        try {
+            $gateway->sendSaleOtp($payment, $validated);
+        } catch (Throwable $e) {
+            return back()->with('error', $e->getMessage())->withInput();
+        }
+
+        return redirect()
+            ->route('payment.beta.otp', ['tracking' => $payment->tracking_code])
+            ->with('success', 'رمز یکبارمصرف برای مشتری پیامک شد.');
+    }
+
+    public function betaConfirm(Request $request, string $tracking)
+    {
+        $payment = Payment::query()
+            ->where('tracking_code', $tracking)
+            ->where('gateway', 'beta')
+            ->firstOrFail();
+
+        $this->assertDarikPaymentAccess($payment);
+
+        $validated = $request->validate([
+            'otp' => ['required', 'string', 'min:4', 'max:12'],
+        ], [
+            'otp.required' => 'رمز یکبارمصرف را وارد کنید.',
+        ]);
+
+        $otp = preg_replace('/\D+/', '', (string) $validated['otp']) ?? '';
+
+        return $this->processBetaVerification($payment, $otp);
+    }
+
+    public function betaCancel(string $tracking)
+    {
+        $payment = Payment::query()
+            ->where('tracking_code', $tracking)
+            ->where('gateway', 'beta')
+            ->firstOrFail();
+
+        $this->assertDarikPaymentAccess($payment);
+
+        return $this->processBetaVerification($payment, '', 'cancel');
+    }
+
+    protected function processBetaVerification(Payment $payment, string $otp, string $status = 'confirm')
+    {
+        $order = $payment->order()->first();
+
+        $this->paymentAudit->step(
+            $payment,
+            PaymentAuditStep::CALLBACK_RECEIVED,
+            'beta_otp_submit',
+            'تأیید پرداخت بتا از سایت.',
+            ['status' => $status]
+        );
+
+        try {
+            $payment = $this->paymentService->verify($payment, $otp, $status);
+        } catch (Throwable $e) {
+            $this->paymentAudit->failure(
+                $payment,
+                PaymentAuditStep::VERIFY_RESULT,
+                'beta_verify_exception',
+                'خطا هنگام تأیید پرداخت بتا.',
+                $e
+            );
+
+            Log::error('Beta verify failed', [
+                'payment_id' => $payment->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return redirect()->route('payment.beta.otp', ['tracking' => $payment->tracking_code])
+                ->with('error', $e->getMessage());
+        }
+
+        if ($status === 'confirm' && $payment->status === Payment::STATUS_FAILED) {
+            $message = (string) data_get($payment->raw_response, 'beta_consume.message', 'رمز یکبارمصرف نامعتبر است.');
+            $payment->update(['status' => Payment::STATUS_PENDING]);
+
+            return redirect()->route('payment.beta.otp', ['tracking' => $payment->tracking_code])
+                ->with('error', $message !== '' ? $message : 'رمز یکبارمصرف نامعتبر است.');
+        }
+
+        if ($payment->status === Payment::STATUS_SUCCESS && $order) {
+            try {
+                $payment->loadMissing('user', 'order');
+                $payment->user?->notify(new PaymentSuccessNotification($payment));
+                $this->sms->orderPaid($order->fresh(), $payment);
+            } catch (Throwable $e) {
+                Log::error('Beta post-success notification failed', [
+                    'payment_id' => $payment->id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        return $this->redirectToPaymentResult($payment->fresh());
     }
 
     public function darikResendOtp(string $tracking, DarikGateway $gateway)

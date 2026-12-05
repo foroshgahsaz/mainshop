@@ -109,8 +109,27 @@ class PaymentGatewayCatalog
             'sadad' => (bool) ($this->settings->sadad()['enabled'] ?? false),
             'nopay' => (bool) ($this->settings->nopay()['enabled'] ?? false),
             'darik' => (bool) ($this->settings->darik()['enabled'] ?? false),
+            'beta' => (bool) ($this->settings->beta()['enabled'] ?? false),
             default => false,
         };
+    }
+
+    public function availableForShopCheckout(string $name): bool
+    {
+        if (! $this->isEnabled($name)) {
+            return false;
+        }
+
+        return (bool) config("payment.gateways.{$name}.shop_checkout", true);
+    }
+
+    /** @return list<string> */
+    public function enabledNamesForShop(): array
+    {
+        return array_values(array_filter(
+            $this->enabledNames(),
+            fn (string $name): bool => $this->availableForShopCheckout($name)
+        ));
     }
 
     public function exists(string $name): bool
@@ -182,6 +201,7 @@ class PaymentGatewayCatalog
                 'sadad' => $this->settings->sadad(),
                 'nopay' => $this->settings->nopay(),
                 'darik' => $this->settings->darik(),
+                'beta' => $this->settings->beta(),
                 default => [],
             };
 
@@ -233,6 +253,7 @@ class PaymentGatewayCatalog
             'sadad' => $this->settings->sadad()['icon'] ?? null,
             'nopay' => $this->settings->nopay()['icon'] ?? null,
             'darik' => $this->settings->darik()['icon'] ?? null,
+            'beta' => $this->settings->beta()['icon'] ?? null,
             default => null,
         };
 
@@ -267,6 +288,7 @@ class PaymentGatewayCatalog
             'sadad' => $this->settings->sadad(),
             'nopay' => $this->settings->nopay(),
             'darik' => $this->settings->darik(),
+            'beta' => $this->settings->beta(),
             default => [],
         };
     }

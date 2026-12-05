@@ -171,6 +171,7 @@ class PaymentController extends Controller
                 'otpSent' => (bool) data_get($betaState, 'otp_sent', false),
                 'selectedInstallments' => (int) data_get($betaState, 'number_of_installments', 0),
                 'selectedStartMonth' => (string) data_get($betaState, 'start_date_year_month', ''),
+                'checkoutConfirmed' => (bool) data_get($betaState, 'checkout_confirmed', false),
                 'requestOtpUrl' => route('payment.beta.request_otp', ['tracking' => $payment->tracking_code]),
                 'confirmUrl' => route('payment.beta.confirm', ['tracking' => $payment->tracking_code]),
                 'cancelUrl' => route('payment.beta.cancel', ['tracking' => $payment->tracking_code]),

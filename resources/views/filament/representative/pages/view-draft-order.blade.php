@@ -11,7 +11,8 @@
         $darikCreditPay = (string) $order->payment_method === 'darik';
         $customerDarikCode = \App\Rules\DarikMemberCode::normalize($order->user?->darik_member_code ?? '');
         $customerDarikOk = (bool) preg_match('/^5892\d{12}$/', $customerDarikCode);
-        $repProformaPayTargets = 'saveSplitPaymentPlan,payCashPortion,payCreditPortion,payProformaFromPage,requestReReservation,confirmDarikWalletModal';
+        $betaCreditPay = (string) $order->payment_method === 'beta';
+        $repProformaPayTargets = 'saveSplitPaymentPlan,payCashPortion,payCreditPortion,payProformaFromPage,requestReReservation,confirmDarikWalletModal,runBetaInquiry,confirmBetaCheckoutModal';
     @endphp
 
     <link rel="stylesheet" href="{{ asset('css/rep-order-wizard.css') }}?v={{ filemtime(public_path('css/rep-order-wizard.css')) }}">
@@ -166,6 +167,12 @@
                         </p>
                     @endif
 
+                    @if ($betaCreditPay)
+                        <p class="rep-wizard-hint">
+                            پرداخت بتا: ابتدا <strong>استعلام اعتبار</strong> و انتخاب اقساط در پاپ‌آپ انجام می‌شود. اگر سقف اعتبار از مانده سفارش کمتر باشد، مابقی با درگاه نقدی پیش‌فرض (<strong>سداد / بانک ملی</strong>) پرداخت می‌شود.
+                        </p>
+                    @endif
+
                     @if ($canPay && $splitPay->remainingCreditAmount($order) > 0)
                         <button type="button"
                                 class="rep-btn-primary rep-payment-info__pay"
@@ -286,6 +293,103 @@
         </dl>
 
     </section>
+
+    @if ($showBetaCheckoutModal)
+        <div class="rep-darik-wallet-backdrop"
+             role="presentation"
+             wire:click="cancelBetaCheckoutModal"
+             wire:key="rep-beta-checkout-modal">
+            <div class="rep-darik-wallet-modal rep-beta-checkout-modal"
+                 role="dialog"
+                 aria-modal="true"
+                 aria-labelledby="repBetaCheckoutTitle"
+                 wire:click.stop>
+                <h3 id="repBetaCheckoutTitle" class="rep-darik-wallet-modal__title">پرداخت اقساطی بتا (رفاه)</h3>
+                <p class="rep-darik-wallet-modal__hint">
+                    مشتری: <strong>{{ $order->user?->name }}</strong>
+                    @if ($order->user?->national_code)
+                        — کد ملی <span dir="ltr">{{ $order->user->national_code }}</span>
+                    @endif
+                </p>
+
+                @if ($betaModalStep === 'inquiry')
+                    <p class="rep-wizard-hint">طبق مستند بتا، ابتدا استعلام اعتبار را بگیرید؛ سپس اقساط و مبلغ فروش را تأیید کنید.</p>
+                    <button type="button"
+                            class="rep-btn-primary rep-beta-checkout-modal__inquiry"
+                            wire:click="runBetaInquiry"
+                            wire:loading.attr="disabled"
+                            wire:target="runBetaInquiry">
+                        <span wire:loading.remove wire:target="runBetaInquiry">دریافت استعلام اعتبار</span>
+                        <span wire:loading wire:target="runBetaInquiry">در حال استعلام…</span>
+                    </button>
+                @else
+                    @if ($betaInquiryRows !== [])
+                        <dl class="rep-beta-inquiry-rows">
+                            @foreach ($betaInquiryRows as $row)
+                                <div>
+                                    <dt>{{ $row['label'] }}</dt>
+                                    <dd dir="ltr">{{ $row['value'] }}</dd>
+                                </div>
+                            @endforeach
+                        </dl>
+                    @endif
+
+                    <div class="rep-beta-checkout-modal__fields">
+                        <label class="rep-field">
+                            <span class="rep-field__label">تعداد اقساط</span>
+                            <select wire:model="betaInstallments" class="rep-field__input">
+                                <option value="0">انتخاب کنید</option>
+                                @foreach ($betaInstallmentOptions as $option)
+                                    <option value="{{ $option['installments'] }}">{{ $option['label'] }}</option>
+                                @endforeach
+                            </select>
+                        </label>
+                        <label class="rep-field">
+                            <span class="rep-field__label">ماه شروع اقساط</span>
+                            <select wire:model="betaStartMonth" class="rep-field__input">
+                                <option value="">انتخاب کنید</option>
+                                @foreach ($betaStartMonthOptions as $key => $label)
+                                    <option value="{{ $key }}">{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </label>
+                        <label class="rep-field rep-field--grow">
+                            <span class="rep-field__label">مبلغ فروش اعتباری (ریال)</span>
+                            <input type="text"
+                                   inputmode="numeric"
+                                   dir="ltr"
+                                   wire:model="betaSaleAmountRial"
+                                   class="rep-field__input rep-field__input--rial-lg"
+                                   autocomplete="off">
+                        </label>
+                    </div>
+                    @error('betaInstallments') <p class="rep-wizard-error">{{ $message }}</p> @enderror
+                    @error('betaStartMonth') <p class="rep-wizard-error">{{ $message }}</p> @enderror
+                    @error('betaSaleAmountRial') <p class="rep-wizard-error">{{ $message }}</p> @enderror
+                @endif
+
+                <div class="rep-darik-wallet-modal__actions">
+                    @if ($betaModalStep !== 'inquiry')
+                        <button type="button"
+                                class="rep-btn-primary"
+                                wire:click="confirmBetaCheckoutModal"
+                                wire:loading.attr="disabled"
+                                wire:target="confirmBetaCheckoutModal">
+                            <span wire:loading.remove wire:target="confirmBetaCheckoutModal">تأیید و ادامه پرداخت</span>
+                            <span wire:loading wire:target="confirmBetaCheckoutModal">در حال اتصال…</span>
+                        </button>
+                    @endif
+                    <button type="button"
+                            class="rep-btn-secondary"
+                            wire:click="cancelBetaCheckoutModal"
+                            wire:loading.attr="disabled"
+                            wire:target="runBetaInquiry,confirmBetaCheckoutModal">
+                        انصراف
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
 
     @if ($showDarikWalletModal)
         <div class="rep-darik-wallet-backdrop"

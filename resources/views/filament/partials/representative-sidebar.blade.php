@@ -1,4 +1,5 @@
 @php
+    use App\Filament\Representative\Pages\BetaCreditInquiry;
     use App\Filament\Representative\Pages\CreateDraftOrder;
     use App\Filament\Representative\Resources\CustomerResource;
     use App\Filament\Representative\Resources\DraftOrderResource;
@@ -45,6 +46,18 @@
                 ]],
             ],
         ],
+        'features' => [
+            'label' => 'امکانات',
+            'icon' => 'fa-toolbox',
+            'routes' => [
+                'filament.representative.pages.beta-credit-inquiry',
+            ],
+            'menus' => [
+                ['label' => 'امکانات', 'icon' => 'fa-toolbox', 'items' => [
+                    ['label' => 'استعلام بتا', 'url' => BetaCreditInquiry::getUrl(), 'icon' => 'fa-magnifying-glass'],
+                ]],
+            ],
+        ],
     ];
 
     $activePanel = 'customers';
@@ -68,6 +81,7 @@
         ['id' => 'dashboard', 'icon' => 'fa-chart-pie', 'tooltip' => 'داشبورد', 'href' => $dashboardUrl, 'isLink' => true],
         ['id' => 'customers', 'icon' => 'fa-users', 'tooltip' => 'مشتریان', 'panel' => 'customers'],
         ['id' => 'orders', 'icon' => 'fa-shopping-bag', 'tooltip' => 'پیش‌سفارش', 'panel' => 'orders'],
+        ['id' => 'features', 'icon' => 'fa-toolbox', 'tooltip' => 'امکانات', 'panel' => 'features'],
     ];
 
     $isMenuItemActive = function (string $url): bool {

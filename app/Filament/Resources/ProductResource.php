@@ -258,7 +258,7 @@ class ProductResource extends Resource
                     ->width('3.5rem')
                     ->grow(false),
 
-                AdminImageColumn::make('primary_image_path', 44, 'تصویر'),
+                AdminImageColumn::make('primary_image_path', 44, 'تصویر', 'admin_product_list'),
 
                 Tables\Columns\TextColumn::make('sku')
                     ->label('SKU')

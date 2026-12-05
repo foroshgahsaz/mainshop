@@ -75,4 +75,13 @@ class HomepageImageServiceTest extends TestCase
         $this->assertSame(1000, $preset['width'] ?? null);
         $this->assertSame(500, $preset['height'] ?? null);
     }
+
+    public function test_admin_product_list_preset_is_44_for_filament_table(): void
+    {
+        $preset = app(HomepageImageService::class)->forSection('admin_product_list');
+
+        $this->assertSame(44, $preset['width'] ?? null);
+        $this->assertSame(44, $preset['height'] ?? null);
+        $this->assertTrue($preset['enabled'] ?? false);
+    }
 }

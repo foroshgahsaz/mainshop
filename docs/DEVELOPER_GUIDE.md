@@ -349,7 +349,7 @@ components/shop/
 
 | کلاس | کار |
 |------|-----|
-| `AdminImageColumn` | ستون تصویر جدول |
+| `AdminImageColumn` | ستون تصویر جدول؛ پارامتر `$thumbSection` → `/thumb/{section}/…` (مثلاً لیست محصولات ۴۴×۴۴) |
 | `SeoFormSchema` | فیلدهای SEO مشترک |
 | `RichContentEditor` | ادیتور محتوا |
 | `CrudSuccessNotification` | پیام فارسی موفقیت |

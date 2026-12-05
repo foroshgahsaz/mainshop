@@ -314,6 +314,9 @@
 
                 @if ($betaModalStep === 'inquiry')
                     <p class="rep-wizard-hint">طبق مستند بتا، ابتدا استعلام اعتبار را بگیرید؛ سپس اقساط و مبلغ فروش را تأیید کنید.</p>
+                    @if ($betaInquiryError)
+                        <p class="rep-beta-inquiry-inline-error" role="alert">{{ $betaInquiryError }}</p>
+                    @endif
                     <button type="button"
                             class="rep-btn-primary rep-beta-checkout-modal__inquiry"
                             wire:click="runBetaInquiry"

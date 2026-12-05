@@ -65,6 +65,8 @@ class ViewDraftOrder extends ViewRecord
 
     public bool $betaInquiryLoading = false;
 
+    public ?string $betaInquiryError = null;
+
     protected static string $resource = DraftOrderResource::class;
 
     protected static string $layout = 'filament-panels::components.layout.representative';
@@ -402,6 +404,7 @@ class ViewDraftOrder extends ViewRecord
 
         $this->betaPayIntent = $intent;
         $this->betaModalStep = 'inquiry';
+        $this->betaInquiryError = null;
         $this->betaInquiryRows = [];
         $this->betaInquiryAvailableRial = null;
         $this->betaInquiryApi = null;
@@ -439,6 +442,7 @@ class ViewDraftOrder extends ViewRecord
     public function runBetaInquiry(BetaRepresentativeCheckoutService $checkout): void
     {
         $this->betaInquiryLoading = true;
+        $this->betaInquiryError = null;
 
         $order = $this->getRecord()->fresh(['user']);
         $split = app(RepresentativeProformaSplitPayment::class);
@@ -458,7 +462,7 @@ class ViewDraftOrder extends ViewRecord
                 $this->betaInquiryAvailableRial,
             );
         } catch (\Throwable $e) {
-            Notification::make()->title('استعلام بتا ناموفق بود')->body($e->getMessage())->danger()->send();
+            $this->betaInquiryError = $e->getMessage();
         } finally {
             $this->betaInquiryLoading = false;
         }

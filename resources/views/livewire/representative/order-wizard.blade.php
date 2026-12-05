@@ -600,7 +600,7 @@
                             <div class="rep-beta-plan-card" role="region" aria-label="تنظیمات بتا">
                                 <h3 class="rep-beta-plan-card__title">پرداخت اقساطی بتا (رفاه)</h3>
                                 <p class="rep-wizard-hint">
-                                    با انتخاب این طرح، پاپ‌آپ <strong>استعلام اعتبار</strong> و تعیین اقساط باز می‌شود.
+                                    با انتخاب این طرح، پنجره <strong>استعلام وضعیت بتا</strong> و تعیین اقساط باز می‌شود.
                                     @if ($betaCheckoutConfigured)
                                         <span class="rep-beta-plan-card__ok">تنظیمات بتا تأیید شده است.</span>
                                     @else
@@ -612,7 +612,7 @@
                                         wire:click="openBetaWizardModal"
                                         wire:loading.attr="disabled"
                                         wire:target="openBetaWizardModal,runBetaWizardInquiry,confirmBetaWizardModal">
-                                    {{ $betaCheckoutConfigured ? 'ویرایش استعلام و اقساط بتا' : 'باز کردن پاپ‌آپ بتا' }}
+                                    {{ $betaCheckoutConfigured ? 'ویرایش استعلام وضعیت بتا' : 'استعلام وضعیت بتا' }}
                                 </button>
                             </div>
                         @elseif ($selectedPlan && $order && (string) $selectedPlan->credit_gateway === 'darik')
@@ -942,6 +942,9 @@
                 </p>
                 @if ($betaModalStep === 'inquiry')
                     <p class="rep-wizard-hint">ابتدا استعلام اعتبار را دریافت کنید؛ سپس اقساط و مبلغ را تأیید کنید.</p>
+                    @if ($betaInquiryError)
+                        <p class="rep-beta-inquiry-inline-error" role="alert">{{ $betaInquiryError }}</p>
+                    @endif
                     <button type="button"
                             class="rep-btn-primary rep-beta-checkout-modal__inquiry"
                             wire:click="runBetaWizardInquiry"

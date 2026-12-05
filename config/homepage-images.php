@@ -126,6 +126,16 @@ return [
             'enabled' => true,
         ],
 
+        'admin_product_list' => [
+            'label' => 'ادمین — لیست محصولات',
+            'mode' => 'cover',
+            'width' => 44,
+            'height' => 44,
+            'quality' => 80,
+            'format' => 'webp',
+            'enabled' => true,
+        ],
+
         'blog' => [
             'label' => 'مجله چینی بازار',
             'mode' => 'cover',

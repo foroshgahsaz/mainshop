@@ -53,6 +53,12 @@
             </div>
         </dl>
 
+        @if (! empty($checkoutConfirmed) && $selectedInstallments > 0 && $selectedStartMonth !== '')
+            <p class="text-sm text-emerald-800 bg-emerald-50 rounded-xl px-3 py-2 mb-4">
+                اقساط و مبلغ در پاپ‌آپ نماینده تأیید شده است. فقط ارسال OTP و ثبت نهایی مانده است.
+            </p>
+        @endif
+
         @if ($installmentOptions === [])
             <p class="text-sm text-red-600 mb-4">هیچ گزینه قسطی در تنظیمات ادمین (بتا) فعال نیست.</p>
         @else

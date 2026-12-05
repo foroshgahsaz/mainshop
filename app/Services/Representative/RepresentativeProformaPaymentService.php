@@ -7,6 +7,7 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Rules\DarikMemberCode;
 use App\Services\Order\OrderActivityLogger;
+use App\Services\Payment\BetaRepresentativeCheckoutService;
 use App\Services\Payment\PaymentGatewayCatalog;
 use App\Services\Payment\PaymentService;
 use Illuminate\Validation\ValidationException;
@@ -81,6 +82,7 @@ class RepresentativeProformaPaymentService
 
         $payment = $this->payments->createForOrder($order, $gateway, $representative->id, $amountTomans);
         $this->attachDarikMemberCodeIfNeeded($payment, $order->fresh('user'));
+        $payment = $payment->fresh();
 
         $this->orderLog->system(
             $order,
@@ -88,7 +90,45 @@ class RepresentativeProformaPaymentService
             'rep_payment_credit_initiated'
         );
 
-        return $this->payments->initiate($payment->fresh(), $order->fresh(['user', 'representative']));
+        return $this->payments->initiate($payment, $order->fresh(['user', 'representative']));
+    }
+
+    /**
+     * @param  array<string, mixed>  $betaState
+     */
+    public function initiateCreditPaymentWithBetaState(
+        Order $order,
+        User $representative,
+        int $amountTomans,
+        array $betaState,
+        ?array $inquiryApi = null,
+    ): string {
+        $this->assertCanPay($order, $representative);
+
+        if ((string) $order->payment_method !== 'beta') {
+            throw new RuntimeException('درگاه سفارش بتا نیست.');
+        }
+
+        $this->catalog->assertEnabled('beta');
+
+        $payment = $this->payments->createForOrder($order, 'beta', $representative->id, $amountTomans);
+
+        app(BetaRepresentativeCheckoutService::class)->attachStateToPayment(
+            $payment->fresh(),
+            $betaState,
+            $inquiryApi,
+        );
+
+        $this->orderLog->system(
+            $order,
+            'نماینده '.$representative->name.' پرداخت اقساطی بتا '.number_format($amountTomans).' تومان را برای مشتری '.$order->user?->name.' آغاز کرد.',
+            'rep_payment_beta_initiated'
+        );
+
+        return $this->payments->initiate(
+            $payment->fresh(),
+            $order->fresh(['user', 'representative'])
+        );
     }
 
     protected function attachDarikMemberCodeIfNeeded(Payment $payment, Order $order): void

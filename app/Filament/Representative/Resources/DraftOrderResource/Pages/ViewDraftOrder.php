@@ -7,8 +7,12 @@ use App\Models\Order;
 use App\Rules\DarikMemberCode;
 use App\Services\Representative\ProformaReservationRequestService;
 use App\Services\Representative\RepresentativeDraftOrderService;
+use App\Services\Payment\BetaInstallmentCatalog;
+use App\Services\Payment\BetaRepresentativeCheckoutService;
+use App\Services\Payment\PaymentGatewayCatalog;
 use App\Services\Representative\RepresentativeProformaPaymentService;
 use App\Services\Representative\RepresentativeProformaSplitPayment;
+use App\Support\ShopFormatter;
 use App\Support\RialAmountInput;
 use App\Support\ShopLabels;
 use Filament\Actions;
@@ -31,6 +35,35 @@ class ViewDraftOrder extends ViewRecord
 
     /** @var 'credit'|'full'|'save'|null پس از تأیید مودال */
     public ?string $darikPayIntent = null;
+
+    public bool $showBetaCheckoutModal = false;
+
+    /** @var 'credit'|'full'|null */
+    public ?string $betaPayIntent = null;
+
+    public string $betaModalStep = 'inquiry';
+
+    /** @var list<array{label: string, value: string}> */
+    public array $betaInquiryRows = [];
+
+    public ?int $betaInquiryAvailableRial = null;
+
+    /** @var array<string, mixed>|null */
+    public ?array $betaInquiryApi = null;
+
+    public int $betaInstallments = 0;
+
+    public string $betaStartMonth = '';
+
+    /** @var array<string, string> */
+    public array $betaStartMonthOptions = [];
+
+    /** @var list<array{installments: int, label: string}> */
+    public array $betaInstallmentOptions = [];
+
+    public string $betaSaleAmountRial = '';
+
+    public bool $betaInquiryLoading = false;
 
     protected static string $resource = DraftOrderResource::class;
 
@@ -211,6 +244,12 @@ class ViewDraftOrder extends ViewRecord
     {
         $order = $this->getRecord()->fresh(['payments', 'user']);
 
+        if ($this->shouldCollectBetaCheckoutBeforeFullGatewayPay($order)) {
+            $this->openBetaCheckoutModal($order, 'full');
+
+            return;
+        }
+
         if ($this->shouldCollectDarikWalletBeforeFullGatewayPay($order)) {
             $this->openDarikWalletModal($order, 'full');
 
@@ -264,6 +303,12 @@ class ViewDraftOrder extends ViewRecord
     public function payCreditPortion(RepresentativeProformaPaymentService $payments): void
     {
         $order = $this->getRecord()->fresh(['payments', 'user']);
+
+        if ($this->shouldCollectBetaCheckoutBeforeCreditPay($order)) {
+            $this->openBetaCheckoutModal($order, 'credit');
+
+            return;
+        }
 
         if ($this->shouldCollectDarikWalletBeforeCreditPay($order)) {
             $this->openDarikWalletModal($order, 'credit');
@@ -335,6 +380,215 @@ class ViewDraftOrder extends ViewRecord
     protected function orderCreditGatewayIsDarik(Order $order): bool
     {
         return (string) $order->payment_method === 'darik';
+    }
+
+    protected function orderCreditGatewayIsBeta(Order $order): bool
+    {
+        return (string) $order->payment_method === 'beta';
+    }
+
+    public function openBetaCheckoutModal(Order $order, string $intent): void
+    {
+        $checkout = app(BetaRepresentativeCheckoutService::class);
+        $installments = app(BetaInstallmentCatalog::class);
+
+        try {
+            $checkout->nationalCodeFromOrder($order);
+        } catch (\Throwable $e) {
+            Notification::make()->title('کد ملی مشتری')->body($e->getMessage())->danger()->send();
+
+            return;
+        }
+
+        $this->betaPayIntent = $intent;
+        $this->betaModalStep = 'inquiry';
+        $this->betaInquiryRows = [];
+        $this->betaInquiryAvailableRial = null;
+        $this->betaInquiryApi = null;
+        $this->betaInstallments = 0;
+        $this->betaStartMonth = '';
+        $this->betaInstallmentOptions = $installments->enabledOptions();
+        $this->betaInquiryLoading = false;
+
+        try {
+            $this->betaStartMonthOptions = $checkout->startMonthOptions();
+        } catch (\Throwable $e) {
+            $this->betaStartMonthOptions = [];
+            Notification::make()->title('ماه‌های شروع اقساط')->body($e->getMessage())->warning()->send();
+        }
+
+        $split = app(RepresentativeProformaSplitPayment::class);
+        $remainingCredit = $split->usesSplitPlan($order)
+            ? $split->remainingCreditAmount($order)
+            : $order->remainingAmount();
+        $this->betaSaleAmountRial = $checkout->formatRialDefaultForOrder($order, $remainingCredit, null);
+
+        $this->showBetaCheckoutModal = true;
+        $this->resetValidation(['betaInstallments', 'betaStartMonth', 'betaSaleAmountRial']);
+    }
+
+    public function cancelBetaCheckoutModal(): void
+    {
+        $this->showBetaCheckoutModal = false;
+        $this->betaPayIntent = null;
+        $this->betaModalStep = 'inquiry';
+        $this->betaInquiryLoading = false;
+        $this->resetValidation(['betaInstallments', 'betaStartMonth', 'betaSaleAmountRial']);
+    }
+
+    public function runBetaInquiry(BetaRepresentativeCheckoutService $checkout): void
+    {
+        $this->betaInquiryLoading = true;
+
+        $order = $this->getRecord()->fresh(['user']);
+        $split = app(RepresentativeProformaSplitPayment::class);
+        $remainingCredit = $split->usesSplitPlan($order)
+            ? $split->remainingCreditAmount($order)
+            : $order->remainingAmount();
+
+        try {
+            $result = $checkout->inquireForOrder($order);
+            $this->betaInquiryRows = $result['presentation']['rows'];
+            $this->betaInquiryAvailableRial = $result['presentation']['available_rial'];
+            $this->betaInquiryApi = $result['api'];
+            $this->betaModalStep = 'configure';
+            $this->betaSaleAmountRial = $checkout->formatRialDefaultForOrder(
+                $order,
+                $remainingCredit,
+                $this->betaInquiryAvailableRial,
+            );
+        } catch (\Throwable $e) {
+            Notification::make()->title('استعلام بتا ناموفق بود')->body($e->getMessage())->danger()->send();
+        } finally {
+            $this->betaInquiryLoading = false;
+        }
+    }
+
+    public function confirmBetaCheckoutModal(
+        RepresentativeProformaPaymentService $payments,
+        BetaRepresentativeCheckoutService $checkout,
+    ): void {
+        if ($this->betaModalStep === 'inquiry') {
+            Notification::make()->title('ابتدا استعلام اعتبار را بزنید')->warning()->send();
+
+            return;
+        }
+
+        $this->validate(
+            [
+                'betaInstallments' => ['required', 'integer', 'min:1', 'max:63'],
+                'betaStartMonth' => ['required', 'string', 'max:32'],
+                'betaSaleAmountRial' => ['required', 'string'],
+            ],
+            [
+                'betaInstallments.required' => 'تعداد اقساط را انتخاب کنید.',
+                'betaStartMonth.required' => 'ماه شروع را انتخاب کنید.',
+                'betaSaleAmountRial.required' => 'مبلغ فروش اعتباری (ریال) را وارد کنید.',
+            ]
+        );
+
+        $representative = auth()->user();
+        if ($representative === null) {
+            return;
+        }
+
+        $order = $this->getRecord()->fresh(['payments', 'user', 'creditPlan']);
+        $split = app(RepresentativeProformaSplitPayment::class);
+        $remainingCredit = $split->usesSplitPlan($order)
+            ? $split->remainingCreditAmount($order)
+            : $order->remainingAmount();
+
+        $saleRialDigits = preg_replace('/\D/u', '', $this->betaSaleAmountRial) ?? '';
+        $saleRial = $saleRialDigits !== '' ? (int) $saleRialDigits : 0;
+
+        try {
+            $plan = $checkout->planCheckout($order, $remainingCredit, [
+                'number_of_installments' => $this->betaInstallments,
+                'start_date_year_month' => $this->betaStartMonth,
+                'sale_amount_rial' => $saleRial,
+            ], $this->betaInquiryAvailableRial);
+        } catch (\Throwable $e) {
+            Notification::make()->title('تنظیمات بتا')->body($e->getMessage())->danger()->send();
+
+            return;
+        }
+
+        $intent = $this->betaPayIntent;
+        $inquiryApi = $this->betaInquiryApi;
+        $this->cancelBetaCheckoutModal();
+
+        if ($plan['needs_cash_remainder']) {
+            $checkout->applySplitForCashRemainder($order, $plan['credit_toman'], $plan['cash_gateway']);
+            $cashLabel = app(PaymentGatewayCatalog::class)->definition($plan['cash_gateway'])['label'] ?? $plan['cash_gateway'];
+
+            Notification::make()
+                ->title('سقف اعتبار بتا کمتر از مانده سفارش است')
+                ->body('سهم اعتبار: '.ShopFormatter::money($plan['credit_toman'])
+                    .' — مابقی نقدی ('.$cashLabel.'): '.ShopFormatter::money($plan['cash_remain_toman'])
+                    .'. ابتدا مابقی نقدی را پرداخت کنید.')
+                ->warning()
+                ->send();
+
+            $this->record = $order->fresh(['payments', 'user', 'freightCarrier']);
+            $this->plannedCreditEdit = $plan['credit_toman'];
+            $this->plannedCreditEditRial = RialAmountInput::formatRialFromToman($plan['credit_toman']);
+            $this->cashPayAmount = RialAmountInput::formatRialFromToman($plan['cash_remain_toman']);
+
+            return;
+        }
+
+        try {
+            if ($intent === 'full') {
+                $amount = $order->fresh()->remainingAmount();
+            } else {
+                $amount = $plan['credit_toman'];
+            }
+
+            $url = $payments->initiateCreditPaymentWithBetaState(
+                $order->fresh(['payments', 'user']),
+                $representative,
+                $amount,
+                $plan['payment_beta_state'],
+                $inquiryApi,
+            );
+            $this->redirect($url, navigate: false);
+        } catch (\Throwable $e) {
+            Notification::make()
+                ->title('خطا در اتصال به بتا')
+                ->body($e->getMessage())
+                ->danger()
+                ->send();
+        }
+
+        $this->record = $order->fresh(['payments', 'user', 'freightCarrier']);
+    }
+
+    protected function shouldCollectBetaCheckoutBeforeCreditPay(Order $order): bool
+    {
+        if (! $order->canRepresentativePayProforma()) {
+            return false;
+        }
+
+        return $this->orderCreditGatewayIsBeta($order);
+    }
+
+    protected function shouldCollectBetaCheckoutBeforeFullGatewayPay(Order $order): bool
+    {
+        if (! $order->canRepresentativePayProforma()) {
+            return false;
+        }
+
+        $split = app(RepresentativeProformaSplitPayment::class);
+
+        if ($split->usesSplitPlan($order) && $split->remainingCashAmount($order) > 0) {
+            return false;
+        }
+
+        if ($split->usesSplitPlan($order) && $split->remainingCreditAmount($order) <= 0) {
+            return false;
+        }
+
+        return $this->orderCreditGatewayIsBeta($order);
     }
 
     protected function shouldCollectDarikWalletBeforeCreditPay(Order $order): bool

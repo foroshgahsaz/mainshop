@@ -2267,7 +2267,7 @@ html.rep-modal-open {
 .rep-darik-wallet-backdrop {
     position: fixed;
     inset: 0;
-    z-index: 10050;
+    z-index: 1035;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -2309,6 +2309,22 @@ html.rep-modal-open {
     flex-wrap: wrap;
     gap: 0.5rem;
     margin-top: 1rem;
+}
+
+/* SweetAlert (اعلان ادمین) باید بالای مودال نماینده باشد */
+body.fi-body:has(.rep-darik-wallet-backdrop) .swal2-container {
+    z-index: 1100 !important;
+}
+
+.rep-beta-inquiry-inline-error {
+    margin: 0.5rem 0 0;
+    padding: 0.55rem 0.65rem;
+    border-radius: 0.5rem;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: #b91c1c;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
 }
 
 .rep-darik-wallet-hint {

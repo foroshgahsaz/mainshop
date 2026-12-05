@@ -130,6 +130,8 @@ class OrderWizard extends Component
 
     public bool $betaCheckoutConfigured = false;
 
+    public ?string $betaInquiryError = null;
+
     public function mount(): void
     {
         if ($this->orderId === null) {
@@ -833,6 +835,7 @@ class OrderWizard extends Component
         }
 
         $this->betaModalStep = 'inquiry';
+        $this->betaInquiryError = null;
         $this->betaInquiryRows = [];
         $this->betaInquiryAvailableRial = null;
         $this->betaInquiryApi = null;
@@ -869,6 +872,8 @@ class OrderWizard extends Component
 
         $final = (int) $order->fresh()->final_amount;
 
+        $this->betaInquiryError = null;
+
         try {
             $result = $checkout->inquireForOrder($order);
             $this->betaInquiryRows = $result['presentation']['rows'];
@@ -881,7 +886,7 @@ class OrderWizard extends Component
                 $this->betaInquiryAvailableRial,
             );
         } catch (\Throwable $e) {
-            Notification::make()->title('استعلام بتا ناموفق بود')->body($e->getMessage())->danger()->send();
+            $this->betaInquiryError = $e->getMessage();
         }
     }
 

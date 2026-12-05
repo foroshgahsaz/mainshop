@@ -159,6 +159,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/payment/darik/{tracking}/confirm', [PaymentController::class, 'darikConfirm'])->name('payment.darik.confirm');
     Route::post('/payment/darik/{tracking}/resend', [PaymentController::class, 'darikResendOtp'])->name('payment.darik.resend');
     Route::post('/payment/darik/{tracking}/cancel', [PaymentController::class, 'darikCancel'])->name('payment.darik.cancel');
+    Route::get('/payment/beta/{tracking}', [PaymentController::class, 'betaOtp'])->name('payment.beta.otp');
+    Route::post('/payment/beta/{tracking}/request-otp', [PaymentController::class, 'betaRequestOtp'])->name('payment.beta.request_otp');
+    Route::post('/payment/beta/{tracking}/confirm', [PaymentController::class, 'betaConfirm'])->name('payment.beta.confirm');
+    Route::post('/payment/beta/{tracking}/cancel', [PaymentController::class, 'betaCancel'])->name('payment.beta.cancel');
 });
 Route::get('/payment/result/{payment:tracking_code}', [PaymentResultController::class, 'show'])
     ->middleware('signed')

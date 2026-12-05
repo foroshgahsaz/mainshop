@@ -95,6 +95,7 @@ class ShopLabels
             'nopay' => 'نوپی',
             'toopi' => 'نوپی',
             'darik' => 'داریک',
+            'beta' => 'بتا (رفاه)',
             default => $gateway ?? '—',
         };
     }

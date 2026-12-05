@@ -1,0 +1,229 @@
+<?php
+
+namespace App\Services\Payment;
+
+use App\Models\Order;
+use App\Models\Payment;
+use App\Rules\IranianNationalCode;
+use App\Services\Order\OrderActivityLogger;
+use App\Services\Settings\SettingsService;
+use Illuminate\Support\Str;
+use RuntimeException;
+
+class BetaGateway implements PaymentGatewayInterface
+{
+    public function __construct(
+        protected BetaApiClient $api,
+        protected BetaInstallmentCatalog $installments,
+        protected PaymentActivityLogger $paymentLog,
+        protected PaymentAuditLogger $audit,
+        protected OrderActivityLogger $orderLog,
+        protected SettingsService $settings,
+    ) {}
+
+    public function initiate(Payment $payment, Order $order): string
+    {
+        $config = $this->settings->beta();
+
+        if (! ($config['enabled'] ?? false)) {
+            throw new RuntimeException('درگاه بتا فعال نیست.');
+        }
+
+        $this->assertCredentials($config);
+
+        $order->loadMissing('user');
+        $nationalCode = IranianNationalCode::normalize((string) ($order->user?->national_code ?? ''));
+
+        if ($nationalCode === '' || strlen($nationalCode) !== 10) {
+            throw new RuntimeException('کد ملی مشتری برای پرداخت اقساطی بتا الزامی است.');
+        }
+
+        $gatewayAmount = AmountConverter::toGateway((int) $payment->amount, AmountConverter::UNIT_RIAL);
+
+        $betaState = [
+            'national_code' => $nationalCode,
+            'gateway_amount' => $gatewayAmount,
+            'otp_sent' => false,
+        ];
+
+        $payment->update([
+            'raw_response' => array_merge(
+                is_array($payment->raw_response) ? $payment->raw_response : [],
+                ['beta' => $betaState]
+            ),
+        ]);
+
+        $this->audit->step(
+            $payment,
+            PaymentAuditStep::GATEWAY_RESPONSE,
+            'beta_checkout_started',
+            'صفحه تنظیم اقساط و OTP بتا برای نماینده باز شد.',
+            ['national_code' => $nationalCode]
+        );
+
+        return route('payment.beta.otp', ['tracking' => $payment->tracking_code]);
+    }
+
+  /**
+     * @param  array<string, mixed>  $config
+     * @param  array<string, mixed>  $payload
+     */
+    public function sendSaleOtp(Payment $payment, array $payload): void
+    {
+        if ($payment->gateway !== 'beta' || $payment->status !== Payment::STATUS_PENDING) {
+            throw new RuntimeException('این پرداخت برای درخواست OTP بتا معتبر نیست.');
+        }
+
+        $config = $this->settings->beta();
+        $beta = data_get($payment->raw_response, 'beta', []);
+
+        if (! is_array($beta)) {
+            throw new RuntimeException('وضعیت پرداخت بتا یافت نشد.');
+        }
+
+        $nationalCode = (string) ($beta['national_code'] ?? '');
+        $installments = (int) ($payload['number_of_installments'] ?? 0);
+        $startMonth = (string) ($payload['start_date_year_month'] ?? '');
+
+        if (! $this->installments->isAllowedInstallmentCount($installments)) {
+            throw new RuntimeException('تعداد اقساط انتخاب‌شده در تنظیمات بتا فعال نیست.');
+        }
+
+        if ($startMonth === '') {
+            throw new RuntimeException('ماه شروع اقساط را انتخاب کنید.');
+        }
+
+        $title = $this->saleTitle($payment, $config);
+        $gatewayAmount = (int) ($beta['gateway_amount'] ?? AmountConverter::toGateway((int) $payment->amount, AmountConverter::UNIT_RIAL));
+        $requestId = (string) Str::uuid();
+
+        $body = [
+            'title' => $title,
+            'amount' => $gatewayAmount,
+            'numberOfInstallments' => $installments,
+            'startDateYearMonth' => $startMonth,
+        ];
+
+        $this->audit->step(
+            $payment,
+            PaymentAuditStep::GATEWAY_REQUEST,
+            'beta_credit_request',
+            'درخواست OTP ثبت فروش بتا.',
+            $body
+        );
+
+        [$response, $data] = $this->api->creditRequest($config, $nationalCode, $body);
+        $this->api->assertBusinessSuccess($response, $data, 'ارسال رمز یکبارمصرف بتا ناموفق بود.');
+
+        $payment->update([
+            'raw_response' => array_merge(
+                is_array($payment->raw_response) ? $payment->raw_response : [],
+                [
+                    'beta' => array_merge($beta, [
+                        'otp_sent' => true,
+                        'otp_sent_at' => now()->toIso8601String(),
+                        'number_of_installments' => $installments,
+                        'start_date_year_month' => $startMonth,
+                        'title' => $title,
+                        'request_id' => $requestId,
+                        'request_body' => $body,
+                    ]),
+                    'beta_request' => $data,
+                ]
+            ),
+        ]);
+
+        $this->paymentLog->gatewayResponse($payment->fresh(), 'رمز یکبارمصرف بتا برای مشتری ارسال شد.', $data);
+    }
+
+    public function verify(Payment $payment, string $authority, string $status): GatewayVerificationResult
+    {
+        if ($status === 'cancel') {
+            return GatewayVerificationResult::canceled(null, 'انصراف از پرداخت بتا');
+        }
+
+        $otp = preg_replace('/\D+/', '', $authority) ?? '';
+        if ($otp === '') {
+            return GatewayVerificationResult::failed(null, 'رمز یکبارمصرف بتا را وارد کنید.');
+        }
+
+        $config = $this->settings->beta();
+        $beta = data_get($payment->raw_response, 'beta', []);
+
+        if (! is_array($beta) || ! ($beta['otp_sent'] ?? false)) {
+            return GatewayVerificationResult::failed(null, 'ابتدا اقساط را تنظیم کنید و رمز را درخواست دهید.');
+        }
+
+        $nationalCode = (string) ($beta['national_code'] ?? '');
+        $body = (array) ($beta['request_body'] ?? []);
+
+        if ($nationalCode === '' || $body === []) {
+            return GatewayVerificationResult::failed(null, 'اطلاعات ثبت فروش بتا ناقص است.');
+        }
+
+        $consumeBody = array_merge($body, [
+            'otp' => $otp,
+            'requestId' => (string) ($beta['request_id'] ?? Str::uuid()),
+        ]);
+
+        $this->audit->step(
+            $payment,
+            PaymentAuditStep::GATEWAY_REQUEST,
+            'beta_credit_consume',
+            'ثبت نهایی فروش بتا (consume).',
+            ['request_id' => $consumeBody['requestId']]
+        );
+
+        [$response, $data] = $this->api->creditConsume($config, $nationalCode, $consumeBody);
+
+        try {
+            $this->api->assertBusinessSuccess($response, $data, 'ثبت فروش بتا ناموفق بود.');
+        } catch (RuntimeException $e) {
+            return GatewayVerificationResult::failed($data, $e->getMessage());
+        }
+
+        $orderId = data_get($data, 'data');
+        $txn = is_scalar($orderId) ? (string) $orderId : '';
+
+        $paidAmount = AmountConverter::fromGateway((int) ($body['amount'] ?? 0), AmountConverter::UNIT_RIAL);
+
+        return GatewayVerificationResult::success(
+            $txn !== '' ? $txn : (string) ($beta['request_id'] ?? ''),
+            array_merge(
+                is_array($payment->raw_response) ? $payment->raw_response : [],
+                ['beta_consume' => $data]
+            ),
+            $paidAmount > 0 ? $paidAmount : null
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $config
+     */
+    protected function saleTitle(Payment $payment, array $config): string
+    {
+        $template = (string) ($config['sale_title_template'] ?? 'فروش {tracking}');
+
+        return str_replace(
+            ['{tracking}', '{payment}', '{order}'],
+            [
+                $payment->tracking_code,
+                $payment->tracking_code,
+                (string) ($payment->order?->tracking_code ?? $payment->order_id),
+            ],
+            $template
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $config
+     */
+    protected function assertCredentials(array $config): void
+    {
+        foreach (['api_key', 'client_id', 'client_secret'] as $key) {
+            if (trim((string) ($config[$key] ?? '')) === '') {
+                throw new RuntimeException('تنظیمات درگاه بتا (API Key / OAuth) ناقص است.');
+            }
+        }
+    }
+}

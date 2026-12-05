@@ -64,7 +64,7 @@ class OrderShow extends Component
 
         if ($gateway === null) {
             $this->validate([
-                'selectedGateway' => ['required', Rule::in($catalog->enabledNames())],
+                'selectedGateway' => ['required', Rule::in($catalog->enabledNamesForShop())],
             ], [
                 'selectedGateway.required' => 'درگاه پرداخت را انتخاب کنید.',
                 'selectedGateway.in' => 'درگاه پرداخت معتبر نیست.',

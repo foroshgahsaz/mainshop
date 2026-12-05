@@ -13,6 +13,7 @@
     use App\Filament\Pages\ManageHomepageSettings;
     use App\Filament\Pages\ManageMediaPresets;
     use App\Filament\Pages\ManageBajetPay;
+    use App\Filament\Pages\ManageBeta;
     use App\Filament\Pages\ManageDarik;
     use App\Filament\Pages\ManageDigiPay;
     use App\Filament\Pages\ManageSnappPay;
@@ -320,6 +321,7 @@
                     ['label' => 'دیجی‌پی', 'url' => ManageDigiPay::getUrl(), 'icon' => 'fa-credit-card'],
                     ['label' => 'اسنپ‌پی', 'url' => ManageSnappPay::getUrl(), 'icon' => 'fa-credit-card'],
                     ['label' => 'داریک', 'url' => ManageDarik::getUrl(), 'icon' => 'fa-wallet'],
+                    ['label' => 'بتا (رفاه)', 'url' => ManageBeta::getUrl(), 'icon' => 'fa-credit-card'],
                 ]],
             ],
         ],

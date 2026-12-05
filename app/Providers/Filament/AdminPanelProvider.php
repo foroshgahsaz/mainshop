@@ -7,6 +7,7 @@ use App\Filament\Pages\BankdarSubtreePage;
 use App\Filament\Pages\CouponAnalyticsPage;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\ManageBajetPay;
+use App\Filament\Pages\ManageBeta;
 use App\Filament\Pages\ManageDarik;
 use App\Filament\Pages\ManageDigiPay;
 use App\Filament\Pages\ManageParsian;
@@ -92,6 +93,7 @@ class AdminPanelProvider extends PanelProvider
                 ManageSadad::class,
                 ManageNopay::class,
                 ManageDarik::class,
+                ManageBeta::class,
                 ManageCodPayment::class,
                 ViewPaymentLogs::class,
                 ViewSiteErrorLogs::class,

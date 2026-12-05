@@ -357,7 +357,7 @@ class CheckoutPage extends Component
     /** @return array<string, mixed> */
     protected function checkoutRules(PaymentGatewayCatalog $catalog): array
     {
-        $allowed = $catalog->enabledNames();
+        $allowed = $catalog->enabledNamesForShop();
         if ($catalog->codEnabled()) {
             $allowed[] = 'cod';
         }
@@ -447,7 +447,7 @@ class CheckoutPage extends Component
             return 'cod';
         }
 
-        $names = $catalog->enabledNames();
+        $names = $catalog->enabledNamesForShop();
 
         return $names[0] ?? 'zarinpal';
     }

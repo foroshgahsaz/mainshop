@@ -5,6 +5,7 @@ namespace App\Services\Settings;
 use App\Filament\Support\GatewayHomepagePlanFields;
 use App\Models\Setting;
 use App\Services\Cache\ShopCacheService;
+use App\Services\Payment\AmountConverter;
 use Illuminate\Support\Facades\Cache;
 
 class SettingsService
@@ -42,6 +43,9 @@ class SettingsService
     protected static ?array $darikMemo = null;
 
     /** @var array<string, mixed>|null */
+    protected static ?array $betaMemo = null;
+
+    /** @var array<string, mixed>|null */
     protected static ?array $codMemo = null;
 
     public function get(string $group, string $key, mixed $default = null): mixed
@@ -69,9 +73,10 @@ class SettingsService
         static::$sadadMemo = null;
         static::$nopayMemo = null;
         static::$darikMemo = null;
+        static::$betaMemo = null;
         static::$codMemo = null;
 
-        if (in_array($group, ['zarinpal', 'tara', 'bajet', 'digipay', 'snapppay', 'parsian', 'sadad', 'nopay', 'darik', 'cod', 'homepage'], true)) {
+        if (in_array($group, ['zarinpal', 'tara', 'bajet', 'digipay', 'snapppay', 'parsian', 'sadad', 'nopay', 'darik', 'beta', 'cod', 'homepage'], true)) {
             app(ShopCacheService::class)->forgetHome();
         }
     }
@@ -383,6 +388,36 @@ class SettingsService
             'icon' => $this->get('darik', 'icon') ?: null,
             ...$this->gatewayCheckoutDisplayFields('darik'),
             ...$this->gatewayHomepagePlanFields('darik'),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public function beta(): array
+    {
+        if (static::$betaMemo !== null) {
+            return static::$betaMemo;
+        }
+
+        $cfg = config('payment.gateways.beta', []);
+        $defaults = [
+            ['installments' => 6, 'label' => '۶ قسط (۶ ماه)', 'enabled' => true],
+            ['installments' => 12, 'label' => '۱۲ قسط (۱۲ ماه)', 'enabled' => true],
+        ];
+
+        return static::$betaMemo = [
+            'enabled' => filter_var($this->get('beta', 'enabled', false), FILTER_VALIDATE_BOOLEAN),
+            'api_key' => (string) ($this->get('beta', 'api_key') ?: ($cfg['api_key'] ?? '')),
+            'client_id' => (string) ($this->get('beta', 'client_id') ?: ($cfg['client_id'] ?? '')),
+            'client_secret' => (string) ($this->get('beta', 'client_secret') ?: ($cfg['client_secret'] ?? '')),
+            'grant_type' => (string) ($this->get('beta', 'grant_type') ?: ($cfg['grant_type'] ?? 'client_credentials')),
+            'api_base_url' => rtrim((string) ($this->get('beta', 'api_base_url') ?: ($cfg['api_base_url'] ?? 'https://api.rb24.ir')), '/'),
+            'token_url' => rtrim((string) ($this->get('beta', 'token_url') ?: ($cfg['token_url'] ?? 'https://api.rb24.ir/connect/token')), '/'),
+            'amount_unit' => AmountConverter::UNIT_RIAL,
+            'sale_title_template' => (string) ($this->get('beta', 'sale_title_template') ?: ($cfg['sale_title_template'] ?? 'فروش {tracking}')),
+            'installment_options' => $this->get('beta', 'installment_options') ?: json_encode($defaults, JSON_UNESCAPED_UNICODE),
+            'icon' => $this->get('beta', 'icon') ?: null,
+            ...$this->gatewayCheckoutDisplayFields('beta'),
+            ...$this->gatewayHomepagePlanFields('beta'),
         ];
     }
 

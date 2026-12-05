@@ -13,6 +13,7 @@
   - `SettingsService::nopay()` رمز خالی `nopay` را با `?:` به `toopi`/env برنمی‌گرداند (`nopayCredential`).
   - `raw_response` پرداخت: `request` + `password_source` قبل از HTTP، سپس `response`؛ صفحه جزئیات پرداخت همیشه بخش «درخواست / پاسخ درگاه» را نشان می‌دهد.
 - درگاه **داریک (کیف پول اعتباری)**: `docs/darik.pdf` — `DarikGateway` + `DarikApiClient`؛ جریان `Login` → `Order` → `SendOTP` → صفحه `/payment/darik/{tracking}` → `Confirm` با OTP پنج‌رقمی (بدون redirect خارجی).
+- درگاه **بتا (بستر تأمین اعتبار بانک رفاه)**: `docs/BetaApiDoc (4).pdf` — `BetaGateway` + `BetaApiClient`؛ OAuth `api.rb24.ir/connect/token` + API Key؛ فقط **نماینده** (`shop_checkout => false` در config)؛ از طریق **CreditPlan** با `credit_gateway=beta`؛ صفحه `/payment/beta/{tracking}` برای انتخاب اقساط/ماه شروع و OTP → `consume`.
 - قرارداد: `app/Services/Payment/PaymentGatewayInterface.php`
   - `initiate(Payment, Order): string` — URL یا مسیر redirect
   - `verify(Payment, authority, status): GatewayVerificationResult`

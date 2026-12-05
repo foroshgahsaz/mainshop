@@ -1435,6 +1435,7 @@ resources/views/layouts/shop.blade.php
 
 | تاریخ | توضیح |
 |-------|--------|
+| 2026-12-05 | درگاه **بتا (رفاه)**: فقط ویزارد نماینده + `CreditPlan.credit_gateway=beta`؛ OTP/اقساط در `/payment/beta/{tracking}` — [dev/07](dev/07-add-payment-gateway.md) |
 | 2026-12-03 | کاتالوگ چاپی PDF: `shop:catalog-print-pdf` (A4، QR، divider، ۲ محصول/صفحه، بدون قیمت) — [dev/12](dev/12-mgh-flipbook-catalog.md) |
 | 2026-12-03 | کاتالوگ ۱۰۰٪ استاتیک: `shop:catalog-mirror-static`، assets محلی، بدون API/CDN — [dev/12](dev/12-mgh-flipbook-catalog.md) |
 | 2026-12-03 | کاتالوگ: کلیک بندانگشتی گالری — `resolveAssetUrl` برای مسیر `/catalog/...` — [dev/12](dev/12-mgh-flipbook-catalog.md) |

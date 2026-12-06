@@ -2,10 +2,12 @@
 
 namespace App\Services\Payment;
 
+use App\Support\ShopDate;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Morilog\Jalali\Jalalian;
 use RuntimeException;
 
 class BetaApiClient
@@ -45,9 +47,17 @@ class BetaApiClient
      */
     public function startMonthOptions(array $config): array
     {
-        [, $data] = $this->getDateValidate($config);
+        try {
+            [, $data] = $this->getDateValidate($config);
+            $options = $this->normalizeStartMonthOptions($data);
+            if ($options !== []) {
+                return $options;
+            }
+        } catch (\Throwable) {
+            // اگر بانک status نفرستد یا شکل پاسخ فرق کند، ماه‌های شمسی جاری جایگزین می‌شود.
+        }
 
-        return $this->normalizeStartMonthOptions($data);
+        return $this->fallbackStartMonthOptions();
     }
 
     /**
@@ -58,7 +68,15 @@ class BetaApiClient
     {
         [$response, $data] = $this->get($config, '/beta/1.0/date/validate');
 
-        $this->assertBusinessSuccess($response, $data, 'دریافت ماه‌های مجاز شروع اقساط ناموفق بود.');
+        // مستند بتا برای date/validate فقط { data: { data: { "1404/01": "..." } } } می‌دهد و status ندارد.
+        if ($response->failed() && $this->normalizeStartMonthOptions($data) === []) {
+            $this->assertBusinessSuccess($response, $data, 'دریافت ماه‌های مجاز شروع اقساط ناموفق بود.');
+        }
+
+        $status = (int) ($data['status'] ?? 200);
+        if ($status !== 200 && $this->normalizeStartMonthOptions($data) === []) {
+            $this->assertBusinessSuccess($response, $data, 'دریافت ماه‌های مجاز شروع اقساط ناموفق بود.');
+        }
 
         return [$response, $data];
     }
@@ -69,70 +87,165 @@ class BetaApiClient
      */
     public function normalizeStartMonthOptions(array $data): array
     {
-        $nested = data_get($data, 'data.data', data_get($data, 'data', []));
+        $options = [];
+        $this->collectYearMonths($data, $options);
+        ksort($options);
 
-        if (! is_array($nested)) {
-            return [];
-        }
+        return $options;
+    }
 
-        if ($nested === [] && is_array($data)) {
-            foreach (['validYearMonths', 'validMonths', 'yearMonths', 'months'] as $alt) {
-                $candidate = data_get($data, 'data.'.$alt, data_get($data, $alt));
-                if (is_array($candidate) && $candidate !== []) {
-                    $nested = $candidate;
-                    break;
-                }
-            }
-        }
-
+    /**
+     * چهار ماه شمسی جاری و بعدی — مطابق نمونه مستند date/validate.
+     *
+     * @return array<string, string>
+     */
+    public function fallbackStartMonthOptions(): array
+    {
+        $now = Jalalian::fromCarbon(\Carbon\Carbon::now(ShopDate::TIMEZONE));
+        $year = $now->getYear();
+        $month = $now->getMonth();
         $options = [];
 
-        if (array_is_list($nested)) {
-            foreach ($nested as $item) {
-                if (! is_array($item)) {
-                    continue;
-                }
-                $key = (string) (
-                    $item['startDateYearMonth']
-                    ?? $item['start_date_year_month']
-                    ?? $item['yearMonth']
-                    ?? $item['value']
-                    ?? ''
-                );
-                if ($key === '') {
-                    continue;
-                }
-                $label = (string) (
-                    $item['title']
-                    ?? $item['label']
-                    ?? $item['name']
-                    ?? $key
-                );
-                $options[$key] = $label !== '' ? $label : $key;
-            }
-
-            return $options;
-        }
-
-        foreach ($nested as $key => $label) {
-            if (is_int($key) && is_array($label)) {
-                $ym = (string) ($label['startDateYearMonth'] ?? $label['yearMonth'] ?? '');
-                if ($ym !== '') {
-                    $options[$ym] = (string) ($label['title'] ?? $label['label'] ?? $ym);
-                }
-
-                continue;
-            }
-
-            if (! is_string($key) || $key === '') {
-                continue;
-            }
-            $options[$key] = is_string($label) && $label !== ''
-                ? $label
-                : (is_scalar($label) ? (string) $label : $key);
+        for ($i = 0; $i < 4; $i++) {
+            $absolute = $month + $i;
+            $y = $year + intdiv($absolute - 1, 12);
+            $m = (($absolute - 1) % 12) + 1;
+            $key = sprintf('%d/%02d', $y, $m);
+            $options[$key] = $y.' - '.$this->jalaliMonthName($m);
         }
 
         return $options;
+    }
+
+    public function startDateIsoForYearMonth(string $yearMonth): ?string
+    {
+        $normalized = $this->normalizeYearMonthKey($yearMonth);
+        if ($normalized === null) {
+            return null;
+        }
+
+        try {
+            $jalali = Jalalian::fromFormat('Y/m/d', $normalized.'/01');
+
+            return $jalali->toCarbon()->timezone(ShopDate::TIMEZONE)->format('Y-m-d\\TH:i:s');
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * @param  array<mixed, mixed>  $node
+     * @param  array<string, string>  $options
+     */
+    private function collectYearMonths(array $node, array &$options): void
+    {
+        foreach ($node as $key => $value) {
+            if (is_string($key)) {
+                $ym = $this->normalizeYearMonthKey($key);
+                if ($ym !== null) {
+                    $label = is_string($value) && trim($value) !== ''
+                        ? trim($value)
+                        : $this->labelForYearMonth($ym);
+                    $options[$ym] = $label;
+                }
+            }
+
+            if (is_array($value)) {
+                $fromItem = $this->yearMonthFromItem($value);
+                if ($fromItem !== null) {
+                    $options[$fromItem[0]] = $fromItem[1];
+                }
+                $this->collectYearMonths($value, $options);
+
+                continue;
+            }
+
+            if (is_string($value) || is_int($value)) {
+                $ym = $this->normalizeYearMonthKey((string) $value);
+                if ($ym !== null && ! isset($options[$ym])) {
+                    $options[$ym] = $this->labelForYearMonth($ym);
+                }
+            }
+        }
+    }
+
+    /**
+     * @param  array<mixed, mixed>  $item
+     * @return array{0: string, 1: string}|null
+     */
+    private function yearMonthFromItem(array $item): ?array
+    {
+        $raw = $item['startDateYearMonth']
+            ?? $item['start_date_year_month']
+            ?? $item['yearMonth']
+            ?? $item['year_month']
+            ?? $item['value']
+            ?? null;
+
+        $ym = is_scalar($raw) ? $this->normalizeYearMonthKey((string) $raw) : null;
+        if ($ym === null) {
+            return null;
+        }
+
+        $label = trim((string) ($item['title'] ?? $item['label'] ?? $item['name'] ?? ''));
+
+        return [$ym, $label !== '' ? $label : $this->labelForYearMonth($ym)];
+    }
+
+    public function normalizeYearMonthKey(string $value): ?string
+    {
+        $value = trim(str_replace(['\\', '-'], '/', $value));
+
+        if (preg_match('/^(\d{4})\/(\d{1,2})$/', $value, $m) === 1) {
+            $month = (int) $m[2];
+            if ($month < 1 || $month > 12) {
+                return null;
+            }
+
+            return sprintf('%d/%02d', (int) $m[1], $month);
+        }
+
+        if (preg_match('/^(\d{4})(\d{2})$/', $value, $m) === 1) {
+            $month = (int) $m[2];
+            if ($month < 1 || $month > 12) {
+                return null;
+            }
+
+            return sprintf('%d/%02d', (int) $m[1], $month);
+        }
+
+        return null;
+    }
+
+    public function labelForYearMonth(string $yearMonth): string
+    {
+        $normalized = $this->normalizeYearMonthKey($yearMonth);
+        if ($normalized === null) {
+            return $yearMonth;
+        }
+
+        [$year, $month] = array_map('intval', explode('/', $normalized));
+
+        return $year.' - '.$this->jalaliMonthName($month);
+    }
+
+    private function jalaliMonthName(int $month): string
+    {
+        return match ($month) {
+            1 => 'فروردین',
+            2 => 'اردیبهشت',
+            3 => 'خرداد',
+            4 => 'تیر',
+            5 => 'مرداد',
+            6 => 'شهریور',
+            7 => 'مهر',
+            8 => 'آبان',
+            9 => 'آذر',
+            10 => 'دی',
+            11 => 'بهمن',
+            12 => 'اسفند',
+            default => (string) $month,
+        };
     }
 
     /**

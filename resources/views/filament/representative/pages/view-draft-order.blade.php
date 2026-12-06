@@ -305,16 +305,23 @@
                  aria-labelledby="repBetaCheckoutTitle"
                  wire:click.stop>
                 <h3 id="repBetaCheckoutTitle" class="rep-darik-wallet-modal__title">پرداخت اقساطی بتا (رفاه)</h3>
+                @php
+                    $betaNc = \App\Rules\IranianNationalCode::normalize((string) ($order->user?->national_code ?? ''));
+                    $betaNcDisplay = strlen($betaNc) >= 9 && strlen($betaNc) <= 10
+                        ? str_pad($betaNc, 10, '0', STR_PAD_LEFT)
+                        : $betaNc;
+                    $betaPhoneDigits = preg_replace('/\D/u', '', (string) ($order->user?->phone ?? '')) ?? '';
+                    if (strlen($betaPhoneDigits) === 10 && str_starts_with($betaPhoneDigits, '9')) {
+                        $betaPhoneDigits = '0'.$betaPhoneDigits;
+                    }
+                @endphp
                 <p class="rep-darik-wallet-modal__hint">
                     مشتری: <strong>{{ $order->user?->name }}</strong>
-                    @php
-                        $betaNc = \App\Rules\IranianNationalCode::normalize((string) ($order->user?->national_code ?? ''));
-                        $betaNcDisplay = strlen($betaNc) >= 9 && strlen($betaNc) <= 10
-                            ? str_pad($betaNc, 10, '0', STR_PAD_LEFT)
-                            : $betaNc;
-                    @endphp
                     @if ($betaNcDisplay !== '')
                         — کد ملی <span dir="ltr">{{ $betaNcDisplay }}</span>
+                    @endif
+                    @if ($betaPhoneDigits !== '')
+                        — موبایل <span dir="ltr">{{ $betaPhoneDigits }}</span>
                     @endif
                 </p>
 
@@ -335,9 +342,9 @@
                     @if ($betaInquiryRows !== [])
                         <dl class="rep-beta-inquiry-rows">
                             @foreach ($betaInquiryRows as $row)
-                                <div>
+                                <div data-kind="{{ $row['kind'] ?? '' }}">
                                     <dt>{{ $row['label'] }}</dt>
-                                    <dd dir="ltr">{{ $row['value'] }}</dd>
+                                    <dd dir="ltr" class="rep-beta-inquiry-rows__value--{{ $row['kind'] ?? 'text' }}">{{ $row['value'] }}</dd>
                                 </div>
                             @endforeach
                         </dl>
@@ -361,10 +368,10 @@
                                     <option value="{{ $key }}">{{ $label }}</option>
                                 @endforeach
                             </select>
+                            <p class="rep-beta-checkout-modal__month-help">
+                                اولین ماهی که قسط از حساب مشتری برداشت می‌شود (تقویم شمسی بانک رفاه).
+                            </p>
                             @if ($betaStartMonthOptions === [])
-                                <p class="rep-beta-checkout-modal__start-month-hint">
-                                    ماه شروع اقساط از API بتا (date/validate) بارگذاری می‌شود — سال/ماه شمسی شروع قسط.
-                                </p>
                                 <button type="button"
                                         class="rep-btn-secondary rep-beta-checkout-modal__reload-months"
                                         wire:click="reloadBetaStartMonths"
@@ -394,6 +401,7 @@
                         <button type="button"
                                 class="rep-btn-primary"
                                 wire:click="confirmBetaCheckoutModal"
+                                @disabled($betaStartMonth === '' || (int) $betaInstallments < 1)
                                 wire:loading.attr="disabled"
                                 wire:target="confirmBetaCheckoutModal">
                             <span wire:loading.remove wire:target="confirmBetaCheckoutModal">تأیید و ادامه پرداخت</span>

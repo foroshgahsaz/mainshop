@@ -68,6 +68,38 @@ class BetaRepresentativeGatewayTest extends TestCase
             ->assertSee('1404 - فروردین', false);
     }
 
+    public function test_beta_otp_page_parses_date_validate_without_status_wrapper(): void
+    {
+        Http::fake([
+            'api.rb24.ir/connect/token' => Http::response([
+                'access_token' => 'tok',
+                'expires_in' => 3600,
+                'token_type' => 'Bearer',
+            ], 200),
+            'api.rb24.ir/beta/1.0/date/validate' => Http::response([
+                'data' => [
+                    'data' => [
+                        '1404/09' => '1404 - آذر',
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        app(SettingsService::class)->setMany('beta', [
+            'enabled' => true,
+            'installment_options' => json_encode([
+                ['installments' => 6, 'label' => '۶ قسط', 'enabled' => true],
+            ], JSON_UNESCAPED_UNICODE),
+        ]);
+
+        [$rep, $payment] = $this->makePendingBetaPayment();
+
+        $this->actingAs($rep)
+            ->get(route('payment.beta.otp', $payment->tracking_code))
+            ->assertOk()
+            ->assertSee('1404 - آذر', false);
+    }
+
     /**
      * @return array{0: User, 1: Payment}
      */

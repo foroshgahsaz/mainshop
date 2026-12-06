@@ -934,14 +934,27 @@
                  aria-modal="true"
                  wire:click.stop>
                 <h3 class="rep-darik-wallet-modal__title">پرداخت اقساطی بتا (رفاه)</h3>
+                @php
+                    $betaNc = \App\Rules\IranianNationalCode::normalize((string) ($modalOrder?->user?->national_code ?? ''));
+                    $betaNcDisplay = strlen($betaNc) >= 9 && strlen($betaNc) <= 10
+                        ? str_pad($betaNc, 10, '0', STR_PAD_LEFT)
+                        : $betaNc;
+                    $betaPhoneDigits = preg_replace('/\D/u', '', (string) ($modalOrder?->user?->phone ?? '')) ?? '';
+                    if (strlen($betaPhoneDigits) === 10 && str_starts_with($betaPhoneDigits, '9')) {
+                        $betaPhoneDigits = '0'.$betaPhoneDigits;
+                    }
+                @endphp
                 <p class="rep-darik-wallet-modal__hint">
                     مشتری: <strong>{{ $modalOrder?->user?->name ?? '—' }}</strong>
-                    @if ($modalOrder?->user?->national_code)
-                        — کد ملی <span dir="ltr">{{ $modalOrder->user->national_code }}</span>
+                    @if ($betaNcDisplay !== '')
+                        — کد ملی <span dir="ltr">{{ $betaNcDisplay }}</span>
+                    @endif
+                    @if ($betaPhoneDigits !== '')
+                        — موبایل <span dir="ltr">{{ $betaPhoneDigits }}</span>
                     @endif
                 </p>
                 @if ($betaModalStep === 'inquiry')
-                    <p class="rep-wizard-hint">ابتدا استعلام اعتبار را دریافت کنید؛ سپس اقساط و مبلغ را تأیید کنید.</p>
+                    <p class="rep-wizard-hint">ابتدا استعلام اعتبار بانک رفاه را بگیرید؛ سپس تعداد اقساط، ماه شروع و مبلغ فروش را تأیید کنید.</p>
                     @if ($betaInquiryError)
                         <p class="rep-beta-inquiry-inline-error" role="alert">{{ $betaInquiryError }}</p>
                     @endif
@@ -957,9 +970,9 @@
                     @if ($betaInquiryRows !== [])
                         <dl class="rep-beta-inquiry-rows">
                             @foreach ($betaInquiryRows as $row)
-                                <div>
+                                <div data-kind="{{ $row['kind'] ?? '' }}">
                                     <dt>{{ $row['label'] }}</dt>
-                                    <dd dir="ltr">{{ $row['value'] }}</dd>
+                                    <dd dir="ltr" class="rep-beta-inquiry-rows__value--{{ $row['kind'] ?? 'text' }}">{{ $row['value'] }}</dd>
                                 </div>
                             @endforeach
                         </dl>
@@ -982,10 +995,10 @@
                                     <option value="{{ $key }}">{{ $label }}</option>
                                 @endforeach
                             </select>
+                            <p class="rep-beta-checkout-modal__month-help">
+                                اولین ماهی که قسط از حساب مشتری برداشت می‌شود (تقویم شمسی بانک رفاه).
+                            </p>
                             @if ($betaStartMonthOptions === [])
-                                <p class="rep-beta-checkout-modal__start-month-hint">
-                                    ماه شروع اقساط از API بتا (مسیر date/validate) می‌آید — سال/ماه شمسی اولین قسط، مثلاً <span dir="ltr">1404/01</span>.
-                                </p>
                                 <button type="button"
                                         class="rep-btn-secondary rep-beta-checkout-modal__reload-months"
                                         wire:click="reloadBetaWizardStartMonths"
@@ -1009,6 +1022,7 @@
                         <button type="button"
                                 class="rep-btn-primary"
                                 wire:click="confirmBetaWizardModal"
+                                @disabled($betaStartMonth === '' || (int) $betaInstallments < 1)
                                 wire:loading.attr="disabled"
                                 wire:target="confirmBetaWizardModal">
                             <span wire:loading.remove wire:target="confirmBetaWizardModal">تأیید و ذخیره در پیش‌سفارش</span>

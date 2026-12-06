@@ -3,12 +3,14 @@
 namespace App\Services\Payment;
 
 /**
- * نرمال‌سازی پاسخ inquiry بتا برای نمایش در UI نماینده.
+ * نمایش پاسخ استعلام بتا طبق مستند بانک:
+ * data = { nationalCode, credit, cellphone }
  */
 class BetaInquiryDataPresenter
 {
     /** @var list<string> */
     private const CREDIT_AMOUNT_KEYS = [
+        'credit',
         'availableAmount',
         'availableCredit',
         'creditAmount',
@@ -18,84 +20,78 @@ class BetaInquiryDataPresenter
         'amount',
     ];
 
+    /** @var list<string> */
+    private const CELLPHONE_KEYS = [
+        'cellphone',
+        'cellPhone',
+        'cell_phone',
+        'mobile',
+        'mobileNumber',
+        'phoneNumber',
+        'phone',
+    ];
+
     /**
      * @param  array<string, mixed>  $apiData  بدنه JSON کامل پاسخ API
      * @return array{
-     *     rows: list<array{label: string, value: string}>,
+     *     rows: list<array{label: string, value: string, kind: string}>,
      *     available_rial: ?int,
+     *     cellphone: string,
+     *     national_code: string,
      *     raw: array<string, mixed>
      * }
      */
-    public function present(array $apiData): array
+    public function present(array $apiData, ?string $fallbackCellphone = null): array
     {
-        $payload = data_get($apiData, 'data.data', data_get($apiData, 'data', $apiData));
-        $payload = is_array($payload) ? $payload : [];
-
+        $payload = $this->unwrap($apiData);
         $availableRial = $this->extractAvailableRial($payload);
-        $rows = $this->buildRows($payload, $availableRial);
+        $nationalCode = $this->extractNationalCode($payload);
+        $cellphone = $this->extractCellphone($payload) ?? $this->formatCellphone($fallbackCellphone);
 
-        return [
-            'rows' => $rows,
-            'available_rial' => $availableRial,
-            'raw' => $payload,
-        ];
-    }
-
-    /**
-     * @param  array<string, mixed>  $payload
-     * @return list<array{label: string, value: string}>
-     */
-    private function buildRows(array $payload, ?int $availableRial): array
-    {
         $rows = [];
 
         if ($availableRial !== null && $availableRial > 0) {
             $rows[] = [
                 'label' => 'سقف اعتبار قابل استفاده (ریال)',
                 'value' => number_format($availableRial),
+                'kind' => 'credit',
             ];
         }
 
-        foreach ($this->flattenScalarFields($payload) as $label => $value) {
-            if ($rows !== [] && count($rows) >= 12) {
-                break;
-            }
-            $rows[] = ['label' => $label, 'value' => $value];
+        if ($nationalCode !== '') {
+            $rows[] = [
+                'label' => 'کد ملی',
+                'value' => $nationalCode,
+                'kind' => 'national',
+            ];
         }
 
-        return $rows;
+        if ($cellphone !== '') {
+            $rows[] = [
+                'label' => 'شماره موبایل',
+                'value' => $cellphone,
+                'kind' => 'phone',
+            ];
+        }
+
+        return [
+            'rows' => $rows,
+            'available_rial' => $availableRial,
+            'cellphone' => $cellphone,
+            'national_code' => $nationalCode,
+            'raw' => $payload,
+        ];
     }
 
     /**
-     * @param  array<string, mixed>  $payload
-     * @return array<string, string>
+     * @param  array<string, mixed>  $apiData
+     * @return array<string, mixed>
      */
-    private function flattenScalarFields(array $payload, string $prefix = ''): array
+    private function unwrap(array $apiData): array
     {
-        $out = [];
+        $payload = data_get($apiData, 'data.data', data_get($apiData, 'data', $apiData));
 
-        foreach ($payload as $key => $value) {
-            if (! is_string($key) || $key === '') {
-                continue;
-            }
-
-            $label = $prefix !== '' ? $prefix.'.'.$key : $key;
-
-            if (is_scalar($value) && $value !== '') {
-                $text = $this->formatScalarValue($label, $value);
-                $out[$this->humanizeKey($label)] = $text;
-
-                continue;
-            }
-
-            if (is_array($value) && $this->isAssoc($value) && count($value) <= 8) {
-                foreach ($this->flattenScalarFields($value, $label) as $k => $v) {
-                    $out[$k] = $v;
-                }
-            }
-        }
-
-        return $out;
+        return is_array($payload) ? $payload : [];
     }
 
     /**
@@ -143,60 +139,58 @@ class BetaInquiryDataPresenter
         }
     }
 
-    private function formatScalarValue(string $fieldKey, mixed $value): string
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function extractNationalCode(array $payload): string
     {
-        $keyLower = strtolower($fieldKey);
-        $digits = preg_replace('/\D/u', '', (string) $value) ?? '';
-
-        if ($this->fieldLooksLikeNationalCode($keyLower, $digits)) {
-            return str_pad($digits, 10, '0', STR_PAD_LEFT);
-        }
-
-        if (is_numeric($value) && preg_match('/amount|credit|limit|remain|balance|available|rial|toman/', $keyLower)) {
-            $int = (int) $value;
-            if ($int >= 100_000) {
-                return number_format($int);
+        foreach (['nationalCode', 'national_code', 'NationalCode'] as $key) {
+            $raw = $payload[$key] ?? null;
+            if ($raw === null || $raw === '') {
+                continue;
+            }
+            $digits = preg_replace('/\D/u', '', (string) $raw) ?? '';
+            if (strlen($digits) >= 9 && strlen($digits) <= 10) {
+                return str_pad($digits, 10, '0', STR_PAD_LEFT);
             }
         }
 
-        return (string) $value;
-    }
-
-    private function fieldLooksLikeNationalCode(string $keyLower, string $digits): bool
-    {
-        if ($digits === '' || strlen($digits) < 9 || strlen($digits) > 10) {
-            return false;
-        }
-
-        if (preg_match('/national|nationalcode|codemeli|melicode|meli|ssn|nin/', $keyLower)) {
-            return true;
-        }
-
-        if (preg_match('/amount|installment|limit|remain|balance|available|rial|toman|status|credit/', $keyLower)) {
-            return false;
-        }
-
-        return (int) $digits < 100_000_000;
-    }
-
-    private function humanizeKey(string $key): string
-    {
-        $kl = strtolower($key);
-
-        return match (true) {
-            str_contains($kl, 'installment') => 'اقساط',
-            preg_match('/national|codemeli|melicode|meli/', $kl) === 1 => 'کد ملی',
-            str_contains($kl, 'fullname') || preg_match('/(^|\.|_)name($|\.|_)/', $kl) === 1 => 'نام',
-            str_contains($kl, 'status') => 'وضعیت',
-            default => $key,
-        };
+        return '';
     }
 
     /**
-     * @param  array<mixed, mixed>  $array
+     * @param  array<string, mixed>  $payload
      */
-    private function isAssoc(array $array): bool
+    private function extractCellphone(array $payload): ?string
     {
-        return array_keys($array) !== range(0, count($array) - 1);
+        foreach (self::CELLPHONE_KEYS as $key) {
+            $formatted = $this->formatCellphone($payload[$key] ?? null);
+            if ($formatted !== '') {
+                return $formatted;
+            }
+        }
+
+        return null;
+    }
+
+    private function formatCellphone(mixed $value): string
+    {
+        if ($value === null || $value === '') {
+            return '';
+        }
+
+        $digits = preg_replace('/\D/u', '', (string) $value) ?? '';
+
+        if ($digits === '') {
+            return '';
+        }
+
+        if (strlen($digits) === 12 && str_starts_with($digits, '98')) {
+            $digits = '0'.substr($digits, 2);
+        } elseif (strlen($digits) === 10 && str_starts_with($digits, '9')) {
+            $digits = '0'.$digits;
+        }
+
+        return $digits;
     }
 }

@@ -105,6 +105,11 @@ class BetaGateway implements PaymentGatewayInterface
             'startDateYearMonth' => $startMonth,
         ];
 
+        $startDate = $this->api->startDateIsoForYearMonth($startMonth);
+        if ($startDate !== null) {
+            $body['startDate'] = $startDate;
+        }
+
         $this->audit->step(
             $payment,
             PaymentAuditStep::GATEWAY_REQUEST,

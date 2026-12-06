@@ -414,12 +414,7 @@ class ViewDraftOrder extends ViewRecord
         $this->betaInstallmentOptions = $installments->enabledOptions();
         $this->betaInquiryLoading = false;
 
-        try {
-            $this->betaStartMonthOptions = $checkout->startMonthOptions($order);
-        } catch (\Throwable $e) {
-            $this->betaStartMonthOptions = [];
-            Notification::make()->title('ماه‌های شروع اقساط')->body($e->getMessage())->warning()->send();
-        }
+        $this->applyBetaStartMonths($checkout->startMonthOptions($order));
 
         $split = app(RepresentativeProformaSplitPayment::class);
         $remainingCredit = $split->usesSplitPlan($order)
@@ -463,10 +458,9 @@ class ViewDraftOrder extends ViewRecord
                 $this->betaInquiryAvailableRial,
             );
 
-            try {
-                $this->betaStartMonthOptions = $checkout->startMonthOptions($order);
-            } catch (\Throwable $monthException) {
-                $this->betaStartMonthOptions = [];
+            $this->applyBetaStartMonths($checkout->startMonthOptions($order));
+            if ((int) $this->betaInstallments < 1 && $this->betaInstallmentOptions !== []) {
+                $this->betaInstallments = (int) ($this->betaInstallmentOptions[0]['installments'] ?? 0);
             }
         } catch (\Throwable $e) {
             $this->betaInquiryError = $e->getMessage();
@@ -478,15 +472,27 @@ class ViewDraftOrder extends ViewRecord
     public function reloadBetaStartMonths(BetaRepresentativeCheckoutService $checkout): void
     {
         $order = $this->getRecord()->fresh(['user']);
+        $this->applyBetaStartMonths($checkout->startMonthOptions($order));
+        $this->betaInquiryError = $this->betaStartMonthOptions === []
+            ? 'ماه شروع اقساط از بانک دریافت نشد. دوباره تلاش کنید.'
+            : null;
+    }
 
-        try {
-            $this->betaStartMonthOptions = $checkout->startMonthOptions($order);
-            if ($this->betaStartMonthOptions === []) {
-                $this->betaInquiryError = 'بانک ماه شروع اقساط برنگرداند. دوباره «بارگذاری مجدد ماه‌ها» را امتحان کنید.';
-            }
-        } catch (\Throwable $e) {
-            $this->betaStartMonthOptions = [];
-            $this->betaInquiryError = $e->getMessage();
+    /**
+     * @param  array<string, string>  $options
+     */
+    protected function applyBetaStartMonths(array $options): void
+    {
+        $this->betaStartMonthOptions = $options;
+
+        if ($options === []) {
+            $this->betaStartMonth = '';
+
+            return;
+        }
+
+        if ($this->betaStartMonth === '' || ! array_key_exists($this->betaStartMonth, $options)) {
+            $this->betaStartMonth = (string) array_key_first($options);
         }
     }
 
@@ -502,7 +508,7 @@ class ViewDraftOrder extends ViewRecord
 
         $this->validate(
             [
-                'betaInstallments' => ['required', 'integer', 'min:1', 'max:63'],
+                'betaInstallments' => ['required', 'integer', 'min:1', 'max:36'],
                 'betaStartMonth' => ['required', 'string', 'max:32'],
                 'betaSaleAmountRial' => ['required', 'string'],
             ],

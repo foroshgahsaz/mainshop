@@ -37,8 +37,10 @@ class BetaRepresentativeCheckoutService
 
         $this->audit->record($order, 'inquiry', ['national_code' => $nationalCode], $data);
 
+        $order->loadMissing('user');
+
         return [
-            'presentation' => $this->presenter->present($data),
+            'presentation' => $this->presenter->present($data, $order->user?->phone),
             'api' => $data,
         ];
     }
@@ -49,8 +51,20 @@ class BetaRepresentativeCheckoutService
     public function startMonthOptions(?Order $order = null): array
     {
         $config = $this->settings->beta();
-        [, $data] = $this->api->getDateValidate($config);
-        $options = $this->api->normalizeStartMonthOptions($data);
+        $data = [];
+        $options = [];
+
+        try {
+            [, $data] = $this->api->getDateValidate($config);
+            $options = $this->api->normalizeStartMonthOptions($data);
+        } catch (\Throwable $e) {
+            $data = ['error' => $e->getMessage()];
+        }
+
+        if ($options === []) {
+            $options = $this->api->fallbackStartMonthOptions();
+            $data['_used_jalali_fallback'] = true;
+        }
 
         if ($order !== null) {
             $this->audit->record($order, 'date_validate', [], $data);

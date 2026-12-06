@@ -85,6 +85,7 @@
                     </div>
                     <div>
                         <label for="beta-start-month" class="block text-sm font-bold text-navy mb-2">ماه شروع اقساط</label>
+                        <p class="text-xs text-gray-500 mb-2">اولین ماهی که قسط از حساب مشتری برداشت می‌شود.</p>
                         <select
                             id="beta-start-month"
                             name="start_date_year_month"

@@ -156,10 +156,19 @@ class PaymentController extends Controller
         try {
             $startMonths = $api->startMonthOptions($settings->beta());
         } catch (Throwable $e) {
+            $startMonths = $api->fallbackStartMonthOptions();
             $startMonthsError = $e->getMessage();
         }
 
+        if ($startMonths === []) {
+            $startMonths = $api->fallbackStartMonthOptions();
+        }
+
         $betaState = data_get($payment->raw_response, 'beta', []);
+        $selectedStartMonth = (string) data_get($betaState, 'start_date_year_month', '');
+        if ($selectedStartMonth === '' && $startMonths !== []) {
+            $selectedStartMonth = (string) array_key_first($startMonths);
+        }
 
         return response()
             ->view('payments.beta-otp', [
@@ -167,10 +176,10 @@ class PaymentController extends Controller
                 'order' => $payment->order,
                 'installmentOptions' => $installmentCatalog->enabledOptions(),
                 'startMonths' => $startMonths,
-                'startMonthsError' => $startMonthsError,
+                'startMonthsError' => $startMonths === [] ? $startMonthsError : null,
                 'otpSent' => (bool) data_get($betaState, 'otp_sent', false),
                 'selectedInstallments' => (int) data_get($betaState, 'number_of_installments', 0),
-                'selectedStartMonth' => (string) data_get($betaState, 'start_date_year_month', ''),
+                'selectedStartMonth' => $selectedStartMonth,
                 'checkoutConfirmed' => (bool) data_get($betaState, 'checkout_confirmed', false),
                 'requestOtpUrl' => route('payment.beta.request_otp', ['tracking' => $payment->tracking_code]),
                 'confirmUrl' => route('payment.beta.confirm', ['tracking' => $payment->tracking_code]),

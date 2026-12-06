@@ -1435,6 +1435,8 @@ resources/views/layouts/shop.blade.php
 
 | تاریخ | توضیح |
 |-------|--------|
+| 2026-12-06 | بتا نماینده: استعلام `{credit, cellphone, nationalCode}`، ماه شروع از `date/validate` (بدون الزام status) + fallback شمسی، `startDate` در request — [dev/07](dev/07-add-payment-gateway.md) |
+| 2026-12-06 | بتا نماینده: `orders.beta_gateway_audit`، اصلاح UI پاپ‌آپ (فلش select، کد ملی ۱۰ رقم، بارگذاری `date/validate`) — [dev/07](dev/07-add-payment-gateway.md) |
 | 2026-12-05 | ویزارد نماینده (review): پاپ‌آپ بتا و داریک هنگام انتخاب طرح؛ صفحه استعلام بتا UI جدید |
 | 2026-12-05 | بتا نماینده: پاپ‌آپ استعلام/اقساط، مابقی نقدی پیش‌فرض سداد، منوی امکانات → استعلام بتا — [dev/07](dev/07-add-payment-gateway.md) |
 | 2026-12-05 | ویزارد نماینده: کارت محصول — گرید `max-content`، عنوان/دکمه‌ها همیشه visible |

@@ -14,7 +14,8 @@
   - `raw_response` پرداخت: `request` + `password_source` قبل از HTTP، سپس `response`؛ صفحه جزئیات پرداخت همیشه بخش «درخواست / پاسخ درگاه» را نشان می‌دهد.
 - درگاه **داریک (کیف پول اعتباری)**: `docs/darik.pdf` — `DarikGateway` + `DarikApiClient`؛ جریان `Login` → `Order` → `SendOTP` → صفحه `/payment/darik/{tracking}` → `Confirm` با OTP پنج‌رقمی (بدون redirect خارجی).
 - درگاه **بتا (بستر تأمین اعتبار بانک رفاه)**: `docs/BetaApiDoc (4).pdf` — `BetaGateway` + `BetaApiClient`؛ OAuth `api.rb24.ir/connect/token` + API Key؛ فقط **نماینده** (`shop_checkout => false` در config)؛ از طریق **CreditPlan** با `credit_gateway=beta`؛ **پاپ‌آپ استعلام + اقساط** روی پیش‌فاکتور نماینده؛ اگر سقف اعتبار کمتر از مانده باشد مابقی با درگاه نقدی پیش‌فرض **سداد**؛ منوی نماینده **امکانات → استعلام بتا**؛ سپس `/payment/beta/{tracking}` برای OTP → `consume`.
-  - **ماه شروع اقساط:** `GET /beta/1.0/date/validate` — لیست سال/ماه شمسی مجاز برای `startDateYearMonth` (مثلاً `1404/01`)؛ در پاپ‌آپ بعد از استعلام پر می‌شود.
+  - **استعلام:** `POST /credit/{nationalCode}/inquiry` → `{ nationalCode, credit, cellphone }`؛ UI سقف اعتبار + کد ملی (۱۰ رقم) + شماره موبایل.
+  - **ماه شروع اقساط:** `GET /beta/1.0/date/validate` — map سال/ماه شمسی (`1404/01` → `1404 - فروردین`). این سرویس در مستند `status` ندارد؛ اگر پاسخ خالی باشد چهار ماه شمسی جاری به‌عنوان fallback. در `request`/`consume` هم `startDateYearMonth` و هم `startDate` (اول همان ماه) ارسال می‌شود. سقف اقساط بانک: ۳۶.
   - **لاگ کامل بانک per سفارش:** ستون JSON `orders.beta_gateway_audit` (`BetaOrderGatewayAudit`) — append-only شامل `inquiry`، `date_validate`، `request`/`consume` پرداخت و تأیید ویزارد/پیش‌فاکتور.
 - قرارداد: `app/Services/Payment/PaymentGatewayInterface.php`
   - `initiate(Payment, Order): string` — URL یا مسیر redirect

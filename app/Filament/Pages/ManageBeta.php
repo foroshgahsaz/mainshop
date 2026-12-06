@@ -124,7 +124,7 @@ class ManageBeta extends Page implements HasForms
                         ])
                         ->columns(3)
                         ->columnSpanFull()
-                        ->helperText('ماه شروع اقساط از API بتا (date/validate) روی همان صفحه OTP پر می‌شود.'),
+                        ->helperText('حداکثر ۳۶ قسط طبق مستند بتا. ماه شروع از سرویس date/validate در پاپ‌آپ نماینده و صفحه OTP پر می‌شود.'),
                 ]),
                 GatewayCheckoutDisplayFields::section(),
                 GatewayHomepagePlanFields::section(),

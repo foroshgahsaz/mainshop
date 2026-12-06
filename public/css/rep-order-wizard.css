@@ -1318,12 +1318,12 @@
 
 .rep-beta-inquiry-rows {
     display: grid;
-    gap: 0.35rem;
+    gap: 0.55rem;
     margin: 0.75rem 0 1rem;
-    padding: 0.65rem 0.75rem;
-    background: #f8fafc;
+    padding: 0.85rem 1rem;
+    background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
     border: 1px solid #e2e8f0;
-    border-radius: 0.5rem;
+    border-radius: 0.85rem;
     font-size: 0.82rem;
 }
 
@@ -1345,6 +1345,16 @@
     font-weight: 700;
     color: #1e293b;
     text-align: left;
+    font-variant-numeric: tabular-nums;
+}
+
+.rep-beta-inquiry-rows__value--credit {
+    color: #0f766e;
+}
+
+.rep-beta-inquiry-rows__value--national,
+.rep-beta-inquiry-rows__value--phone {
+    letter-spacing: 0.04em;
 }
 
 .rep-beta-checkout-modal {
@@ -1389,10 +1399,12 @@
     box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.12);
 }
 
-.rep-beta-checkout-modal__start-month-hint {
-    margin: 0.25rem 0 0;
-    font-size: 0.78rem;
-    color: #b45309;
+.rep-beta-checkout-modal__start-month-hint,
+.rep-beta-checkout-modal__month-help {
+    margin: 0.35rem 0 0;
+    font-size: 0.75rem;
+    line-height: 1.6;
+    color: #64748b;
 }
 
 .rep-beta-checkout-modal__reload-months {

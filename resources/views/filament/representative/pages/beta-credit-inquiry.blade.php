@@ -52,12 +52,12 @@
                 <div class="rep-beta-inquiry-result" role="region" aria-label="نتیجه استعلام">
                     <h2 class="rep-beta-inquiry-result__title">نتیجه استعلام</h2>
                     <dl class="rep-beta-inquiry-result__grid">
-                        @foreach ($inquiryRows as $row)
-                            <div class="rep-beta-inquiry-result__row">
+                            @foreach ($inquiryRows as $row)
+                            <div class="rep-beta-inquiry-result__row" data-kind="{{ $row['kind'] ?? '' }}">
                                 <dt>{{ $row['label'] }}</dt>
                                 <dd dir="ltr">{{ $row['value'] }}</dd>
                             </div>
-                        @endforeach
+                            @endforeach
                     </dl>
                 </div>
             @elseif (! $loading)

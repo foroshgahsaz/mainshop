@@ -843,12 +843,7 @@ class OrderWizard extends Component
         $this->betaInstallments = 0;
         $this->betaStartMonth = '';
         $this->betaInstallmentOptions = $installments->enabledOptions();
-
-        try {
-            $this->betaStartMonthOptions = $checkout->startMonthOptions($order);
-        } catch (\Throwable $e) {
-            $this->betaStartMonthOptions = [];
-        }
+        $this->applyBetaStartMonths($checkout->startMonthOptions($order));
 
         $final = (int) $order->fresh()->final_amount;
         $this->betaSaleAmountRial = $checkout->formatRialDefaultForOrder($order, $final, null);
@@ -887,11 +882,8 @@ class OrderWizard extends Component
                 $this->betaInquiryAvailableRial,
             );
 
-            try {
-                $this->betaStartMonthOptions = $checkout->startMonthOptions($order);
-            } catch (\Throwable $monthException) {
-                $this->betaStartMonthOptions = [];
-            }
+            $this->applyBetaStartMonths($checkout->startMonthOptions($order));
+            $this->defaultBetaInstallmentsIfNeeded();
         } catch (\Throwable $e) {
             $this->betaInquiryError = $e->getMessage();
         }
@@ -907,7 +899,7 @@ class OrderWizard extends Component
 
         $this->validate(
             [
-                'betaInstallments' => ['required', 'integer', 'min:1', 'max:63'],
+                'betaInstallments' => ['required', 'integer', 'min:1', 'max:36'],
                 'betaStartMonth' => ['required', 'string', 'max:32'],
                 'betaSaleAmountRial' => ['required', 'string'],
             ],
@@ -976,15 +968,37 @@ class OrderWizard extends Component
             return;
         }
 
-        try {
-            $this->betaStartMonthOptions = $checkout->startMonthOptions($order);
-            $this->betaInquiryError = $this->betaStartMonthOptions === []
-                ? 'بانک ماه شروع اقساط برنگرداند. دوباره «بارگذاری ماه‌ها» را بزنید یا با پشتیبانی بتا تماس بگیرید.'
-                : null;
-        } catch (\Throwable $e) {
-            $this->betaStartMonthOptions = [];
-            $this->betaInquiryError = $e->getMessage();
+        $this->applyBetaStartMonths($checkout->startMonthOptions($order));
+        $this->betaInquiryError = $this->betaStartMonthOptions === []
+            ? 'ماه شروع اقساط از بانک دریافت نشد. دوباره تلاش کنید.'
+            : null;
+    }
+
+    /**
+     * @param  array<string, string>  $options
+     */
+    protected function applyBetaStartMonths(array $options): void
+    {
+        $this->betaStartMonthOptions = $options;
+
+        if ($options === []) {
+            $this->betaStartMonth = '';
+
+            return;
         }
+
+        if ($this->betaStartMonth === '' || ! array_key_exists($this->betaStartMonth, $options)) {
+            $this->betaStartMonth = (string) array_key_first($options);
+        }
+    }
+
+    protected function defaultBetaInstallmentsIfNeeded(): void
+    {
+        if ((int) $this->betaInstallments > 0 || $this->betaInstallmentOptions === []) {
+            return;
+        }
+
+        $this->betaInstallments = (int) ($this->betaInstallmentOptions[0]['installments'] ?? 0);
     }
 
     protected function customerHasValidDarikCode(): bool

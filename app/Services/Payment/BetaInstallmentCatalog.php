@@ -35,7 +35,7 @@ class BetaInstallmentCatalog
                 continue;
             }
             $count = (int) ($row['installments'] ?? 0);
-            if ($count < 1) {
+            if ($count < 1 || $count > 36) {
                 continue;
             }
             $label = trim((string) ($row['label'] ?? ''));

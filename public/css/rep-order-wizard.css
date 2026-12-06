@@ -1372,6 +1372,23 @@
     margin-top: 0.35rem;
 }
 
+.rep-beta-inquiry-rows--compact {
+    margin-bottom: 0.75rem;
+}
+
+.rep-beta-otp-hint {
+    margin: 0.5rem 0;
+    color: #0f766e;
+    font-weight: 600;
+}
+
+.rep-beta-otp-input {
+    font-size: 1.25rem;
+    letter-spacing: 0.15em;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
 .rep-beta-checkout-modal select.rep-field__input,
 .rep-beta-checkout-modal select.rep-fulfillment-select,
 .rep-darik-wallet-modal select.rep-field__input,

@@ -297,15 +297,17 @@
     </section>
 
     @if ($showBetaCheckoutModal)
-        <div class="rep-darik-wallet-backdrop"
+        <div class="rep-darik-wallet-backdrop rep-darik-wallet-backdrop--no-dismiss"
              role="presentation"
-             wire:click="cancelBetaCheckoutModal"
              wire:key="rep-beta-checkout-modal">
             <div class="rep-darik-wallet-modal rep-beta-checkout-modal"
                  role="dialog"
                  aria-modal="true"
-                 aria-labelledby="repBetaCheckoutTitle"
-                 wire:click.stop>
+                 aria-labelledby="repBetaCheckoutTitle">
+                <button type="button"
+                        class="rep-modal__close rep-darik-wallet-modal__close"
+                        wire:click="cancelBetaCheckoutModal"
+                        aria-label="بستن">×</button>
                 <h3 id="repBetaCheckoutTitle" class="rep-darik-wallet-modal__title">پرداخت اقساطی بتا (رفاه)</h3>
                 @php
                     $betaNc = \App\Rules\IranianNationalCode::normalize((string) ($order->user?->national_code ?? ''));

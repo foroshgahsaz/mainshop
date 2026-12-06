@@ -3,6 +3,7 @@
 namespace App\Services\Representative;
 
 use App\Models\Order;
+use App\Models\OrderNote;
 use App\Models\Payment;
 use App\Models\User;
 use App\Services\Order\OrderActivityLogger;
@@ -149,5 +150,47 @@ class RepresentativeBetaInlinePaymentService
         );
 
         $this->paymentService->verify($payment, '', 'cancel');
+    }
+
+    public function cancelPendingByStaff(Payment $payment, User $staff): void
+    {
+        $payment->loadMissing('order');
+
+        if ($payment->gateway !== 'beta' || $payment->status !== Payment::STATUS_PENDING) {
+            throw new RuntimeException('فقط پرداخت در انتظار بتا قابل لغو است.');
+        }
+
+        $this->paymentAudit->step(
+            $payment,
+            PaymentAuditStep::CALLBACK_RECEIVED,
+            'beta_otp_submit',
+            'انصراف از پرداخت بتا توسط ادمین ('.$staff->name.').',
+            ['status' => 'cancel']
+        );
+
+        $this->paymentService->verify($payment, '', 'cancel');
+
+        if ($payment->order) {
+            $this->orderLog->byUser(
+                $payment->order,
+                $staff,
+                'درخواست اعتباری بتا (پرداخت در انتظار) لغو شد.',
+                OrderNote::TYPE_PRIVATE,
+                'beta_payment_canceled_admin'
+            );
+        }
+    }
+
+    public static function findCancelablePendingPayment(Order $order): ?Payment
+    {
+        if ((string) $order->payment_method !== 'beta') {
+            return null;
+        }
+
+        return $order->payments
+            ->where('gateway', 'beta')
+            ->where('status', Payment::STATUS_PENDING)
+            ->sortByDesc('id')
+            ->first();
     }
 }

@@ -148,10 +148,8 @@ class OrderWizard extends Component
         }
 
         if ($order->isProforma()) {
-            $this->redirect(
-                DraftOrderResource::getUrl('view', ['record' => $order->id], panel: 'representative'),
-                navigate: false,
-            );
+            // Nested Livewire cannot $this->redirect() during mount (500 Redirector).
+            $this->orderId = null;
 
             return;
         }
@@ -938,6 +936,7 @@ class OrderWizard extends Component
 
         if ($plan['needs_cash_remainder']) {
             $this->cashGateway = $plan['cash_gateway'];
+            $checkout->applySplitForCashRemainder($order, $plan['credit_toman'], $plan['cash_gateway']);
             $cashLabel = app(PaymentGatewayCatalog::class)->definition($plan['cash_gateway'])['label'] ?? $plan['cash_gateway'];
             Notification::make()
                 ->title('پرداخت ترکیبی بتا')
@@ -946,6 +945,7 @@ class OrderWizard extends Component
                 ->warning()
                 ->send();
         } else {
+            $order->update(['payment_method' => 'beta']);
             Notification::make()->title('طرح بتا تأیید شد')->success()->send();
         }
 

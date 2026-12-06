@@ -1022,7 +1022,7 @@
                         <button type="button"
                                 class="rep-btn-primary"
                                 wire:click="confirmBetaWizardModal"
-                                @disabled($betaStartMonth === '' || (int) $betaInstallments < 1)
+                                @if ($betaStartMonth === '' || $betaInstallments < 1) disabled @endif
                                 wire:loading.attr="disabled"
                                 wire:target="confirmBetaWizardModal">
                             <span wire:loading.remove wire:target="confirmBetaWizardModal">تأیید و ذخیره در پیش‌سفارش</span>

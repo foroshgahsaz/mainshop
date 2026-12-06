@@ -401,7 +401,7 @@
                         <button type="button"
                                 class="rep-btn-primary"
                                 wire:click="confirmBetaCheckoutModal"
-                                @disabled($betaStartMonth === '' || (int) $betaInstallments < 1)
+                                @if ($betaStartMonth === '' || $betaInstallments < 1) disabled @endif
                                 wire:loading.attr="disabled"
                                 wire:target="confirmBetaCheckoutModal">
                             <span wire:loading.remove wire:target="confirmBetaCheckoutModal">تأیید و ادامه پرداخت</span>

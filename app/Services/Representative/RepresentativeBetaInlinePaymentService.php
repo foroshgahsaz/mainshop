@@ -22,7 +22,6 @@ use Throwable;
 class RepresentativeBetaInlinePaymentService
 {
     public function __construct(
-        protected RepresentativeProformaPaymentService $proformaPayments,
         protected PaymentService $paymentService,
         protected BetaGateway $betaGateway,
         protected PaymentAuditLogger $paymentAudit,
@@ -40,7 +39,7 @@ class RepresentativeBetaInlinePaymentService
         array $betaState,
         ?array $inquiryApi = null,
     ): Payment {
-        $this->proformaPayments->assertCanPay($order, $representative);
+        app(RepresentativeProformaPaymentService::class)->assertCanPay($order, $representative);
 
         if ((string) $order->payment_method !== 'beta') {
             throw new RuntimeException('درگاه سفارش بتا نیست.');

@@ -12,6 +12,7 @@ use App\Services\Order\ShopOrderAdminService;
 use App\Models\Payment;
 use App\Services\Payment\DigiPayRefundService;
 use App\Services\Payment\PaymentGatewayCatalog;
+use App\Services\Representative\RepresentativeBetaInlinePaymentService;
 use App\Services\Representative\RepresentativeOrderAdminService;
 use App\Services\Representative\RepresentativeProformaService;
 use App\Support\AdminAccess;
@@ -115,6 +116,33 @@ class ViewOrder extends ViewRecord
                 ->openUrlInNewTab();
         }
 
+        if (AdminAccess::canManageShopInAdmin() && ($betaPending = $this->betaPaymentEligibleForCancel()) !== null) {
+            $actions[] = Actions\Action::make('betaCancelPending')
+                ->label('لغو درخواست بتا')
+                ->icon('heroicon-o-x-circle')
+                ->color('danger')
+                ->requiresConfirmation()
+                ->modalHeading('لغو درخواست اعتباری بتا')
+                ->modalDescription('پرداخت در انتظار بتا (قبل از ثبت نهایی consume) لغو می‌شود. طبق یکپارچه‌سازی فعلی، API جداگانه‌ای برای عودت پس از ثبت فروش در بتا فراخوانی نمی‌شود.')
+                ->action(function () use ($betaPending): void {
+                    $staff = auth()->user();
+                    if ($staff === null) {
+                        return;
+                    }
+
+                    try {
+                        app(RepresentativeBetaInlinePaymentService::class)->cancelPendingByStaff(
+                            $betaPending->fresh(),
+                            $staff,
+                        );
+                        $this->refreshRecord();
+                        Notification::make()->title('درخواست بتا لغو شد')->success()->send();
+                    } catch (\RuntimeException $e) {
+                        Notification::make()->title('لغو بتا ناموفق')->body($e->getMessage())->danger()->send();
+                    }
+                });
+        }
+
         if (AdminAccess::canManageShopInAdmin() && ($digipayPayment = $this->digipayPaymentEligibleForRefund()) !== null) {
             $actions[] = Actions\Action::make('digipayRefund')
                 ->label('لغو دیجی‌پی')
@@ -183,6 +211,15 @@ class ViewOrder extends ViewRecord
     public function getTitle(): string
     {
         return 'سفارش #'.$this->record->tracking_code;
+    }
+
+    protected function betaPaymentEligibleForCancel(): ?Payment
+    {
+        if (! $this->record->relationLoaded('payments')) {
+            $this->record->load('payments');
+        }
+
+        return RepresentativeBetaInlinePaymentService::findCancelablePendingPayment($this->record);
     }
 
     protected function digipayPaymentEligibleForRefund(): ?Payment

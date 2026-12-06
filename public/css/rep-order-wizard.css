@@ -2344,11 +2344,27 @@ html.rep-modal-open {
 }
 
 .rep-darik-wallet-modal {
+    position: relative;
     width: min(100%, 22rem);
     background: #fff;
     border-radius: 0.75rem;
     padding: 1.25rem 1.1rem 1.1rem;
     box-shadow: 0 22px 50px rgba(0, 0, 0, 0.2);
+}
+
+.rep-darik-wallet-modal__close {
+    position: absolute;
+    top: 0.55rem;
+    left: 0.55rem;
+    z-index: 1;
+}
+
+.rep-beta-checkout-modal.rep-darik-wallet-modal {
+    padding-top: 2.35rem;
+}
+
+.rep-darik-wallet-backdrop--no-dismiss {
+    cursor: default;
 }
 
 .rep-darik-wallet-modal__title {

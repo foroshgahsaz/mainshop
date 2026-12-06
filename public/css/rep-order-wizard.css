@@ -1362,6 +1362,45 @@
     margin-top: 0.35rem;
 }
 
+.rep-beta-checkout-modal select.rep-field__input,
+.rep-beta-checkout-modal select.rep-fulfillment-select,
+.rep-darik-wallet-modal select.rep-field__input,
+.rep-darik-wallet-modal select.rep-fulfillment-select {
+    width: 100%;
+    border: 1px solid #d1d5db;
+    border-radius: 0.5rem;
+    padding: 0.5rem 0.65rem 0.5rem 2rem;
+    font-size: 0.85rem;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    background-color: #fff;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: left 0.75rem center;
+    background-size: 12px 12px;
+}
+
+.rep-beta-checkout-modal select.rep-field__input:focus,
+.rep-darik-wallet-modal select.rep-field__input:focus {
+    outline: none;
+    border-color: #0d9488;
+    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.12);
+}
+
+.rep-beta-checkout-modal__start-month-hint {
+    margin: 0.25rem 0 0;
+    font-size: 0.78rem;
+    color: #b45309;
+}
+
+.rep-beta-checkout-modal__reload-months {
+    margin-top: 0.35rem;
+    font-size: 0.78rem;
+    padding: 0.35rem 0.65rem;
+}
+
 .rep-features-tool__form {
     display: flex;
     flex-wrap: wrap;

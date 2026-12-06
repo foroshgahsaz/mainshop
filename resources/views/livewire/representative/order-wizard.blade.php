@@ -967,7 +967,7 @@
                     <div class="rep-beta-checkout-modal__fields">
                         <label class="rep-field">
                             <span class="rep-field__label">تعداد اقساط</span>
-                            <select wire:model="betaInstallments" class="rep-field__input">
+                            <select wire:model="betaInstallments" class="rep-field__input rep-fulfillment-select">
                                 <option value="0">انتخاب کنید</option>
                                 @foreach ($betaInstallmentOptions as $option)
                                     <option value="{{ $option['installments'] }}">{{ $option['label'] }}</option>
@@ -976,12 +976,24 @@
                         </label>
                         <label class="rep-field">
                             <span class="rep-field__label">ماه شروع اقساط</span>
-                            <select wire:model="betaStartMonth" class="rep-field__input">
+                            <select wire:model="betaStartMonth" class="rep-field__input rep-fulfillment-select">
                                 <option value="">انتخاب کنید</option>
                                 @foreach ($betaStartMonthOptions as $key => $label)
                                     <option value="{{ $key }}">{{ $label }}</option>
                                 @endforeach
                             </select>
+                            @if ($betaStartMonthOptions === [])
+                                <p class="rep-beta-checkout-modal__start-month-hint">
+                                    ماه شروع اقساط از API بتا (مسیر date/validate) می‌آید — سال/ماه شمسی اولین قسط، مثلاً <span dir="ltr">1404/01</span>.
+                                </p>
+                                <button type="button"
+                                        class="rep-btn-secondary rep-beta-checkout-modal__reload-months"
+                                        wire:click="reloadBetaWizardStartMonths"
+                                        wire:loading.attr="disabled"
+                                        wire:target="reloadBetaWizardStartMonths">
+                                    بارگذاری مجدد ماه‌ها
+                                </button>
+                            @endif
                         </label>
                         <label class="rep-field">
                             <span class="rep-field__label">مبلغ فروش اعتباری (ریال)</span>

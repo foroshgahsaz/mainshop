@@ -45,22 +45,91 @@ class BetaApiClient
      */
     public function startMonthOptions(array $config): array
     {
+        [, $data] = $this->getDateValidate($config);
+
+        return $this->normalizeStartMonthOptions($data);
+    }
+
+    /**
+     * @param  array<string, mixed>  $config
+     * @return array{0: Response, 1: array<string, mixed>}
+     */
+    public function getDateValidate(array $config): array
+    {
         [$response, $data] = $this->get($config, '/beta/1.0/date/validate');
 
         $this->assertBusinessSuccess($response, $data, 'دریافت ماه‌های مجاز شروع اقساط ناموفق بود.');
 
+        return [$response, $data];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, string>
+     */
+    public function normalizeStartMonthOptions(array $data): array
+    {
         $nested = data_get($data, 'data.data', data_get($data, 'data', []));
 
         if (! is_array($nested)) {
             return [];
         }
 
+        if ($nested === [] && is_array($data)) {
+            foreach (['validYearMonths', 'validMonths', 'yearMonths', 'months'] as $alt) {
+                $candidate = data_get($data, 'data.'.$alt, data_get($data, $alt));
+                if (is_array($candidate) && $candidate !== []) {
+                    $nested = $candidate;
+                    break;
+                }
+            }
+        }
+
         $options = [];
+
+        if (array_is_list($nested)) {
+            foreach ($nested as $item) {
+                if (! is_array($item)) {
+                    continue;
+                }
+                $key = (string) (
+                    $item['startDateYearMonth']
+                    ?? $item['start_date_year_month']
+                    ?? $item['yearMonth']
+                    ?? $item['value']
+                    ?? ''
+                );
+                if ($key === '') {
+                    continue;
+                }
+                $label = (string) (
+                    $item['title']
+                    ?? $item['label']
+                    ?? $item['name']
+                    ?? $key
+                );
+                $options[$key] = $label !== '' ? $label : $key;
+            }
+
+            return $options;
+        }
+
         foreach ($nested as $key => $label) {
+            if (is_int($key) && is_array($label)) {
+                $ym = (string) ($label['startDateYearMonth'] ?? $label['yearMonth'] ?? '');
+                if ($ym !== '') {
+                    $options[$ym] = (string) ($label['title'] ?? $label['label'] ?? $ym);
+                }
+
+                continue;
+            }
+
             if (! is_string($key) || $key === '') {
                 continue;
             }
-            $options[$key] = is_string($label) && $label !== '' ? $label : $key;
+            $options[$key] = is_string($label) && $label !== ''
+                ? $label
+                : (is_scalar($label) ? (string) $label : $key);
         }
 
         return $options;

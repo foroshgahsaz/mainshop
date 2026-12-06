@@ -19,6 +19,7 @@ class BetaGateway implements PaymentGatewayInterface
         protected PaymentAuditLogger $audit,
         protected OrderActivityLogger $orderLog,
         protected SettingsService $settings,
+        protected BetaOrderGatewayAudit $betaOrderAudit,
     ) {}
 
     public function initiate(Payment $payment, Order $order): string
@@ -115,6 +116,11 @@ class BetaGateway implements PaymentGatewayInterface
         [$response, $data] = $this->api->creditRequest($config, $nationalCode, $body);
         $this->api->assertBusinessSuccess($response, $data, 'ارسال رمز یکبارمصرف بتا ناموفق بود.');
 
+        $payment->loadMissing('order');
+        if ($payment->order) {
+            $this->betaOrderAudit->record($payment->order, 'request', $body, $data, $payment);
+        }
+
         $payment->update([
             'raw_response' => array_merge(
                 is_array($payment->raw_response) ? $payment->raw_response : [],
@@ -179,7 +185,17 @@ class BetaGateway implements PaymentGatewayInterface
         try {
             $this->api->assertBusinessSuccess($response, $data, 'ثبت فروش بتا ناموفق بود.');
         } catch (RuntimeException $e) {
+            $payment->loadMissing('order');
+            if ($payment->order) {
+                $this->betaOrderAudit->record($payment->order, 'consume_failed', $consumeBody, $data, $payment);
+            }
+
             return GatewayVerificationResult::failed($data, $e->getMessage());
+        }
+
+        $payment->loadMissing('order');
+        if ($payment->order) {
+            $this->betaOrderAudit->record($payment->order, 'consume', $consumeBody, $data, $payment);
         }
 
         $orderId = data_get($data, 'data');

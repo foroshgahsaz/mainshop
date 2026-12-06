@@ -18,6 +18,7 @@ class BetaRepresentativeCheckoutService
         protected BetaInquiryDataPresenter $presenter,
         protected SettingsService $settings,
         protected BetaRepresentativeCashGateway $cashGateway,
+        protected BetaOrderGatewayAudit $audit,
     ) {}
 
     /**
@@ -34,6 +35,8 @@ class BetaRepresentativeCheckoutService
         [$response, $data] = $this->api->creditInquiry($config, $nationalCode);
         $this->api->assertBusinessSuccess($response, $data, 'استعلام اعتبار بتا ناموفق بود.');
 
+        $this->audit->record($order, 'inquiry', ['national_code' => $nationalCode], $data);
+
         return [
             'presentation' => $this->presenter->present($data),
             'api' => $data,
@@ -43,9 +46,17 @@ class BetaRepresentativeCheckoutService
     /**
      * @return array<string, string>
      */
-    public function startMonthOptions(): array
+    public function startMonthOptions(?Order $order = null): array
     {
-        return $this->api->startMonthOptions($this->settings->beta());
+        $config = $this->settings->beta();
+        [, $data] = $this->api->getDateValidate($config);
+        $options = $this->api->normalizeStartMonthOptions($data);
+
+        if ($order !== null) {
+            $this->audit->record($order, 'date_validate', [], $data);
+        }
+
+        return $options;
     }
 
     /**

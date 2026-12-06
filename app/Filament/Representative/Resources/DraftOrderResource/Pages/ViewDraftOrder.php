@@ -11,6 +11,8 @@ use App\Services\Payment\BetaInstallmentCatalog;
 use App\Services\Payment\BetaOrderGatewayAudit;
 use App\Services\Payment\BetaRepresentativeCheckoutService;
 use App\Services\Payment\PaymentGatewayCatalog;
+use App\Models\Payment;
+use App\Services\Representative\RepresentativeBetaInlinePaymentService;
 use App\Services\Representative\RepresentativeProformaPaymentService;
 use App\Services\Representative\RepresentativeProformaSplitPayment;
 use App\Support\ShopFormatter;
@@ -67,6 +69,14 @@ class ViewDraftOrder extends ViewRecord
     public bool $betaInquiryLoading = false;
 
     public ?string $betaInquiryError = null;
+
+    public ?int $betaPendingPaymentId = null;
+
+    public string $betaOtpInput = '';
+
+    public ?string $betaOtpError = null;
+
+    public bool $betaOtpSent = false;
 
     protected static string $resource = DraftOrderResource::class;
 
@@ -422,17 +432,35 @@ class ViewDraftOrder extends ViewRecord
             : $order->remainingAmount();
         $this->betaSaleAmountRial = $checkout->formatRialDefaultForOrder($order, $remainingCredit, null);
 
+        $this->betaPendingPaymentId = null;
+        $this->betaOtpInput = '';
+        $this->betaOtpError = null;
+        $this->betaOtpSent = false;
+
         $this->showBetaCheckoutModal = true;
-        $this->resetValidation(['betaInstallments', 'betaStartMonth', 'betaSaleAmountRial']);
+        $this->resetValidation(['betaInstallments', 'betaStartMonth', 'betaSaleAmountRial', 'betaOtpInput']);
     }
 
     public function cancelBetaCheckoutModal(): void
     {
+        $representative = auth()->user();
+        if ($representative !== null && $this->betaPendingPaymentId !== null) {
+            $pending = Payment::query()->find($this->betaPendingPaymentId);
+            if ($pending instanceof Payment) {
+                app(RepresentativeBetaInlinePaymentService::class)->cancelPending($pending, $representative);
+            }
+        }
+
         $this->showBetaCheckoutModal = false;
         $this->betaPayIntent = null;
         $this->betaModalStep = 'inquiry';
         $this->betaInquiryLoading = false;
-        $this->resetValidation(['betaInstallments', 'betaStartMonth', 'betaSaleAmountRial']);
+        $this->betaPendingPaymentId = null;
+        $this->betaOtpInput = '';
+        $this->betaOtpError = null;
+        $this->betaOtpSent = false;
+        $this->resetValidation(['betaInstallments', 'betaStartMonth', 'betaSaleAmountRial', 'betaOtpInput']);
+        $this->record = $this->getRecord()->fresh(['payments', 'user', 'freightCarrier']);
     }
 
     public function runBetaInquiry(BetaRepresentativeCheckoutService $checkout): void
@@ -497,7 +525,7 @@ class ViewDraftOrder extends ViewRecord
     }
 
     public function confirmBetaCheckoutModal(
-        RepresentativeProformaPaymentService $payments,
+        RepresentativeBetaInlinePaymentService $betaInline,
         BetaRepresentativeCheckoutService $checkout,
     ): void {
         if ($this->betaModalStep === 'inquiry') {
@@ -556,9 +584,9 @@ class ViewDraftOrder extends ViewRecord
 
         $intent = $this->betaPayIntent;
         $inquiryApi = $this->betaInquiryApi;
-        $this->cancelBetaCheckoutModal();
 
         if ($plan['needs_cash_remainder']) {
+            $this->cancelBetaCheckoutModal();
             $checkout->applySplitForCashRemainder($order, $plan['credit_toman'], $plan['cash_gateway']);
             $cashLabel = app(PaymentGatewayCatalog::class)->definition($plan['cash_gateway'])['label'] ?? $plan['cash_gateway'];
 
@@ -585,14 +613,27 @@ class ViewDraftOrder extends ViewRecord
                 $amount = $plan['credit_toman'];
             }
 
-            $url = $payments->initiateCreditPaymentWithBetaState(
+            $payment = $betaInline->createPendingBetaPayment(
                 $order->fresh(['payments', 'user']),
                 $representative,
                 $amount,
                 $plan['payment_beta_state'],
                 $inquiryApi,
             );
-            $this->redirect($url, navigate: false);
+
+            $betaInline->sendSaleOtp($payment->fresh());
+
+            $this->betaPendingPaymentId = $payment->id;
+            $this->betaModalStep = 'otp';
+            $this->betaOtpSent = true;
+            $this->betaOtpError = null;
+            $this->betaOtpInput = '';
+
+            Notification::make()
+                ->title('رمز یکبارمصرف ارسال شد')
+                ->body('رمز برای موبایل مشتری در سیستم بتا پیامک شد؛ از مشتری بگیرید و در همین پنجره وارد کنید.')
+                ->success()
+                ->send();
         } catch (\Throwable $e) {
             Notification::make()
                 ->title('خطا در اتصال به بتا')
@@ -602,6 +643,76 @@ class ViewDraftOrder extends ViewRecord
         }
 
         $this->record = $order->fresh(['payments', 'user', 'freightCarrier']);
+    }
+
+    public function resendBetaOtpModal(RepresentativeBetaInlinePaymentService $betaInline): void
+    {
+        if ($this->betaPendingPaymentId === null) {
+            return;
+        }
+
+        $payment = Payment::query()->find($this->betaPendingPaymentId);
+
+        if (! $payment instanceof Payment) {
+            return;
+        }
+
+        try {
+            $betaInline->sendSaleOtp($payment);
+            $this->betaOtpError = null;
+            Notification::make()->title('رمز مجدداً ارسال شد')->success()->send();
+        } catch (\Throwable $e) {
+            $this->betaOtpError = $e->getMessage();
+        }
+    }
+
+    public function submitBetaOtpModal(RepresentativeBetaInlinePaymentService $betaInline): void
+    {
+        $this->validate(
+            [
+                'betaOtpInput' => ['required', 'string', 'min:4', 'max:12'],
+            ],
+            [
+                'betaOtpInput.required' => 'رمز یکبارمصرف را وارد کنید.',
+            ]
+        );
+
+        $representative = auth()->user();
+        if ($representative === null || $this->betaPendingPaymentId === null) {
+            return;
+        }
+
+        $payment = Payment::query()->find($this->betaPendingPaymentId);
+
+        if (! $payment instanceof Payment) {
+            Notification::make()->title('پرداخت یافت نشد')->danger()->send();
+
+            return;
+        }
+
+        $otp = preg_replace('/\D+/', '', $this->betaOtpInput) ?? '';
+
+        try {
+            $betaInline->verifyOtp($payment, $representative, $otp);
+        } catch (\Throwable $e) {
+            $this->betaOtpError = $e->getMessage();
+
+            return;
+        }
+
+        $this->showBetaCheckoutModal = false;
+        $this->betaModalStep = 'inquiry';
+        $this->betaPendingPaymentId = null;
+        $this->betaOtpInput = '';
+        $this->betaOtpError = null;
+        $this->betaOtpSent = false;
+
+        Notification::make()
+            ->title('پرداخت اعتباری بتا ثبت شد')
+            ->success()
+            ->send();
+
+        $this->record = $this->getRecord()->fresh(['payments', 'user', 'freightCarrier', 'creditPlan']);
     }
 
     protected function shouldCollectBetaCheckoutBeforeCreditPay(Order $order): bool

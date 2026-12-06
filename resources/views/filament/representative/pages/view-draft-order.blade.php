@@ -12,7 +12,7 @@
         $customerDarikCode = \App\Rules\DarikMemberCode::normalize($order->user?->darik_member_code ?? '');
         $customerDarikOk = (bool) preg_match('/^5892\d{12}$/', $customerDarikCode);
         $betaCreditPay = (string) $order->payment_method === 'beta';
-        $repProformaPayTargets = 'saveSplitPaymentPlan,payCashPortion,payCreditPortion,payProformaFromPage,requestReReservation,confirmDarikWalletModal,runBetaInquiry,confirmBetaCheckoutModal';
+        $repProformaPayTargets = 'saveSplitPaymentPlan,payCashPortion,payCreditPortion,payProformaFromPage,requestReReservation,confirmDarikWalletModal,runBetaInquiry,confirmBetaCheckoutModal,submitBetaOtpModal,resendBetaOtpModal';
     @endphp
 
     <link rel="stylesheet" href="{{ asset('css/rep-order-wizard.css') }}?v={{ filemtime(public_path('css/rep-order-wizard.css')) }}">
@@ -340,7 +340,42 @@
                         <span wire:loading.remove wire:target="runBetaInquiry">دریافت استعلام اعتبار</span>
                         <span wire:loading wire:target="runBetaInquiry">در حال استعلام…</span>
                     </button>
-                @else
+                @elseif ($betaModalStep === 'otp')
+                    @if ($betaInquiryRows !== [])
+                        <dl class="rep-beta-inquiry-rows rep-beta-inquiry-rows--compact">
+                            @foreach ($betaInquiryRows as $row)
+                                <div data-kind="{{ $row['kind'] ?? '' }}">
+                                    <dt>{{ $row['label'] }}</dt>
+                                    <dd dir="ltr" class="{{ 'rep-beta-inquiry-rows__value--'.($row['kind'] ?? 'text') }}">{{ $row['value'] }}</dd>
+                                </div>
+                            @endforeach
+                        </dl>
+                    @endif
+                    <p class="rep-wizard-hint">
+                        اقساط: <strong>{{ $betaInstallments }}</strong>
+                        — ماه شروع: <strong>{{ $betaStartMonthOptions[$betaStartMonth] ?? $betaStartMonth }}</strong>
+                        — مبلغ: <strong dir="ltr">{{ $betaSaleAmountRial }}</strong> ریال
+                    </p>
+                    @if ($betaOtpSent)
+                        <p class="rep-wizard-hint rep-beta-otp-hint">
+                            رمز یکبارمصرف برای مشتری ارسال شد. پس از دریافت از مشتری، در کادر زیر وارد کنید.
+                        </p>
+                    @endif
+                    @if ($betaOtpError)
+                        <p class="rep-beta-inquiry-inline-error" role="alert">{{ $betaOtpError }}</p>
+                    @endif
+                    <label class="rep-field rep-field--grow rep-beta-otp-field">
+                        <span class="rep-field__label">رمز یکبارمصرف (OTP)</span>
+                        <input type="text"
+                               inputmode="numeric"
+                               autocomplete="one-time-code"
+                               dir="ltr"
+                               wire:model="betaOtpInput"
+                               class="rep-field__input rep-beta-otp-input"
+                               placeholder="رمز پیامک‌شده">
+                    </label>
+                    @error('betaOtpInput') <p class="rep-wizard-error">{{ $message }}</p> @enderror
+                @elseif ($betaModalStep === 'configure')
                     @if ($betaInquiryRows !== [])
                         <dl class="rep-beta-inquiry-rows">
                             @foreach ($betaInquiryRows as $row)
@@ -399,22 +434,38 @@
                 @endif
 
                 <div class="rep-darik-wallet-modal__actions">
-                    @if ($betaModalStep !== 'inquiry')
+                    @if ($betaModalStep === 'configure')
                         <button type="button"
                                 class="rep-btn-primary"
                                 wire:click="confirmBetaCheckoutModal"
                                 @disabled($betaStartMonth === '' || $betaInstallments < 1)
                                 wire:loading.attr="disabled"
                                 wire:target="confirmBetaCheckoutModal">
-                            <span wire:loading.remove wire:target="confirmBetaCheckoutModal">تأیید و ادامه پرداخت</span>
-                            <span wire:loading wire:target="confirmBetaCheckoutModal">در حال اتصال…</span>
+                            <span wire:loading.remove wire:target="confirmBetaCheckoutModal">ارسال رمز به مشتری</span>
+                            <span wire:loading wire:target="confirmBetaCheckoutModal">در حال اتصال به بتا…</span>
+                        </button>
+                    @elseif ($betaModalStep === 'otp')
+                        <button type="button"
+                                class="rep-btn-primary"
+                                wire:click="submitBetaOtpModal"
+                                wire:loading.attr="disabled"
+                                wire:target="submitBetaOtpModal">
+                            <span wire:loading.remove wire:target="submitBetaOtpModal">ثبت فروش و تکمیل پرداخت</span>
+                            <span wire:loading wire:target="submitBetaOtpModal">در حال ثبت…</span>
+                        </button>
+                        <button type="button"
+                                class="rep-btn-secondary"
+                                wire:click="resendBetaOtpModal"
+                                wire:loading.attr="disabled"
+                                wire:target="resendBetaOtpModal">
+                            ارسال مجدد رمز
                         </button>
                     @endif
                     <button type="button"
                             class="rep-btn-secondary"
                             wire:click="cancelBetaCheckoutModal"
                             wire:loading.attr="disabled"
-                            wire:target="runBetaInquiry,confirmBetaCheckoutModal">
+                            wire:target="runBetaInquiry,confirmBetaCheckoutModal,submitBetaOtpModal,resendBetaOtpModal">
                         انصراف
                     </button>
                 </div>

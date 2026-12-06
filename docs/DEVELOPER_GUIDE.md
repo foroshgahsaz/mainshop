@@ -1435,6 +1435,7 @@ resources/views/layouts/shop.blade.php
 
 | تاریخ | توضیح |
 |-------|--------|
+| 2026-12-06 | بتا نماینده: جریان یک‌جا در پیش‌فاکتور (استعلام+OTP در پنل، بدون پاپ‌آپ ویزارد و بدون `/payment/beta`) — `RepresentativeBetaInlinePaymentService` — [dev/07](dev/07-add-payment-gateway.md) |
 | 2026-12-06 | بتا نماینده: رفع ۵۰۰ پاپ‌آپ (`@disabled` Blade) و redirect تو در تو ویزارد؛ لاگ بانک روی `orders.beta_gateway_audit` — [dev/07](dev/07-add-payment-gateway.md) |
 | 2026-12-06 | بتا نماینده: استعلام `{credit, cellphone, nationalCode}`، ماه شروع از `date/validate` (بدون الزام status) + fallback شمسی، `startDate` در request — [dev/07](dev/07-add-payment-gateway.md) |
 | 2026-12-06 | بتا نماینده: `orders.beta_gateway_audit`، اصلاح UI پاپ‌آپ (فلش select، کد ملی ۱۰ رقم، بارگذاری `date/validate`) — [dev/07](dev/07-add-payment-gateway.md) |

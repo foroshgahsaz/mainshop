@@ -111,18 +111,12 @@ class RepresentativeProformaPaymentService
 
         $this->catalog->assertEnabled('beta');
 
-        $payment = $this->payments->createForOrder($order, 'beta', $representative->id, $amountTomans);
-
-        app(BetaRepresentativeCheckoutService::class)->attachStateToPayment(
-            $payment->fresh(),
+        $payment = app(RepresentativeBetaInlinePaymentService::class)->createPendingBetaPayment(
+            $order,
+            $representative,
+            $amountTomans,
             $betaState,
             $inquiryApi,
-        );
-
-        $this->orderLog->system(
-            $order,
-            'نماینده '.$representative->name.' پرداخت اقساطی بتا '.number_format($amountTomans).' تومان را برای مشتری '.$order->user?->name.' آغاز کرد.',
-            'rep_payment_beta_initiated'
         );
 
         return $this->payments->initiate(

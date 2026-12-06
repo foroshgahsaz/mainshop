@@ -519,12 +519,6 @@ class OrderWizard extends Component
     {
         $this->syncPlannedCreditFromRialInput();
 
-        if ($this->paymentGateway === 'beta' && ! $this->betaCheckoutConfigured) {
-            $this->openBetaWizardModal();
-
-            return;
-        }
-
         if ($this->paymentGateway === 'darik' && ! $this->customerHasValidDarikCode()) {
             $this->openDarikWizardModal();
 
@@ -748,9 +742,7 @@ class OrderWizard extends Component
             return;
         }
 
-        if ($creditGw === 'beta') {
-            $this->openBetaWizardModal();
-        } elseif ($creditGw === 'darik') {
+        if ($creditGw === 'darik') {
             $this->openDarikWizardModal();
         }
     }

@@ -129,7 +129,7 @@ information_schema ... no such table
 
 ## F. Filament سفید / 403
 
-- خطای `syntax error, unexpected token "class"` روی `view-draft-order.blade.php` بعد از دیپلوی: `php artisan view:clear` (یا **پاک کردن کش** ادمین). در Blade از `@disabled((int) $var)` پرهیز کنید؛ cast داخل `@disabled` گاهی PHP نامعتبر در view کامپایل‌شده می‌سازد.
+- خطای `syntax error, unexpected token "class"` روی `view-draft-order.blade.php`: `php artisan view:clear`. علت رایج: `@php($var = …)` بلافاصله قبل از تگ HTML داخل `@elseif` Livewire — در view کامپایل‌شده `?>` و `@if`های بعدی از بین می‌روند؛ از بلوک `@php` … `@endphp` استفاده کنید. همچنین از `@disabled((int) $var)` پرهیز کنید.
 - `php artisan filament:upgrade`
 - `php artisan view:clear`
 - مدیر فروش: URL در `AdminAccess::salesManagerAllowedRoutePatterns()` نیست → 403 عمدی.

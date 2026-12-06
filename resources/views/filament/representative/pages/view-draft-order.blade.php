@@ -215,7 +215,9 @@
                         مهلت رزرو موجودی تا <strong>{{ $order->stock_reserved_until->shopJalali() }}</strong>
                     </p>
                 @elseif (! $order->hasActiveStockReservation())
-                    @php($reservationRequest = $order->latestReservationRequest()->first())
+                    @php
+                        $reservationRequest = $order->latestReservationRequest()->first();
+                    @endphp
                     <p class="rep-wizard-error">
                         @if (! $order->stock_reserved)
                             رزرو موجودی فعال نیست.

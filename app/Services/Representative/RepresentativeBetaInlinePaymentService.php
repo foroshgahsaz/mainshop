@@ -5,7 +5,6 @@ namespace App\Services\Representative;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\User;
-use App\Notifications\PaymentSuccessNotification;
 use App\Services\Order\OrderActivityLogger;
 use App\Services\Payment\BetaGateway;
 use App\Services\Payment\BetaRepresentativeCheckoutService;
@@ -13,7 +12,6 @@ use App\Services\Payment\PaymentAuditLogger;
 use App\Services\Payment\PaymentAuditStep;
 use App\Services\Payment\PaymentGatewayCatalog;
 use App\Services\Payment\PaymentService;
-use App\Services\Sms\TransactionalSmsService;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Throwable;
@@ -24,11 +22,9 @@ use Throwable;
 class RepresentativeBetaInlinePaymentService
 {
     public function __construct(
-        protected RepresentativeProformaPaymentService $proformaPayments,
         protected PaymentService $paymentService,
         protected BetaGateway $betaGateway,
         protected PaymentAuditLogger $paymentAudit,
-        protected TransactionalSmsService $sms,
         protected OrderActivityLogger $orderLog,
         protected PaymentGatewayCatalog $catalog,
     ) {}
@@ -43,7 +39,7 @@ class RepresentativeBetaInlinePaymentService
         array $betaState,
         ?array $inquiryApi = null,
     ): Payment {
-        $this->proformaPayments->assertCanPay($order, $representative);
+        app(RepresentativeProformaPaymentService::class)->assertCanPay($order, $representative);
 
         if ((string) $order->payment_method !== 'beta') {
             throw new RuntimeException('درگاه سفارش بتا نیست.');
@@ -126,19 +122,6 @@ class RepresentativeBetaInlinePaymentService
             $payment->update(['status' => Payment::STATUS_PENDING]);
 
             throw new RuntimeException($message !== '' ? $message : 'رمز یکبارمصرف نامعتبر است.');
-        }
-
-        if ($payment->status === Payment::STATUS_SUCCESS && $order) {
-            try {
-                $payment->loadMissing('user', 'order');
-                $payment->user?->notify(new PaymentSuccessNotification($payment));
-                $this->sms->orderPaid($order->fresh(), $payment);
-            } catch (Throwable $e) {
-                Log::error('Beta rep-panel post-success notification failed', [
-                    'payment_id' => $payment->id,
-                    'error' => $e->getMessage(),
-                ]);
-            }
         }
 
         return $payment->fresh();

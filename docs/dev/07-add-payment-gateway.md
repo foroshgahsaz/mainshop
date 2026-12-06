@@ -17,7 +17,7 @@
   - **استعلام:** `POST /credit/{nationalCode}/inquiry` → `{ nationalCode, credit, cellphone }`؛ UI سقف اعتبار + کد ملی (۱۰ رقم) + شماره موبایل.
   - **ماه شروع اقساط:** `GET /beta/1.0/date/validate` — map سال/ماه شمسی (`1404/01` → `1404 - فروردین`). این سرویس در مستند `status` ندارد؛ اگر پاسخ خالی باشد چهار ماه شمسی جاری به‌عنوان fallback. در `request`/`consume` هم `startDateYearMonth` و هم `startDate` (اول همان ماه) ارسال می‌شود. سقف اقساط بانک: ۳۶.
   - **لاگ کامل بانک per سفارش:** ستون JSON `orders.beta_gateway_audit` (`BetaOrderGatewayAudit`) — append-only شامل `inquiry`، `date_validate`، تأیید ویزارد/پیش‌فاکتور، سپس `request`/`consume` روی پرداخت. بدون مایگریشن این ستون، ذخیره رد می‌شود (لاگ `beta_gateway_audit_column_missing`).
-  - **جریان نماینده:** ثبت پیش‌فاکتور با درگاه بتا → دکمه پرداخت → پاپ‌آپ: استعلام → اقساط/ماه شروع → ارسال OTP → ورود OTP همان صفحه → consume. اگر سقف بتا کمتر از مانده باشد، ابتدا مابقی نقدی (سداد) سپس اعتبار.
+  - **جریان نماینده:** ثبت پیش‌فاکتور با درگاه بتا → دکمه پرداخت → پاپ‌آپ: استعلام → اقساط/ماه شروع → `creditRequest` (رمز را **بانک** به موبایل مشتری SMS می‌کند، نه SMS.ir فروشگاه) → ورود OTP در پنل → `consume`. اگر سقف بتا کمتر از مانده باشد، ابتدا مابقی نقدی (سداد) سپس اعتبار.
 - قرارداد: `app/Services/Payment/PaymentGatewayInterface.php`
   - `initiate(Payment, Order): string` — URL یا مسیر redirect
   - `verify(Payment, authority, status): GatewayVerificationResult`

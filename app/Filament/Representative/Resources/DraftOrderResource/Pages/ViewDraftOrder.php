@@ -524,10 +524,9 @@ class ViewDraftOrder extends ViewRecord
         }
     }
 
-    public function confirmBetaCheckoutModal(
-        RepresentativeBetaInlinePaymentService $betaInline,
-        BetaRepresentativeCheckoutService $checkout,
-    ): void {
+    public function confirmBetaCheckoutModal(BetaRepresentativeCheckoutService $checkout): void
+    {
+        $betaInline = app(RepresentativeBetaInlinePaymentService::class);
         if ($this->betaModalStep === 'inquiry') {
             Notification::make()->title('ابتدا استعلام اعتبار را بزنید')->warning()->send();
 
@@ -645,8 +644,9 @@ class ViewDraftOrder extends ViewRecord
         $this->record = $order->fresh(['payments', 'user', 'freightCarrier']);
     }
 
-    public function resendBetaOtpModal(RepresentativeBetaInlinePaymentService $betaInline): void
+    public function resendBetaOtpModal(): void
     {
+        $betaInline = app(RepresentativeBetaInlinePaymentService::class);
         if ($this->betaPendingPaymentId === null) {
             return;
         }
@@ -666,8 +666,9 @@ class ViewDraftOrder extends ViewRecord
         }
     }
 
-    public function submitBetaOtpModal(RepresentativeBetaInlinePaymentService $betaInline): void
+    public function submitBetaOtpModal(): void
     {
+        $betaInline = app(RepresentativeBetaInlinePaymentService::class);
         $this->validate(
             [
                 'betaOtpInput' => ['required', 'string', 'min:4', 'max:12'],

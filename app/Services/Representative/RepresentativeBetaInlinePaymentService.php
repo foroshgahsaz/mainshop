@@ -13,7 +13,7 @@ use App\Services\Payment\PaymentAuditLogger;
 use App\Services\Payment\PaymentAuditStep;
 use App\Services\Payment\PaymentGatewayCatalog;
 use App\Services\Payment\PaymentService;
-use App\Services\Sms\TransactionalSmsService;
+use App\Services\Sms\OrderSmsNotifier;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Throwable;
@@ -28,7 +28,7 @@ class RepresentativeBetaInlinePaymentService
         protected PaymentService $paymentService,
         protected BetaGateway $betaGateway,
         protected PaymentAuditLogger $paymentAudit,
-        protected TransactionalSmsService $sms,
+        protected OrderSmsNotifier $sms,
         protected OrderActivityLogger $orderLog,
         protected PaymentGatewayCatalog $catalog,
     ) {}

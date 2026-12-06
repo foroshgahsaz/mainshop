@@ -82,9 +82,7 @@ class BetaInquiryDataPresenter
             $label = $prefix !== '' ? $prefix.'.'.$key : $key;
 
             if (is_scalar($value) && $value !== '') {
-                $text = is_numeric($value) && (int) $value > 999_999
-                    ? number_format((int) $value)
-                    : (string) $value;
+                $text = $this->formatScalarValue($label, $value);
                 $out[$this->humanizeKey($label)] = $text;
 
                 continue;
@@ -145,13 +143,51 @@ class BetaInquiryDataPresenter
         }
     }
 
-  private function humanizeKey(string $key): string
+    private function formatScalarValue(string $fieldKey, mixed $value): string
     {
+        $keyLower = strtolower($fieldKey);
+        $digits = preg_replace('/\D/u', '', (string) $value) ?? '';
+
+        if ($this->fieldLooksLikeNationalCode($keyLower, $digits)) {
+            return str_pad($digits, 10, '0', STR_PAD_LEFT);
+        }
+
+        if (is_numeric($value) && preg_match('/amount|credit|limit|remain|balance|available|rial|toman/', $keyLower)) {
+            $int = (int) $value;
+            if ($int >= 100_000) {
+                return number_format($int);
+            }
+        }
+
+        return (string) $value;
+    }
+
+    private function fieldLooksLikeNationalCode(string $keyLower, string $digits): bool
+    {
+        if ($digits === '' || strlen($digits) < 9 || strlen($digits) > 10) {
+            return false;
+        }
+
+        if (preg_match('/national|nationalcode|codemeli|melicode|meli|ssn|nin/', $keyLower)) {
+            return true;
+        }
+
+        if (preg_match('/amount|installment|limit|remain|balance|available|rial|toman|status|credit/', $keyLower)) {
+            return false;
+        }
+
+        return (int) $digits < 100_000_000;
+    }
+
+    private function humanizeKey(string $key): string
+    {
+        $kl = strtolower($key);
+
         return match (true) {
-            str_contains(strtolower($key), 'installment') => 'اقساط',
-            str_contains(strtolower($key), 'national') => 'کد ملی',
-            str_contains(strtolower($key), 'fullname') || str_contains(strtolower($key), 'name') => 'نام',
-            str_contains(strtolower($key), 'status') => 'وضعیت',
+            str_contains($kl, 'installment') => 'اقساط',
+            preg_match('/national|codemeli|melicode|meli/', $kl) === 1 => 'کد ملی',
+            str_contains($kl, 'fullname') || preg_match('/(^|\.|_)name($|\.|_)/', $kl) === 1 => 'نام',
+            str_contains($kl, 'status') => 'وضعیت',
             default => $key,
         };
     }

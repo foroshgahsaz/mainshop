@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Rules\DarikMemberCode;
 use App\Services\Media\DisplayImageService;
 use App\Services\Payment\BetaInstallmentCatalog;
+use App\Services\Payment\BetaOrderGatewayAudit;
 use App\Services\Payment\BetaRepresentativeCashGateway;
 use App\Services\Payment\BetaRepresentativeCheckoutService;
 use App\Services\Payment\PaymentGatewayCatalog;
@@ -844,7 +845,7 @@ class OrderWizard extends Component
         $this->betaInstallmentOptions = $installments->enabledOptions();
 
         try {
-            $this->betaStartMonthOptions = $checkout->startMonthOptions();
+            $this->betaStartMonthOptions = $checkout->startMonthOptions($order);
         } catch (\Throwable $e) {
             $this->betaStartMonthOptions = [];
         }
@@ -885,6 +886,12 @@ class OrderWizard extends Component
                 $final,
                 $this->betaInquiryAvailableRial,
             );
+
+            try {
+                $this->betaStartMonthOptions = $checkout->startMonthOptions($order);
+            } catch (\Throwable $monthException) {
+                $this->betaStartMonthOptions = [];
+            }
         } catch (\Throwable $e) {
             $this->betaInquiryError = $e->getMessage();
         }
@@ -950,7 +957,34 @@ class OrderWizard extends Component
             Notification::make()->title('طرح بتا تأیید شد')->success()->send();
         }
 
+        app(BetaOrderGatewayAudit::class)->record($order->fresh(), 'wizard_checkout_confirm', [
+            'installments' => $this->betaInstallments,
+            'start_month' => $this->betaStartMonth,
+            'sale_amount_rial' => $saleRial,
+            'inquiry_available_rial' => $this->betaInquiryAvailableRial,
+            'plan' => $plan,
+        ], is_array($this->betaInquiryApi) ? $this->betaInquiryApi : []);
+
         $this->cancelBetaWizardModal();
+    }
+
+    public function reloadBetaWizardStartMonths(BetaRepresentativeCheckoutService $checkout): void
+    {
+        $order = $this->findOwnedDraft();
+
+        if ($order === null) {
+            return;
+        }
+
+        try {
+            $this->betaStartMonthOptions = $checkout->startMonthOptions($order);
+            $this->betaInquiryError = $this->betaStartMonthOptions === []
+                ? 'بانک ماه شروع اقساط برنگرداند. دوباره «بارگذاری ماه‌ها» را بزنید یا با پشتیبانی بتا تماس بگیرید.'
+                : null;
+        } catch (\Throwable $e) {
+            $this->betaStartMonthOptions = [];
+            $this->betaInquiryError = $e->getMessage();
+        }
     }
 
     protected function customerHasValidDarikCode(): bool

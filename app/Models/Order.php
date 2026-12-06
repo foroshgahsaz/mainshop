@@ -61,6 +61,7 @@ class Order extends Model
         'shipping_tracking_code',
         'note',
         'catalog_filters',
+        'beta_gateway_audit',
         'shipped_at',
         'delivered_at',
     ];
@@ -77,6 +78,7 @@ class Order extends Model
             'stock_reserved' => 'boolean',
             'stock_reserved_until' => 'datetime',
             'catalog_filters' => 'array',
+            'beta_gateway_audit' => 'array',
             'proforma_planned_credit_amount' => 'integer',
         ];
     }

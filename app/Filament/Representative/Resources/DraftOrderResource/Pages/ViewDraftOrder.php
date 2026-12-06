@@ -8,6 +8,7 @@ use App\Rules\DarikMemberCode;
 use App\Services\Representative\ProformaReservationRequestService;
 use App\Services\Representative\RepresentativeDraftOrderService;
 use App\Services\Payment\BetaInstallmentCatalog;
+use App\Services\Payment\BetaOrderGatewayAudit;
 use App\Services\Payment\BetaRepresentativeCheckoutService;
 use App\Services\Payment\PaymentGatewayCatalog;
 use App\Services\Representative\RepresentativeProformaPaymentService;
@@ -414,7 +415,7 @@ class ViewDraftOrder extends ViewRecord
         $this->betaInquiryLoading = false;
 
         try {
-            $this->betaStartMonthOptions = $checkout->startMonthOptions();
+            $this->betaStartMonthOptions = $checkout->startMonthOptions($order);
         } catch (\Throwable $e) {
             $this->betaStartMonthOptions = [];
             Notification::make()->title('ماه‌های شروع اقساط')->body($e->getMessage())->warning()->send();
@@ -461,10 +462,31 @@ class ViewDraftOrder extends ViewRecord
                 $remainingCredit,
                 $this->betaInquiryAvailableRial,
             );
+
+            try {
+                $this->betaStartMonthOptions = $checkout->startMonthOptions($order);
+            } catch (\Throwable $monthException) {
+                $this->betaStartMonthOptions = [];
+            }
         } catch (\Throwable $e) {
             $this->betaInquiryError = $e->getMessage();
         } finally {
             $this->betaInquiryLoading = false;
+        }
+    }
+
+    public function reloadBetaStartMonths(BetaRepresentativeCheckoutService $checkout): void
+    {
+        $order = $this->getRecord()->fresh(['user']);
+
+        try {
+            $this->betaStartMonthOptions = $checkout->startMonthOptions($order);
+            if ($this->betaStartMonthOptions === []) {
+                $this->betaInquiryError = 'بانک ماه شروع اقساط برنگرداند. دوباره «بارگذاری مجدد ماه‌ها» را امتحان کنید.';
+            }
+        } catch (\Throwable $e) {
+            $this->betaStartMonthOptions = [];
+            $this->betaInquiryError = $e->getMessage();
         }
     }
 
@@ -516,6 +538,15 @@ class ViewDraftOrder extends ViewRecord
 
             return;
         }
+
+        app(BetaOrderGatewayAudit::class)->record($order->fresh(), 'proforma_checkout_confirm', [
+            'installments' => $this->betaInstallments,
+            'start_month' => $this->betaStartMonth,
+            'sale_amount_rial' => $saleRial,
+            'inquiry_available_rial' => $this->betaInquiryAvailableRial,
+            'intent' => $this->betaPayIntent,
+            'plan' => $plan,
+        ], is_array($this->betaInquiryApi) ? $this->betaInquiryApi : []);
 
         $intent = $this->betaPayIntent;
         $inquiryApi = $this->betaInquiryApi;

@@ -307,8 +307,14 @@
                 <h3 id="repBetaCheckoutTitle" class="rep-darik-wallet-modal__title">پرداخت اقساطی بتا (رفاه)</h3>
                 <p class="rep-darik-wallet-modal__hint">
                     مشتری: <strong>{{ $order->user?->name }}</strong>
-                    @if ($order->user?->national_code)
-                        — کد ملی <span dir="ltr">{{ $order->user->national_code }}</span>
+                    @php
+                        $betaNc = \App\Rules\IranianNationalCode::normalize((string) ($order->user?->national_code ?? ''));
+                        $betaNcDisplay = strlen($betaNc) >= 9 && strlen($betaNc) <= 10
+                            ? str_pad($betaNc, 10, '0', STR_PAD_LEFT)
+                            : $betaNc;
+                    @endphp
+                    @if ($betaNcDisplay !== '')
+                        — کد ملی <span dir="ltr">{{ $betaNcDisplay }}</span>
                     @endif
                 </p>
 
@@ -340,7 +346,7 @@
                     <div class="rep-beta-checkout-modal__fields">
                         <label class="rep-field">
                             <span class="rep-field__label">تعداد اقساط</span>
-                            <select wire:model="betaInstallments" class="rep-field__input">
+                            <select wire:model="betaInstallments" class="rep-field__input rep-fulfillment-select">
                                 <option value="0">انتخاب کنید</option>
                                 @foreach ($betaInstallmentOptions as $option)
                                     <option value="{{ $option['installments'] }}">{{ $option['label'] }}</option>
@@ -349,12 +355,24 @@
                         </label>
                         <label class="rep-field">
                             <span class="rep-field__label">ماه شروع اقساط</span>
-                            <select wire:model="betaStartMonth" class="rep-field__input">
+                            <select wire:model="betaStartMonth" class="rep-field__input rep-fulfillment-select">
                                 <option value="">انتخاب کنید</option>
                                 @foreach ($betaStartMonthOptions as $key => $label)
                                     <option value="{{ $key }}">{{ $label }}</option>
                                 @endforeach
                             </select>
+                            @if ($betaStartMonthOptions === [])
+                                <p class="rep-beta-checkout-modal__start-month-hint">
+                                    ماه شروع اقساط از API بتا (date/validate) بارگذاری می‌شود — سال/ماه شمسی شروع قسط.
+                                </p>
+                                <button type="button"
+                                        class="rep-btn-secondary rep-beta-checkout-modal__reload-months"
+                                        wire:click="reloadBetaStartMonths"
+                                        wire:loading.attr="disabled"
+                                        wire:target="reloadBetaStartMonths">
+                                    بارگذاری مجدد ماه‌ها
+                                </button>
+                            @endif
                         </label>
                         <label class="rep-field rep-field--grow">
                             <span class="rep-field__label">مبلغ فروش اعتباری (ریال)</span>

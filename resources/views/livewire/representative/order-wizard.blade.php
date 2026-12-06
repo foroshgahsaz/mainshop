@@ -972,7 +972,7 @@
                             @foreach ($betaInquiryRows as $row)
                                 <div data-kind="{{ $row['kind'] ?? '' }}">
                                     <dt>{{ $row['label'] }}</dt>
-                                    <dd dir="ltr" class="rep-beta-inquiry-rows__value--{{ $row['kind'] ?? 'text' }}">{{ $row['value'] }}</dd>
+                                    <dd dir="ltr" class="{{ 'rep-beta-inquiry-rows__value--'.($row['kind'] ?? 'text') }}">{{ $row['value'] }}</dd>
                                 </div>
                             @endforeach
                         </dl>
@@ -1022,7 +1022,7 @@
                         <button type="button"
                                 class="rep-btn-primary"
                                 wire:click="confirmBetaWizardModal"
-                                @if ($betaStartMonth === '' || $betaInstallments < 1) disabled @endif
+                                @disabled($betaStartMonth === '' || $betaInstallments < 1)
                                 wire:loading.attr="disabled"
                                 wire:target="confirmBetaWizardModal">
                             <span wire:loading.remove wire:target="confirmBetaWizardModal">تأیید و ذخیره در پیش‌سفارش</span>

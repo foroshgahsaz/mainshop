@@ -4,6 +4,8 @@ namespace App\Services\Payment;
 
 use App\Models\Order;
 use App\Models\Payment;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * نگهداری کامل پاسخ/درخواست API بتا per سفارش (append-only).
@@ -17,6 +19,16 @@ class BetaOrderGatewayAudit
         array $response,
         ?Payment $payment = null,
     ): void {
+        if (! Schema::hasColumn('orders', 'beta_gateway_audit')) {
+            Log::warning('beta_gateway_audit_column_missing', [
+                'order_id' => $order->id,
+                'type' => $type,
+            ]);
+
+            return;
+        }
+
+        $order->refresh();
         $entries = $order->beta_gateway_audit;
         $entries = is_array($entries) ? $entries : [];
 

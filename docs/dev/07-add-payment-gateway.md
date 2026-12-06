@@ -16,7 +16,8 @@
 - درگاه **بتا (بستر تأمین اعتبار بانک رفاه)**: `docs/BetaApiDoc (4).pdf` — `BetaGateway` + `BetaApiClient`؛ OAuth `api.rb24.ir/connect/token` + API Key؛ فقط **نماینده** (`shop_checkout => false` در config)؛ از طریق **CreditPlan** با `credit_gateway=beta`؛ **پاپ‌آپ استعلام + اقساط** روی پیش‌فاکتور نماینده؛ اگر سقف اعتبار کمتر از مانده باشد مابقی با درگاه نقدی پیش‌فرض **سداد**؛ منوی نماینده **امکانات → استعلام بتا**؛ سپس `/payment/beta/{tracking}` برای OTP → `consume`.
   - **استعلام:** `POST /credit/{nationalCode}/inquiry` → `{ nationalCode, credit, cellphone }`؛ UI سقف اعتبار + کد ملی (۱۰ رقم) + شماره موبایل.
   - **ماه شروع اقساط:** `GET /beta/1.0/date/validate` — map سال/ماه شمسی (`1404/01` → `1404 - فروردین`). این سرویس در مستند `status` ندارد؛ اگر پاسخ خالی باشد چهار ماه شمسی جاری به‌عنوان fallback. در `request`/`consume` هم `startDateYearMonth` و هم `startDate` (اول همان ماه) ارسال می‌شود. سقف اقساط بانک: ۳۶.
-  - **لاگ کامل بانک per سفارش:** ستون JSON `orders.beta_gateway_audit` (`BetaOrderGatewayAudit`) — append-only شامل `inquiry`، `date_validate`، `request`/`consume` پرداخت و تأیید ویزارد/پیش‌فاکتور.
+  - **لاگ کامل بانک per سفارش:** ستون JSON `orders.beta_gateway_audit` (`BetaOrderGatewayAudit`) — append-only شامل `inquiry`، `date_validate`، تأیید ویزارد/پیش‌فاکتور، سپس `request`/`consume` روی پرداخت. بدون مایگریشن این ستون، ذخیره رد می‌شود (لاگ `beta_gateway_audit_column_missing`).
+  - **جریان نماینده:** استعلام → انتخاب اقساط و ماه شروع → تأیید روی همان پیش‌سفارش → ثبت پیش‌فاکتور → صفحه OTP (ارسال رمز به مشتری → consume). اگر سقف بتا کمتر از مانده باشد، ابتدا مابقی نقدی (سداد) سپس اعتبار.
 - قرارداد: `app/Services/Payment/PaymentGatewayInterface.php`
   - `initiate(Payment, Order): string` — URL یا مسیر redirect
   - `verify(Payment, authority, status): GatewayVerificationResult`

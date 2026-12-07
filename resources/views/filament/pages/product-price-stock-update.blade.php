@@ -109,9 +109,11 @@
                                     id="ppu-bulk-price"
                                     type="number"
                                     step="0.01"
-                                    wire:model.defer="bulkPricePercent"
+                                    min="-99"
+                                    max="1000"
+                                    wire:model="bulkPricePercent"
                                     class="ppu-input ppu-input--ltr"
-                                    placeholder="مثلاً 10"
+                                    placeholder="مثلاً -9 یا 10"
                                     autocomplete="off"
                                 >
                                 <span class="ppu-input-suffix">٪</span>

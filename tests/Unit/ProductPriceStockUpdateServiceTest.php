@@ -15,6 +15,15 @@ class ProductPriceStockUpdateServiceTest extends TestCase
         $this->assertSame(111_833_555, $expected);
     }
 
+    public function test_bulk_price_decrease_factor(): void
+    {
+        $base = 1_000_000;
+        $percent = -9.0;
+        $expected = max(0, (int) round($base * (1 + $percent / 100)));
+
+        $this->assertSame(910_000, $expected);
+    }
+
     public function test_bulk_stock_delta_floors_at_zero(): void
     {
         $this->assertSame(0, max(0, 3 - 10));

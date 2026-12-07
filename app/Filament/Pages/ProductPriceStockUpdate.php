@@ -9,6 +9,7 @@ use App\Services\Catalog\BankdarCatalogService;
 use App\Services\Product\ProductPriceStockUpdateService;
 use App\Services\Settings\SettingsService;
 use App\Support\AdminAccess;
+use App\Support\BulkPricePercentInput;
 use App\Support\ShopLabels;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -229,21 +230,36 @@ class ProductPriceStockUpdate extends Page
 
     public function applyBulkPricePercent(ProductPriceStockUpdateService $service): void
     {
-        if (trim($this->bulkPricePercent) === '') {
+        $percent = BulkPricePercentInput::parse($this->bulkPricePercent);
+
+        if ($percent === null) {
             Notification::make()
-                ->title('درصد قیمت خالی است')
-                ->body('درصد تغییر قیمت پایه را وارد کنید.')
+                ->title('درصد قیمت نامعتبر است')
+                ->body('مثال: -9 برای کاهش ۹٪، یا 10 برای افزایش ۱۰٪ (با خط تیره لاتین).')
                 ->warning()
                 ->send();
 
             return;
         }
 
-        $this->validate([
-            'bulkPricePercent' => ['required', 'numeric', 'not_in:0', 'between:-99,1000'],
-        ], [], [
-            'bulkPricePercent' => 'درصد تغییر قیمت',
-        ]);
+        if ($percent <= -99 || $percent > 1000) {
+            Notification::make()
+                ->title('درصد خارج از محدوده است')
+                ->body('بین ‎−۹۹ تا ۱۰۰۰ وارد کنید (صفر مجاز نیست).')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        if (abs($percent) < 0.000_01) {
+            Notification::make()
+                ->title('درصد صفر مجاز نیست')
+                ->warning()
+                ->send();
+
+            return;
+        }
 
         $count = (clone $this->filteredQuery())->count();
 
@@ -255,7 +271,7 @@ class ProductPriceStockUpdate extends Page
 
         $updated = $service->bulkAdjustPriceOnQuery(
             $this->filteredQuery(),
-            (float) $this->bulkPricePercent,
+            $percent,
             auth()->id(),
         );
 

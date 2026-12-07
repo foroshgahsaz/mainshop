@@ -30,6 +30,7 @@ class Product extends Model
         'short_description',
         'description',
         'price',
+        'reference_price',
         'sale_price',
         'stock',
         'sku',
@@ -65,6 +66,7 @@ class Product extends Model
     {
         return [
             'price' => 'integer',
+            'reference_price' => 'integer',
             'sale_price' => 'integer',
             'stock' => 'integer',
             'weight' => 'integer',

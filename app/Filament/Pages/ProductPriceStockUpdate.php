@@ -54,6 +54,9 @@ class ProductPriceStockUpdate extends Page
     /** @var array<int, int|string> */
     public array $rowPrices = [];
 
+    /** @var array<int, int|string|null> */
+    public array $rowReferencePrices = [];
+
     /** @var array<int, int|string> */
     public array $rowStocks = [];
 
@@ -64,6 +67,9 @@ class ProductPriceStockUpdate extends Page
     public array $rowSkus = [];
 
     public string $bulkPricePercent = '';
+
+    /** درصد نسبت به قیمت مرجع → به‌روزرسانی قیمت فروش */
+    public string $bulkReferencePercent = '';
 
     public string $bulkStockDelta = '';
 
@@ -180,6 +186,7 @@ class ProductPriceStockUpdate extends Page
 
         $this->validate([
             "rowPrices.{$productId}" => ['required', 'integer', 'min:0'],
+            "rowReferencePrices.{$productId}" => ['nullable', 'integer', 'min:0'],
             "rowStocks.{$productId}" => ['required', 'integer', 'min:0', 'max:999999'],
             "rowCategories.{$productId}" => $categoryRules,
             "rowSkus.{$productId}" => [
@@ -191,7 +198,8 @@ class ProductPriceStockUpdate extends Page
         ], [
             "rowCategories.{$productId}.in" => 'این دسته‌بندی خارج از محدوده شماست.',
         ], [
-            "rowPrices.{$productId}" => 'قیمت',
+            "rowPrices.{$productId}" => 'قیمت فروش',
+            "rowReferencePrices.{$productId}" => 'قیمت مرجع',
             "rowStocks.{$productId}" => 'موجودی',
             "rowCategories.{$productId}" => 'دسته‌بندی',
             "rowSkus.{$productId}" => 'SKU',
@@ -199,9 +207,13 @@ class ProductPriceStockUpdate extends Page
 
         $product = $this->findScopedProductOrFail($productId);
 
+        $refRaw = $this->rowReferencePrices[$productId] ?? null;
+        $referencePrice = $refRaw === null || $refRaw === '' ? null : (int) $refRaw;
+
         $service->updateRow(
             $product,
             (int) $this->rowPrices[$productId],
+            $referencePrice,
             (int) $this->rowStocks[$productId],
             (int) $this->rowCategories[$productId],
             isset($this->rowSkus[$productId]) ? (string) $this->rowSkus[$productId] : null,
@@ -210,7 +222,7 @@ class ProductPriceStockUpdate extends Page
 
         Notification::make()
             ->title('ذخیره شد')
-            ->body('SKU، دسته، قیمت و موجودی «'.$product->name.'» به‌روزرسانی شد.')
+            ->body('SKU، دسته، قیمت مرجع، قیمت فروش و موجودی «'.$product->name.'» به‌روزرسانی شد.')
             ->success()
             ->send();
     }
@@ -230,34 +242,8 @@ class ProductPriceStockUpdate extends Page
 
     public function applyBulkPricePercent(ProductPriceStockUpdateService $service): void
     {
-        $percent = BulkPricePercentInput::parse($this->bulkPricePercent);
-
+        $percent = $this->parseBulkPercentInput($this->bulkPricePercent);
         if ($percent === null) {
-            Notification::make()
-                ->title('درصد قیمت نامعتبر است')
-                ->body('مثال: -9 برای کاهش ۹٪، یا 10 برای افزایش ۱۰٪ (با خط تیره لاتین).')
-                ->warning()
-                ->send();
-
-            return;
-        }
-
-        if ($percent <= -99 || $percent > 1000) {
-            Notification::make()
-                ->title('درصد خارج از محدوده است')
-                ->body('بین ‎−۹۹ تا ۱۰۰۰ وارد کنید (صفر مجاز نیست).')
-                ->warning()
-                ->send();
-
-            return;
-        }
-
-        if (abs($percent) < 0.000_01) {
-            Notification::make()
-                ->title('درصد صفر مجاز نیست')
-                ->warning()
-                ->send();
-
             return;
         }
 
@@ -282,6 +268,42 @@ class ProductPriceStockUpdate extends Page
         Notification::make()
             ->title('درصد قیمت اعمال شد')
             ->body(sprintf('قیمت %d محصول از %d محصول فیلترشده به‌روزرسانی شد.', $updated, $count))
+            ->success()
+            ->send();
+    }
+
+    public function applyBulkSalePriceFromReference(ProductPriceStockUpdateService $service): void
+    {
+        $percent = $this->parseBulkPercentInput($this->bulkReferencePercent);
+        if ($percent === null) {
+            return;
+        }
+
+        $count = (clone $this->filteredQuery())->count();
+
+        if ($count === 0) {
+            Notification::make()->title('محصولی یافت نشد')->warning()->send();
+
+            return;
+        }
+
+        $result = $service->bulkApplySalePriceFromReferenceOnQuery(
+            $this->filteredQuery(),
+            $percent,
+            auth()->id(),
+        );
+
+        $this->bulkReferencePercent = '';
+        $this->resetRowInputs();
+        $this->resetPage();
+
+        Notification::make()
+            ->title('قیمت فروش از مرجع محاسبه شد')
+            ->body(sprintf(
+                'قیمت فروش %d محصول به‌روز شد — %d محصول بدون قیمت مرجع (رد شد).',
+                $result['updated'],
+                $result['skipped'],
+            ))
             ->success()
             ->send();
     }
@@ -396,9 +418,46 @@ class ProductPriceStockUpdate extends Page
     protected function resetRowInputs(): void
     {
         $this->rowPrices = [];
+        $this->rowReferencePrices = [];
         $this->rowStocks = [];
         $this->rowCategories = [];
         $this->rowSkus = [];
+    }
+
+    protected function parseBulkPercentInput(string $raw): ?float
+    {
+        $percent = BulkPricePercentInput::parse($raw);
+
+        if ($percent === null) {
+            Notification::make()
+                ->title('درصد نامعتبر است')
+                ->body('مثال: 10 برای +۱۰٪، یا -9 برای −۹٪ (خط تیره لاتین).')
+                ->warning()
+                ->send();
+
+            return null;
+        }
+
+        if ($percent <= -99 || $percent > 1000) {
+            Notification::make()
+                ->title('درصد خارج از محدوده است')
+                ->body('بین ‎−۹۹ تا ۱۰۰۰ وارد کنید (صفر مجاز نیست).')
+                ->warning()
+                ->send();
+
+            return null;
+        }
+
+        if (abs($percent) < 0.000_01) {
+            Notification::make()
+                ->title('درصد صفر مجاز نیست')
+                ->warning()
+                ->send();
+
+            return null;
+        }
+
+        return $percent;
     }
 
     public function rendering(): void
@@ -406,6 +465,9 @@ class ProductPriceStockUpdate extends Page
         foreach ($this->products as $product) {
             if (! array_key_exists($product->id, $this->rowPrices)) {
                 $this->rowPrices[$product->id] = (int) $product->price;
+            }
+            if (! array_key_exists($product->id, $this->rowReferencePrices)) {
+                $this->rowReferencePrices[$product->id] = $product->reference_price;
             }
             if (! array_key_exists($product->id, $this->rowStocks)) {
                 $this->rowStocks[$product->id] = (int) $product->stock;

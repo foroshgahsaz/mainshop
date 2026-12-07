@@ -29,6 +29,7 @@ use App\Http\Controllers\Admin\OrderExcelExportController;
 use App\Http\Controllers\Admin\PaymentExcelExportController;
 use App\Http\Controllers\Admin\ProductExcelExportController;
 use App\Http\Controllers\Admin\ProductImportTemplateController;
+use App\Http\Controllers\Admin\ProductReferencePriceImportTemplateController;
 use App\Http\Middleware\RestrictSalesManagerAdminAccess;
 use App\Http\Middleware\SetPersianLocale;
 use App\Services\Settings\SettingsService;
@@ -131,6 +132,8 @@ class AdminPanelProvider extends PanelProvider
                     ->name('database-backups.download');
                 Route::get('/product-import/template', ProductImportTemplateController::class)
                     ->name('product-import.template');
+                Route::get('/product-reference-price-import/template', ProductReferencePriceImportTemplateController::class)
+                    ->name('product-reference-price-import.template');
                 Route::get('/orders/export', OrderExcelExportController::class)
                     ->name('orders.export');
                 Route::get('/payments/export', PaymentExcelExportController::class)

@@ -30,6 +30,9 @@ class BetaRepresentativeGatewayTest extends TestCase
         $this->assertTrue($catalog->isEnabled('beta'));
         $this->assertContains('beta', $catalog->enabledNames());
         $this->assertNotContains('beta', $catalog->enabledNamesForShop());
+        $this->assertSame([], $catalog->creditForShop());
+        $creditNames = array_column($catalog->creditForShop(), 'name');
+        $this->assertNotContains('beta', $creditNames);
     }
 
     public function test_beta_otp_page_renders_installment_form(): void

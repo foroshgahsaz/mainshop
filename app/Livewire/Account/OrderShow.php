@@ -87,19 +87,19 @@ class OrderShow extends Component
     public function render(PaymentGatewayCatalog $catalog)
     {
         return view('livewire.account.order-show', [
-            'creditGateways' => $catalog->credit(),
-            'cashGateways' => $catalog->cash(),
+            'creditGateways' => $catalog->creditForShop(),
+            'cashGateways' => $catalog->cashForShop(),
         ]);
     }
 
     protected function defaultGateway(PaymentGatewayCatalog $catalog): string
     {
-        $cash = $catalog->cash();
+        $cash = $catalog->cashForShop();
         if ($cash !== []) {
             return $cash[0]['name'];
         }
 
-        $credit = $catalog->credit();
+        $credit = $catalog->creditForShop();
         if ($credit !== []) {
             return $credit[0]['name'];
         }

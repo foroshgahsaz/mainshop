@@ -64,6 +64,7 @@ class HomepageCreditPlanService
             ->orderBy('position')
             ->orderBy('id')
             ->get()
+            ->filter(fn (CreditPlan $plan): bool => $plan->isVisibleOnShop())
             ->map(fn (CreditPlan $plan) => [
                 'id' => $plan->id,
                 ...$this->cardFromModel($plan),

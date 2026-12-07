@@ -177,6 +177,31 @@ class PaymentGatewayCatalog
         return $this->enabled(self::TYPE_CREDIT);
     }
 
+    /** درگاه‌های اعتباری قابل انتخاب در checkout فروشگاه (خریدار). */
+    /** @return list<array<string, mixed>> */
+    public function creditForShop(): array
+    {
+        return $this->gatewaysForShop(self::TYPE_CREDIT);
+    }
+
+    /** درگاه‌های نقدی قابل انتخاب در checkout فروشگاه (خریدار). */
+    /** @return list<array<string, mixed>> */
+    public function cashForShop(): array
+    {
+        return $this->gatewaysForShop(self::TYPE_CASH);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    protected function gatewaysForShop(string $type): array
+    {
+        return array_values(array_filter(
+            $this->enabled($type),
+            fn (array $gateway): bool => $this->availableForShopCheckout((string) $gateway['name'])
+        ));
+    }
+
     /**
      * کارت‌های طرح درگاه برای صفحه اصلی (فقط درگاه فعال + تیک نمایش + URL طرح).
      *
@@ -187,7 +212,7 @@ class PaymentGatewayCatalog
         $cards = [];
 
         foreach (array_keys(config('payment.gateways', [])) as $name) {
-            if (! $this->isEnabled($name)) {
+            if (! $this->isEnabled($name) || ! $this->availableForShopCheckout($name)) {
                 continue;
             }
 

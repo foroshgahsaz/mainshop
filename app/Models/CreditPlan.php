@@ -137,4 +137,33 @@ class CreditPlan extends Model
     {
         return $this->filledCreditGateway() && ! $this->filledCashGateway();
     }
+
+    /** طرح فقط برای پنل نماینده است (مثلاً اعتبار بتا با shop_checkout=false). */
+    public function isRepresentativeOnlyCheckout(): bool
+    {
+        $catalog = app(PaymentGatewayCatalog::class);
+
+        if ($this->filledCreditGateway() && ! $catalog->availableForShopCheckout((string) $this->credit_gateway)) {
+            return true;
+        }
+
+        return false;
+    }
+
+    public function isVisibleOnShop(): bool
+    {
+        $catalog = app(PaymentGatewayCatalog::class);
+
+        if ($this->isRepresentativeOnlyCheckout()) {
+            return false;
+        }
+
+        $hasShopCredit = $this->filledCreditGateway()
+            && $catalog->availableForShopCheckout((string) $this->credit_gateway);
+        $hasShopCash = $this->filledCashGateway()
+            && $catalog->availableForShopCheckout((string) $this->cash_gateway);
+
+        return $hasShopCredit || $hasShopCash;
+    }
+
 }

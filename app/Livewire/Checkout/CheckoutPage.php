@@ -314,8 +314,8 @@ class CheckoutPage extends Component
                 'couponError' => null,
                 'addresses' => collect(),
                 'shippingMethods' => $cache->shippingMethods(),
-                'creditGateways' => $catalog->credit(),
-                'cashGateways' => $catalog->cash(),
+                'creditGateways' => $catalog->creditForShop(),
+                'cashGateways' => $catalog->cashForShop(),
                 'codPayment' => $catalog->codEnabled() ? $catalog->codDefinition() : null,
                 'awaitingLogin' => true,
                 'provinces' => collect(),
@@ -344,8 +344,8 @@ class CheckoutPage extends Component
             'couponError' => $preview['couponError'] ?? null,
             'addresses' => auth()->user()->addresses()->latest()->get(),
             'shippingMethods' => $cache->shippingMethods(),
-            'creditGateways' => $catalog->credit(),
-            'cashGateways' => $catalog->cash(),
+            'creditGateways' => $catalog->creditForShop(),
+            'cashGateways' => $catalog->cashForShop(),
             'codPayment' => $catalog->codEnabled() ? $catalog->codDefinition() : null,
             'awaitingLogin' => false,
             'provinces' => Province::query()->orderBy('position')->get(['id', 'name']),
@@ -433,12 +433,12 @@ class CheckoutPage extends Component
 
     protected function defaultPaymentMethod(PaymentGatewayCatalog $catalog): string
     {
-        $cash = $catalog->cash();
+        $cash = $catalog->cashForShop();
         if ($cash !== []) {
             return $cash[0]['name'];
         }
 
-        $credit = $catalog->credit();
+        $credit = $catalog->creditForShop();
         if ($credit !== []) {
             return $credit[0]['name'];
         }

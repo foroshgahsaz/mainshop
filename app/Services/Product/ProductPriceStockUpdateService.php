@@ -44,25 +44,33 @@ class ProductPriceStockUpdateService
 
     public function bulkAdjustPriceOnQuery(Builder $query, float $pricePercent, ?int $editorUserId): int
     {
-        if ($pricePercent === 0.0) {
+        if (abs($pricePercent) < 0.000_01) {
             return 0;
         }
 
         $updated = 0;
+        $factor = 1 + ($pricePercent / 100);
 
-        DB::transaction(function () use ($query, $pricePercent, $editorUserId, &$updated): void {
-            $factor = 1 + ($pricePercent / 100);
-
+        DB::transaction(function () use ($query, $factor, $editorUserId, &$updated): void {
             $query->clone()
-                ->select('id', 'price')
+                ->reorder()
+                ->select(['id', 'price', 'sale_price'])
                 ->orderBy('id')
                 ->chunkById(200, function ($products) use ($factor, $editorUserId, &$updated): void {
                     foreach ($products as $product) {
                         /** @var Product $product */
-                        Product::query()->whereKey($product->id)->update([
-                            'price' => max(0, (int) round((int) $product->price * $factor)),
+                        $newPrice = max(0, (int) round((int) $product->price * $factor));
+
+                        $payload = [
+                            'price' => $newPrice,
                             'last_edited_by_user_id' => $editorUserId,
-                        ]);
+                        ];
+
+                        if ($product->sale_price !== null) {
+                            $payload['sale_price'] = max(0, (int) round((int) $product->sale_price * $factor));
+                        }
+
+                        Product::query()->whereKey($product->id)->update($payload);
                         $updated++;
                     }
                 });

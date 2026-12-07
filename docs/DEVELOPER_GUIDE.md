@@ -1589,6 +1589,7 @@ resources/views/layouts/shop.blade.php
 | 2026-10-17 | `/admin/product-price-stock-update` — **بروزرسانی قیمت و موجودی** (فیلتر دسته/موجودی، ویرایش سطری، درصد گروهی قیمت، جمع موجودی) — `ProductPriceStockUpdateService` |
 | 2026-10-17 | بروزرسانی قیمت: **اعمال گروهی جدا** — «اعمال درصد قیمت» و «اعمال موجودی» (`bulkAdjustPriceOnQuery` / `bulkAdjustStockOnQuery`) |
 | 2026-12-07 | بروزرسانی قیمت: پارس درصد منفی (`BulkPricePercentInput`)، `reorder` در chunk گروهی، هم‌نسبت `sale_price` در صورت وجود |
+| 2026-12-07 | **قیمت مرجع:** ستون `products.reference_price`؛ `/admin/product-reference-price-import` (اکسل کد کالا + مرجع)؛ بروزرسانی قیمت: دو ستون مرجع/فروش + «محاسبه قیمت فروش از مرجع» — مرجع فقط ادمین/مدیر فروش |
 | 2026-10-17 | `/admin/products` — UI لیست محصولات هماهنگ با صفحه بروزرسانی قیمت (`public/css/admin-product-list.css`، badge برای ID/دسته) |
 | 2026-10-14 | لیست/جزئیات سفارش ادمین: برچسب روش پرداخت = نام درگاه (`orderPaymentMethodLabel`)؛ checkout slug درگاه را در `orders.payment_method` ذخیره می‌کند |
 | 2026-10-14 | سفارش مستقیم فروشگاه: `representative_id` = `SHOP_DIRECT_REPRESENTATIVE_ID` (پیش‌فرض ۸۱ چینی بازار)؛ backfill `shop:assign-direct-shop-representative` |

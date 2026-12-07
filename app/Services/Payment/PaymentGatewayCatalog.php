@@ -300,6 +300,15 @@ class PaymentGatewayCatalog
         }
     }
 
+    public function assertAvailableForShopCheckout(string $name): void
+    {
+        $this->assertEnabled($name);
+
+        if (! $this->availableForShopCheckout($name)) {
+            throw new RuntimeException('این درگاه فقط از پنل نماینده قابل استفاده است.');
+        }
+    }
+
     /** @return array<string, mixed> */
     protected function settingsForGateway(string $name): array
     {

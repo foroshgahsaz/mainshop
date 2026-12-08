@@ -14,6 +14,63 @@ class PaymentGatewayExchangeRecorder
     ) {}
 
     /**
+     * @param  array<string, mixed>  $requestBody  همان آرایهٔی که به Http::post(..., $body) داده می‌شود
+     * @param  array<string, mixed>  $responseBody
+     */
+    public function recordHttp(
+        Payment $payment,
+        string $operation,
+        string $method,
+        string $url,
+        array $requestBody,
+        array $responseBody,
+        int $httpStatus,
+        string $responseRaw = '',
+    ): void {
+        $safeRequest = $this->sanitize($this->redactSecrets($requestBody));
+        $safeResponse = $this->sanitize($responseBody);
+
+        $requestJson = json_encode($safeRequest, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        $responseJson = $responseRaw !== ''
+            ? $this->truncateString($responseRaw, 24000)
+            : json_encode($safeResponse, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+
+        $entry = [
+            'at' => now()->toIso8601String(),
+            'operation' => $operation,
+            'http_status' => $httpStatus > 0 ? $httpStatus : null,
+            'site_request' => [
+                'method' => strtoupper($method),
+                'url' => $url,
+                'body' => $safeRequest,
+                'json' => $requestJson,
+            ],
+            'bank_response' => [
+                'http_status' => $httpStatus > 0 ? $httpStatus : null,
+                'body' => $safeResponse,
+                'json' => $responseJson,
+            ],
+            // سازگاری با ورودی‌های قدیمی در blade
+            'request' => $safeRequest,
+            'response' => $safeResponse,
+        ];
+
+        $this->appendExchange($payment, $entry);
+
+        $this->audit->step(
+            $payment,
+            PaymentAuditStep::GATEWAY_REQUEST,
+            $operation,
+            $this->auditMessage($operation),
+            [
+                'http_status' => $httpStatus > 0 ? $httpStatus : null,
+                'site_request' => $entry['site_request'],
+                'bank_response' => $entry['bank_response'],
+            ]
+        );
+    }
+
+    /**
      * @param  array<string, mixed>  $request
      * @param  array<string, mixed>  $response
      */
@@ -24,6 +81,23 @@ class PaymentGatewayExchangeRecorder
         array $response,
         int $httpStatus = 0,
     ): void {
+        $this->recordHttp(
+            $payment,
+            $operation,
+            'POST',
+            '',
+            $request,
+            $response,
+            $httpStatus,
+            ''
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $entry
+     */
+    protected function appendExchange(Payment $payment, array $entry): void
+    {
         $payment->refresh();
         $raw = is_array($payment->raw_response) ? $payment->raw_response : [];
         $exchanges = $raw['gateway_exchanges'] ?? [];
@@ -31,32 +105,29 @@ class PaymentGatewayExchangeRecorder
             $exchanges = [];
         }
 
-        $safeRequest = $this->sanitize($this->redactSecrets($request));
-        $safeResponse = $this->sanitize($response);
-
-        $exchanges[] = [
-            'at' => now()->toIso8601String(),
-            'operation' => $operation,
-            'http_status' => $httpStatus > 0 ? $httpStatus : null,
-            'request' => $safeRequest,
-            'response' => $safeResponse,
-        ];
+        $exchanges[] = $entry;
 
         $payment->update([
             'raw_response' => array_merge($raw, ['gateway_exchanges' => $exchanges]),
         ]);
+    }
 
-        $this->audit->step(
-            $payment,
-            PaymentAuditStep::GATEWAY_REQUEST,
-            $operation,
-            $this->auditMessage($operation),
-            [
-                'http_status' => $httpStatus > 0 ? $httpStatus : null,
-                'request' => $safeRequest,
-                'response' => $safeResponse,
-            ]
-        );
+    protected function truncateString(string $value, int $maxBytes): string
+    {
+        if (strlen($value) <= $maxBytes) {
+            return $value;
+        }
+
+        return mb_substr($value, 0, $maxBytes).'…';
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    public function redactRequestBodyForStorage(array $payload): array
+    {
+        return $this->redactSecrets($payload);
     }
 
     private function auditMessage(string $operation): string

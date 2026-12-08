@@ -12,6 +12,10 @@ use Illuminate\Support\Facades\Schema;
  */
 class BetaOrderGatewayAudit
 {
+    public function __construct(
+        protected PaymentGatewayExchangeRecorder $exchangeRecorder,
+    ) {}
+
     public function record(
         Order $order,
         string $type,
@@ -32,12 +36,18 @@ class BetaOrderGatewayAudit
         $entries = $order->beta_gateway_audit;
         $entries = is_array($entries) ? $entries : [];
 
+        $safeRequest = in_array($type, ['consume', 'consume_failed'], true)
+            ? $this->exchangeRecorder->redactRequestBodyForStorage($request)
+            : $request;
+
         $entries[] = [
             'at' => now()->toIso8601String(),
             'type' => $type,
             'payment_id' => $payment?->id,
             'payment_tracking' => $payment?->tracking_code,
-            'request' => $request,
+            'site_request' => ['body' => $safeRequest],
+            'bank_response' => ['body' => $response],
+            'request' => $safeRequest,
             'response' => $response,
         ];
 

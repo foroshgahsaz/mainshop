@@ -19,7 +19,7 @@ class BetaApiClient
     protected array $exchangeCaptureStack = [];
 
     public function __construct(
-        protected ?PaymentGatewayExchangeRecorder $gatewayExchanges = null,
+        protected PaymentGatewayExchangeRecorder $gatewayExchanges,
     ) {}
 
     /**
@@ -319,7 +319,7 @@ class BetaApiClient
             ? $this->exchangeCaptureStack[array_key_last($this->exchangeCaptureStack)]
             : null;
 
-        if ($capture !== null && $this->gatewayExchanges instanceof PaymentGatewayExchangeRecorder) {
+        if ($capture !== null) {
             $this->gatewayExchanges->recordHttp(
                 $capture['payment'],
                 $capture['operation'],

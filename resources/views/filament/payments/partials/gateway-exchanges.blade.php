@@ -12,6 +12,11 @@
             ذخیره می‌شود. پرداخت‌های قدیمی فقط آخرین snapshot در بلوک زیر را دارند؛ مسیر audit در یادداشت‌ها را هم ببینید.
         </p>
     @else
+        <p class="admin-order__hint">
+            هر ردیف یک فراخوانی HTTP از <strong>سرور فروشگاه</strong> به API بانک رفاه است (نه مرورگر مشتری).
+            در <code>beta_credit_consume</code> فیلد <code>otp</code> عمداً <code>***</code> ذخیره می‌شود؛ رمز واقعی فقط در همان لحظه به بانک ارسال می‌شود.
+            تعداد ارقام ارسالی در <code>otp_digit_count</code> دیده می‌شود.
+        </p>
         <ol class="admin-order__gateway-exchanges" dir="ltr">
             @foreach ($exchanges as $index => $entry)
                 <li class="admin-order__gateway-exchange" wire:key="gw-exchange-{{ $payment->id }}-{{ $index }}">

@@ -43,6 +43,7 @@
     use App\Filament\Resources\ProductFamilyResource;
     use App\Filament\Resources\ProductPlantResource;
     use App\Filament\Pages\ProductListImport;
+    use App\Filament\Pages\ProductReferencePriceImport;
     use App\Filament\Pages\ProductPriceStockUpdate;
     use App\Filament\Pages\ProductSkuLookup;
     use App\Filament\Resources\ProductResource;
@@ -162,7 +163,9 @@
                 'filament.admin.pages.product-price-stock-update',
                 'filament.admin.pages.product-sku-lookup',
                 'filament.admin.pages.product-list-import',
+                'filament.admin.pages.product-reference-price-import',
                 'filament.admin.product-import.template',
+                'filament.admin.product-reference-price-import.template',
                 'filament.admin.resources.categories.*',
                 'filament.admin.resources.attributes.*',
                 'filament.admin.resources.product-families.*',
@@ -175,6 +178,7 @@
                     ['label' => 'بروزرسانی قیمت', 'url' => ProductPriceStockUpdate::getUrl(), 'icon' => 'fa-tags'],
                     ['label' => 'جستجوی کد کالا', 'url' => ProductSkuLookup::getUrl(), 'icon' => 'fa-barcode'],
                     ['label' => 'بارگذاری اکسل محصول', 'url' => ProductListImport::getUrl(), 'icon' => 'fa-file-excel'],
+                    ['label' => 'بارگذاری قیمت مرجع', 'url' => ProductReferencePriceImport::getUrl(), 'icon' => 'fa-file-invoice-dollar'],
                     ['label' => 'افزودن محصول', 'url' => ProductResource::getUrl('create'), 'icon' => 'fa-plus'],
                     ['label' => 'دسته‌بندی‌ها', 'url' => CategoryResource::getUrl('index'), 'icon' => 'fa-tags'],
                     ['label' => 'ویژگی‌ها', 'url' => AttributeResource::getUrl('index'), 'icon' => 'fa-list-ul'],

@@ -101,8 +101,39 @@
 
                 <div class="ppu-bulk-form">
                     <div class="ppu-bulk-field ppu-bulk-field--price">
-                        <label class="ppu-label" for="ppu-bulk-price">درصد تغییر قیمت پایه</label>
-                        <p class="ppu-bulk-field-hint">مثبت افزایش (۱۰ = +۱۰٪)، منفی کاهش.</p>
+                        <label class="ppu-label" for="ppu-bulk-reference-percent">درصد قیمت فروش نسبت به قیمت مرجع</label>
+                        <p class="ppu-bulk-field-hint">مثلاً ۱۰ → قیمت فروش = مرجع × ۱٫۱۰. فقط محصولاتی که قیمت مرجع دارند.</p>
+                        <div class="ppu-bulk-field-row">
+                            <div class="ppu-input-wrap">
+                                <input
+                                    id="ppu-bulk-reference-percent"
+                                    type="number"
+                                    step="0.01"
+                                    min="-99"
+                                    max="1000"
+                                    wire:model="bulkReferencePercent"
+                                    class="ppu-input ppu-input--ltr"
+                                    placeholder="مثلاً 10"
+                                    autocomplete="off"
+                                >
+                                <span class="ppu-input-suffix">٪</span>
+                            </div>
+                            <x-filament::button
+                                color="success"
+                                icon="heroicon-o-calculator"
+                                wire:click="applyBulkSalePriceFromReference"
+                                wire:loading.attr="disabled"
+                                wire:target="applyBulkSalePriceFromReference"
+                                wire:confirm="قیمت فروش از قیمت مرجع محاسبه می‌شود (فقط محصولات دارای مرجع). ادامه می‌دهید؟"
+                                class="ppu-bulk-btn ppu-bulk-btn--inline"
+                            >
+                                محاسبه قیمت فروش از مرجع
+                            </x-filament::button>
+                        </div>
+                    </div>
+                    <div class="ppu-bulk-field ppu-bulk-field--price">
+                        <label class="ppu-label" for="ppu-bulk-price">درصد تغییر روی قیمت فروش فعلی</label>
+                        <p class="ppu-bulk-field-hint">مثبت افزایش (۱۰ = +۱۰٪)، منفی کاهش — مستقل از مرجع.</p>
                         <div class="ppu-bulk-field-row">
                             <div class="ppu-input-wrap">
                                 <input
@@ -168,12 +199,12 @@
             <header class="ppu-table-head">
                 <div>
                     <h2 id="ppu-table-title" class="ppu-card__title">لیست محصولات</h2>
-                    <p class="ppu-card__subtitle">ویرایش سطری SKU، دسته، قیمت و موجودی — پس از تغییر «ذخیره» همان ردیف را بزنید</p>
+                    <p class="ppu-card__subtitle">قیمت مرجع فقط همین پنل — در سایت نمایش داده نمی‌شود. پس از تغییر «ذخیره» همان ردیف را بزنید.</p>
                 </div>
                 <span class="ppu-count-badge">{{ number_format($this->products->total()) }} محصول</span>
             </header>
 
-            <p class="ppu-table-note">قیمت‌ها به <strong>تومان</strong> (فیلد قیمت پایه)</p>
+            <p class="ppu-table-note">مبالغ <strong>تومان</strong> — «قیمت مرجع» از اکسل یا دستی؛ «قیمت فروش» روی سایت.</p>
 
             <div class="ppu-table-wrap">
                 <table class="ppu-table">
@@ -183,7 +214,8 @@
                             <th class="ppu-col-sku">SKU</th>
                             <th class="ppu-col-name">نام محصول</th>
                             <th class="ppu-col-cat">دسته</th>
-                            <th class="ppu-col-price">قیمت (تومان)</th>
+                            <th class="ppu-col-ref-price">قیمت مرجع</th>
+                            <th class="ppu-col-price">قیمت فروش</th>
                             <th class="ppu-col-stock">موجودی</th>
                             <th class="ppu-col-active">وضعیت</th>
                             <th class="ppu-col-date">آخرین ویرایش</th>
@@ -220,6 +252,17 @@
                                         @endforeach
                                     </select>
                                 </td>
+                                <td class="ppu-col-ref-price">
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        class="ppu-input ppu-input--cell ppu-input--ltr ppu-input--ref"
+                                        dir="ltr"
+                                        wire:model="rowReferencePrices.{{ $product->id }}"
+                                        placeholder="—"
+                                        aria-label="قیمت مرجع محصول {{ $product->id }}"
+                                    >
+                                </td>
                                 <td class="ppu-col-price">
                                     <input
                                         type="number"
@@ -227,7 +270,7 @@
                                         class="ppu-input ppu-input--cell ppu-input--ltr"
                                         dir="ltr"
                                         wire:model="rowPrices.{{ $product->id }}"
-                                        aria-label="قیمت محصول {{ $product->id }}"
+                                        aria-label="قیمت فروش محصول {{ $product->id }}"
                                     >
                                 </td>
                                 <td class="ppu-col-stock">

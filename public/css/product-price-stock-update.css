@@ -431,6 +431,14 @@
     font-weight: 600;
 }
 
+.product-price-stock-update .ppu-col-ref-price {
+    min-width: 6.5rem;
+}
+
+.product-price-stock-update .ppu-input--ref {
+    background: #f8fafc;
+}
+
 .product-price-stock-update .ppu-input--cell {
     min-width: 6.5rem;
     max-width: 9.5rem;

@@ -12,7 +12,10 @@ return [
         'schedule_time' => env('DB_BACKUP_SCHEDULE_TIME', '18:00'),
         'schedule_timezone' => env('DB_BACKUP_SCHEDULE_TIMEZONE', 'Asia/Tehran'),
         'mysqldump_path' => env('DB_BACKUP_MYSQLDUMP_PATH'),
+        'mysql_path' => env('DB_BACKUP_MYSQL_PATH'),
         'php_fallback' => filter_var(env('DB_BACKUP_PHP_FALLBACK', true), FILTER_VALIDATE_BOOLEAN),
+        'restore_timeout' => (int) env('DB_BACKUP_RESTORE_TIMEOUT', 3600),
+        'restore_upload_max_mb' => (int) env('DB_BACKUP_RESTORE_UPLOAD_MAX_MB', 512),
     ],
 
     'files' => [

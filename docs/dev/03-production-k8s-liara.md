@@ -120,6 +120,7 @@ php artisan shop:verify-storage
 - `LOG_PAYMENTS_DAYS=45` — نگه‌داری Monolog برای `payments-*.log`
 - `DB_BACKUP_DIRECTORY=/data/database-backups`
 - `FILES_BACKUP_DIRECTORY=/data/files-backups` — یک نسخه آخر (`FILES_BACKUP_KEEP=1`)؛ scheduler `shop:files-backup` روزانه؛ پنل `/admin/database-backups`
+- بازیابی دیتابیس از همان پنل: قبل از import یک بک‌آپ `pre-restore`؛ روی MySQL به `mysql-client` / `DB_BACKUP_MYSQL_PATH` نیاز است؛ تأیید با OTP پیامکی حساب ادمین (مثل `/admin/login`)
 
 **ادمین:** منوی بک‌آپ → زیرمنوی **لاگ** → «لاگ پرداخت» / «لاگ سیستم»؛ کلیک روی نام فایل یا ردیف = دانلود.
 

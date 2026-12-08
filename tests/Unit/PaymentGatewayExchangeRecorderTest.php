@@ -23,9 +23,11 @@ class PaymentGatewayExchangeRecorderTest extends TestCase
             'raw_response' => [],
         ]);
 
-        app(PaymentGatewayExchangeRecorder::class)->record(
+        app(PaymentGatewayExchangeRecorder::class)->recordHttp(
             $payment,
             'beta_credit_consume',
+            'POST',
+            'https://api.rb24.ir/beta/1.0/credit/0491523939/consume',
             [
                 'title' => 'فروش TEST',
                 'amount' => 1_000_000,
@@ -33,16 +35,23 @@ class PaymentGatewayExchangeRecorderTest extends TestCase
             ],
             ['status' => 4440, 'message' => 'wrong'],
             200,
+            '{"status":4440,"message":"wrong"}',
         );
 
         $payment->refresh();
         $exchange = $payment->raw_response['gateway_exchanges'][0];
 
-        $this->assertSame('***', $exchange['request']['otp']);
-        $this->assertSame(5, $exchange['request']['otp_digit_count']);
-        $this->assertSame(4440, $exchange['response']['status']);
-        $this->assertSame('beta_credit_consume', $payment->notes()->latest('id')->first()?->metadata['code']);
-        $this->assertArrayHasKey('request', $payment->notes()->latest('id')->first()?->metadata['context']);
-        $this->assertArrayHasKey('response', $payment->notes()->latest('id')->first()?->metadata['context']);
+        $this->assertSame('POST', $exchange['site_request']['method']);
+        $this->assertStringContainsString('/consume', $exchange['site_request']['url']);
+        $this->assertSame('***', $exchange['site_request']['body']['otp']);
+        $this->assertSame(5, $exchange['site_request']['body']['otp_digit_count']);
+        $this->assertStringContainsString('"amount":1000000', $exchange['site_request']['json']);
+        $this->assertSame(4440, $exchange['bank_response']['body']['status']);
+        $this->assertSame('{"status":4440,"message":"wrong"}', $exchange['bank_response']['json']);
+
+        $note = $payment->notes()->latest('id')->first();
+        $this->assertSame('beta_credit_consume', $note?->metadata['code']);
+        $this->assertArrayHasKey('site_request', $note?->metadata['context']);
+        $this->assertArrayHasKey('bank_response', $note?->metadata['context']);
     }
 }

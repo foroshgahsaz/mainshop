@@ -2,6 +2,7 @@
 
 namespace App\Services\Payment;
 
+use App\Models\Payment;
 use App\Support\ShopDate;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
@@ -12,6 +13,31 @@ use RuntimeException;
 
 class BetaApiClient
 {
+    /**
+     * @var list<array{payment: Payment, operation: string}>
+     */
+    protected array $exchangeCaptureStack = [];
+
+    public function __construct(
+        protected ?PaymentGatewayExchangeRecorder $gatewayExchanges = null,
+    ) {}
+
+    /**
+     * @template T
+     * @param  callable(): T  $callback
+     * @return T
+     */
+    public function runWithExchange(Payment $payment, string $operation, callable $callback): mixed
+    {
+        $this->exchangeCaptureStack[] = ['payment' => $payment, 'operation' => $operation];
+
+        try {
+            return $callback();
+        } finally {
+            array_pop($this->exchangeCaptureStack);
+        }
+    }
+
     /**
      * @param  array<string, mixed>  $config
      * @return array{0: Response, 1: array<string, mixed>}
@@ -284,10 +310,29 @@ class BetaApiClient
      */
     protected function post(array $config, string $path, array $body): array
     {
-        $response = $this->http($config)->post($this->apiBase($config).$path, $body);
+        $url = $this->apiBase($config).$path;
+        $response = $this->http($config)->post($url, $body);
         $data = $response->json();
+        $parsed = is_array($data) ? $data : [];
 
-        return [$response, is_array($data) ? $data : []];
+        $capture = $this->exchangeCaptureStack !== []
+            ? $this->exchangeCaptureStack[array_key_last($this->exchangeCaptureStack)]
+            : null;
+
+        if ($capture !== null && $this->gatewayExchanges instanceof PaymentGatewayExchangeRecorder) {
+            $this->gatewayExchanges->recordHttp(
+                $capture['payment'],
+                $capture['operation'],
+                'POST',
+                $url,
+                $body,
+                $parsed,
+                $response->status(),
+                (string) $response->body(),
+            );
+        }
+
+        return [$response, $parsed];
     }
 
     /**

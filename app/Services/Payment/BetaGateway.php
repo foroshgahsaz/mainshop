@@ -21,7 +21,6 @@ class BetaGateway implements PaymentGatewayInterface
         protected OrderActivityLogger $orderLog,
         protected SettingsService $settings,
         protected BetaOrderGatewayAudit $betaOrderAudit,
-        protected PaymentGatewayExchangeRecorder $gatewayExchanges,
     ) {}
 
     public function initiate(Payment $payment, Order $order): string
@@ -123,13 +122,10 @@ class BetaGateway implements PaymentGatewayInterface
         // مستند بتا: requestId فقط در consume (اختیاری) است؛ گذاشتن آن در credit/request OTP را بی‌اعتبار می‌کند.
         $body = $this->buildCreditRequestBody($title, $gatewayAmount, $installments, $normalizedMonth);
 
-        [$response, $data] = $this->api->creditRequest($config, $nationalCode, $body);
-        $this->gatewayExchanges->record(
+        [$response, $data] = $this->api->runWithExchange(
             $payment,
             'beta_credit_request',
-            $body,
-            $data,
-            $response->status()
+            fn () => $this->api->creditRequest($config, $nationalCode, $body),
         );
 
         $this->api->assertBusinessSuccess($response, $data, 'ارسال رمز یکبارمصرف بتا ناموفق بود.');
@@ -197,14 +193,10 @@ class BetaGateway implements PaymentGatewayInterface
 
         $consumeBody = array_merge($body, ['otp' => $otp]);
 
-        [$response, $data] = $this->api->creditConsume($config, $nationalCode, $consumeBody);
-
-        $this->gatewayExchanges->record(
+        [$response, $data] = $this->api->runWithExchange(
             $payment,
             'beta_credit_consume',
-            $consumeBody,
-            is_array($data) ? $data : ['_raw' => $data],
-            $response->status()
+            fn () => $this->api->creditConsume($config, $nationalCode, $consumeBody),
         );
 
         try {

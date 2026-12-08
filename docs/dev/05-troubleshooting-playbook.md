@@ -20,6 +20,21 @@ App\Models\User::where("is_sales_manager", true)->get(["id","phone"])->each(fn($
 
 ---
 
+## A.1 لینک‌های فروشگاه با `:6379` (پورت Redis)
+
+| علامت | علت | اقدام |
+|--------|-----|--------|
+| `https://www.example.ir:6379/categories/...` | `APP_URL` اشتباه (`:6379` = `REDIS_PORT`) یا کش صفحهٔ اصلی با URL قدیمی | پنل: `APP_URL=https://www.chinibazar.ir` **بدون پورت**؛ پاد: `php artisan config:clear && php artisan shop:deploy-recover`؛ ادمین **پاک کردن کش فروشگاه** یا `ShopCacheService::forgetHome()` |
+| بعد از اصلاح `.env` | `config:cache` هنوز مقدار قدیمی | `php artisan config:clear` سپس `config:cache` |
+
+```bash
+php artisan tinker --execute="dump(config('app.url'), url('/categories/test'));"
+```
+
+در production کد از `APP_URL` کانونیکال استفاده می‌کند و پورت `6379` را از URL عمومی حذف می‌کند.
+
+---
+
 ## B. Redis / 500 بعد از deploy
 
 ```bash

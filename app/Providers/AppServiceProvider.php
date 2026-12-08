@@ -137,12 +137,9 @@ class AppServiceProvider extends ServiceProvider
             config(['session.secure' => true]);
         }
 
-        if (! $this->app->runningInConsole() && request()->hasHeader('Host')) {
-            $scheme = $forceHttps || request()->isSecure()
-                ? 'https'
-                : request()->getScheme();
-
-            URL::forceRootUrl($scheme.'://'.request()->getHttpHost());
+        $rootUrl = $this->resolvePublicRootUrl($forceHttps);
+        if ($rootUrl !== null) {
+            URL::forceRootUrl($rootUrl);
         }
 
         if (! self::$storageDirectoriesEnsured) {
@@ -481,6 +478,59 @@ class AppServiceProvider extends ServiceProvider
         }
 
         return str_starts_with((string) config('app.url'), 'https://');
+    }
+
+    /**
+     * آدرس پایهٔ لینک‌های فروشگاه — در production از APP_URL؛ هرگز پورت Redis (6379) در URL عمومی نیست.
+     */
+    protected function resolvePublicRootUrl(bool $forceHttps): ?string
+    {
+        $configured = rtrim((string) config('app.url'), '/');
+
+        if ($this->app->environment('production') && $configured !== '') {
+            return $this->normalizePublicRootUrl($configured);
+        }
+
+        if ($this->app->runningInConsole() || ! request()->hasHeader('Host')) {
+            return $configured !== '' ? $this->normalizePublicRootUrl($configured) : null;
+        }
+
+        $scheme = $forceHttps || request()->isSecure()
+            ? 'https'
+            : request()->getScheme();
+
+        return $this->normalizePublicRootUrl($scheme.'://'.request()->getHost());
+    }
+
+    protected function normalizePublicRootUrl(string $url): string
+    {
+        $url = rtrim($url, '/');
+        $parts = parse_url($url);
+
+        if (! is_array($parts) || empty($parts['host'])) {
+            return $url;
+        }
+
+        $scheme = ($parts['scheme'] ?? 'https').'://';
+        $host = $parts['host'];
+        $port = isset($parts['port']) ? (int) $parts['port'] : null;
+
+        if ($port === 6379) {
+            $port = null;
+        }
+
+        if ($port === 443 && $scheme === 'https://') {
+            $port = null;
+        }
+
+        if ($port === 80 && $scheme === 'http://') {
+            $port = null;
+        }
+
+        $authority = $host.($port !== null ? ':'.$port : '');
+        $path = isset($parts['path']) ? rtrim($parts['path'], '/') : '';
+
+        return $scheme.$authority.$path;
     }
 
     protected function ensureWritableDirectory(string $path): void

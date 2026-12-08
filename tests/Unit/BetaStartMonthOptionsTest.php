@@ -9,7 +9,7 @@ class BetaStartMonthOptionsTest extends TestCase
 {
     public function test_parses_documented_date_validate_without_status(): void
     {
-        $client = new BetaApiClient;
+        $client = app(BetaApiClient::class);
 
         $options = $client->normalizeStartMonthOptions([
             'data' => [
@@ -32,7 +32,7 @@ class BetaStartMonthOptionsTest extends TestCase
 
     public function test_parses_compact_year_month_keys(): void
     {
-        $client = new BetaApiClient;
+        $client = app(BetaApiClient::class);
 
         $options = $client->normalizeStartMonthOptions([
             'status' => 200,
@@ -47,7 +47,7 @@ class BetaStartMonthOptionsTest extends TestCase
 
     public function test_fallback_returns_four_jalali_months(): void
     {
-        $client = new BetaApiClient;
+        $client = app(BetaApiClient::class);
         $options = $client->fallbackStartMonthOptions();
 
         $this->assertCount(4, $options);

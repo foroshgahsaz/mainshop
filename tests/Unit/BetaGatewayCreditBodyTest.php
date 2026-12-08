@@ -83,8 +83,37 @@ class BetaGatewayCreditBodyTest extends TestCase
             $data = $request->data();
 
             return isset($data['amount']) && (int) $data['amount'] === 4_612_280
-                && isset($data['requestId']) && $data['requestId'] !== '';
+                && ! array_key_exists('requestId', $data);
         });
+
+        $this->assertNotEmpty(data_get($payment->raw_response, 'beta.request_id'));
+    }
+
+    public function test_consume_does_not_add_request_id_when_absent_from_request_body(): void
+    {
+        app(SettingsService::class)->setMany('beta', [
+            'enabled' => true,
+            'api_key' => 'key',
+            'client_id' => 'terminal',
+            'client_secret' => 'secret',
+        ]);
+
+        $consumePayload = null;
+
+        Http::fake([
+            'api.rb24.ir/connect/token' => Http::response(['access_token' => 'tok', 'expires_in' => 3600], 200),
+            'api.rb24.ir/beta/1.0/credit/*/consume' => function ($request) use (&$consumePayload) {
+                $consumePayload = $request->data();
+
+                return Http::response(['status' => 200, 'data' => 1], 200);
+            },
+        ]);
+
+        $payment = $this->makePaymentWithBetaState();
+        app(BetaGateway::class)->verify($payment, '123456', 'confirm');
+
+        $this->assertIsArray($consumePayload);
+        $this->assertArrayNotHasKey('requestId', $consumePayload);
     }
 
     public function test_consume_failure_preserves_beta_state_in_verification_raw(): void

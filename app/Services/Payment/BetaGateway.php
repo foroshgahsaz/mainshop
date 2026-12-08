@@ -117,9 +117,11 @@ class BetaGateway implements PaymentGatewayInterface
             );
         }
 
+        unset($beta['otp_consume_failed_at']);
+
         $normalizedMonth = $this->api->normalizeYearMonthKey($startMonth) ?? $startMonth;
+        // مستند بتا: requestId فقط در consume (اختیاری) است؛ گذاشتن آن در credit/request OTP را بی‌اعتبار می‌کند.
         $body = $this->buildCreditRequestBody($title, $gatewayAmount, $installments, $normalizedMonth);
-        $body['requestId'] = $requestId;
 
         $this->audit->step(
             $payment,
@@ -202,17 +204,13 @@ class BetaGateway implements PaymentGatewayInterface
         }
 
         $consumeBody = array_merge($body, ['otp' => $otp]);
-        $requestId = trim((string) ($beta['request_id'] ?? ''));
-        if ($requestId !== '') {
-            $consumeBody['requestId'] = $requestId;
-        }
 
         $this->audit->step(
             $payment,
             PaymentAuditStep::GATEWAY_REQUEST,
             'beta_credit_consume',
             'ثبت نهایی فروش بتا (consume).',
-            ['request_id' => $consumeBody['requestId']]
+            ['request_id' => $consumeBody['requestId'] ?? $beta['request_id'] ?? null]
         );
 
         [$response, $data] = $this->api->creditConsume($config, $nationalCode, $consumeBody);
@@ -235,9 +233,12 @@ class BetaGateway implements PaymentGatewayInterface
 
             $payment->refresh();
             $existingRaw = is_array($payment->raw_response) ? $payment->raw_response : [];
+            $betaState = is_array($existingRaw['beta'] ?? null) ? $existingRaw['beta'] : [];
+            $betaState['otp_consume_failed_at'] = now()->toIso8601String();
 
             return GatewayVerificationResult::failed(
                 array_merge($existingRaw, [
+                    'beta' => $betaState,
                     'beta_consume_last' => is_array($data) ? $data : ['_raw' => $data],
                     'beta_consume_last_error' => $e->getMessage(),
                 ]),
@@ -374,6 +375,10 @@ class BetaGateway implements PaymentGatewayInterface
      */
     protected function otpResendBlocked(array $beta): bool
     {
+        if (($beta['otp_consume_failed_at'] ?? '') !== '') {
+            return false;
+        }
+
         $sentAt = (string) ($beta['otp_sent_at'] ?? '');
         if ($sentAt === '') {
             return false;

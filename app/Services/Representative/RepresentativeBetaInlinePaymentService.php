@@ -119,7 +119,11 @@ class RepresentativeBetaInlinePaymentService
         }
 
         if ($payment->status === Payment::STATUS_FAILED) {
-            $message = (string) data_get($payment->raw_response, 'beta_consume.message', 'رمز یکبارمصرف نامعتبر است.');
+            $message = (string) data_get(
+                $payment->raw_response,
+                'beta_consume_last.message',
+                data_get($payment->raw_response, 'beta_consume_last_error', 'رمز یکبارمصرف نامعتبر است.')
+            );
             $payment->update(['status' => Payment::STATUS_PENDING]);
 
             throw new RuntimeException($message !== '' ? $message : 'رمز یکبارمصرف نامعتبر است.');

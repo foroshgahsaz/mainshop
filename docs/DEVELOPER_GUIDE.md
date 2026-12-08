@@ -1439,6 +1439,7 @@ resources/views/layouts/shop.blade.php
 
 | تاریخ | توضیح |
 |-------|--------|
+| 2026-12-08 | بتا: رفع خطای هم‌خوانی مبلغ هنگام «ارسال رمز» — `gateway_amount` (ریال) در برابر `payment.amount` (تومان×۱۰) — [dev/07](dev/07-add-payment-gateway.md) |
 | 2026-12-08 | ویزارد/پیش‌فاکتور نماینده: ورودی **مبلغ نقدی** (بتا/داریک/ترکیبی)، اسکرول چرخ‌موس روی پنل جمع‌بندی؛ ادمین: ویرایش کوپن پیش‌فاکتور تا قبل از پرداخت — §9.5.1 |
 | 2026-12-06 | بتا نماینده: جریان یک‌جا در پیش‌فاکتور (استعلام+OTP در پنل، بدون پاپ‌آپ ویزارد و بدون `/payment/beta`) — `RepresentativeBetaInlinePaymentService` — [dev/07](dev/07-add-payment-gateway.md) |
 | 2026-12-06 | بتا نماینده: رفع ۵۰۰ پاپ‌آپ (`@disabled` Blade) و redirect تو در تو ویزارد؛ لاگ بانک روی `orders.beta_gateway_audit` — [dev/07](dev/07-add-payment-gateway.md) |

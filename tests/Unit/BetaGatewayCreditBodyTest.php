@@ -16,6 +16,75 @@ class BetaGatewayCreditBodyTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_send_sale_otp_accepts_gateway_amount_in_rial_when_payment_is_toman(): void
+    {
+        app(SettingsService::class)->setMany('beta', [
+            'enabled' => true,
+            'api_key' => 'key',
+            'client_id' => 'terminal',
+            'client_secret' => 'secret',
+            'installment_options' => json_encode([
+                ['installments' => 6, 'label' => '۶ قسط', 'enabled' => true],
+            ], JSON_UNESCAPED_UNICODE),
+        ]);
+
+        Http::fake([
+            'api.rb24.ir/connect/token' => Http::response([
+                'access_token' => 'tok',
+                'expires_in' => 3600,
+            ], 200),
+            'api.rb24.ir/beta/1.0/credit/*/request' => Http::response([
+                'status' => 200,
+                'message' => '',
+                'data' => true,
+            ], 200),
+        ]);
+
+        $customer = User::factory()->create(['national_code' => '0491523939']);
+        $order = Order::query()->create([
+            'user_id' => $customer->id,
+            'tracking_code' => 'ORD'.uniqid(),
+            'status' => 'pending',
+            'payment_method' => 'beta',
+            'total_amount' => 461_228,
+            'discount_amount' => 0,
+            'shipping_amount' => 0,
+            'final_amount' => 461_228,
+        ]);
+
+        $payment = Payment::query()->create([
+            'user_id' => $customer->id,
+            'order_id' => $order->id,
+            'gateway' => 'beta',
+            'amount' => 461_228,
+            'status' => Payment::STATUS_PENDING,
+            'tracking_code' => 'PAY'.uniqid(),
+            'raw_response' => [
+                'beta' => [
+                    'national_code' => '0491523939',
+                    'gateway_amount' => 4_612_280,
+                    'number_of_installments' => 6,
+                    'start_date_year_month' => '1405/09',
+                    'otp_sent' => false,
+                    'checkout_confirmed' => true,
+                ],
+            ],
+        ]);
+
+        app(BetaGateway::class)->sendSaleOtp($payment, [
+            'number_of_installments' => 6,
+            'start_date_year_month' => '1405/09',
+        ]);
+
+        $payment->refresh();
+        $this->assertTrue((bool) data_get($payment->raw_response, 'beta.otp_sent'));
+        Http::assertSent(function ($request) {
+            $data = $request->data();
+
+            return isset($data['amount']) && (int) $data['amount'] === 4_612_280;
+        });
+    }
+
     public function test_consume_sends_same_body_fields_as_request(): void
     {
         app(SettingsService::class)->setMany('beta', [

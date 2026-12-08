@@ -33,6 +33,12 @@
                     @endif
                 </div>
                 <p class="admin-order__note-body">{!! nl2br(e($note->message)) !!}</p>
+                @if(is_array($note->metadata) && $note->metadata !== [])
+                    <details class="admin-order__note-details">
+                        <summary>جزئیات فنی / پاسخ درگاه</summary>
+                        <pre class="admin-order__raw-json admin-order__raw-json--compact" dir="ltr">{{ json_encode($note->metadata, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) }}</pre>
+                    </details>
+                @endif
             </li>
         @empty
             <li class="admin-order__empty">هنوز یادداشتی ثبت نشده است.</li>

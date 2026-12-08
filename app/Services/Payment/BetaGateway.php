@@ -21,6 +21,7 @@ class BetaGateway implements PaymentGatewayInterface
         protected OrderActivityLogger $orderLog,
         protected SettingsService $settings,
         protected BetaOrderGatewayAudit $betaOrderAudit,
+        protected PaymentGatewayExchangeRecorder $gatewayExchanges,
     ) {}
 
     public function initiate(Payment $payment, Order $order): string
@@ -116,7 +117,9 @@ class BetaGateway implements PaymentGatewayInterface
             );
         }
 
-        $body = $this->buildCreditRequestBody($title, $gatewayAmount, $installments, $startMonth);
+        $normalizedMonth = $this->api->normalizeYearMonthKey($startMonth) ?? $startMonth;
+        $body = $this->buildCreditRequestBody($title, $gatewayAmount, $installments, $normalizedMonth);
+        $body['requestId'] = $requestId;
 
         $this->audit->step(
             $payment,
@@ -127,13 +130,24 @@ class BetaGateway implements PaymentGatewayInterface
         );
 
         [$response, $data] = $this->api->creditRequest($config, $nationalCode, $body);
+        $this->gatewayExchanges->record(
+            $payment,
+            'beta_credit_request',
+            $body,
+            $data,
+            $response->status()
+        );
+
         $this->api->assertBusinessSuccess($response, $data, 'ارسال رمز یکبارمصرف بتا ناموفق بود.');
+
+        $resolvedRequestId = $this->resolveRequestIdFromBankResponse($data) ?? $requestId;
 
         $payment->loadMissing('order');
         if ($payment->order) {
             $this->betaOrderAudit->record($payment->order, 'request', $body, $data, $payment);
         }
 
+        $payment->refresh();
         $payment->update([
             'raw_response' => array_merge(
                 is_array($payment->raw_response) ? $payment->raw_response : [],
@@ -142,9 +156,9 @@ class BetaGateway implements PaymentGatewayInterface
                         'otp_sent' => true,
                         'otp_sent_at' => now()->toIso8601String(),
                         'number_of_installments' => $installments,
-                        'start_date_year_month' => $startMonth,
+                        'start_date_year_month' => $normalizedMonth,
                         'title' => $title,
-                        'request_id' => $requestId,
+                        'request_id' => $resolvedRequestId,
                         'request_body' => $body,
                         'request_body_fingerprint' => $this->fingerprintCreditBody($body),
                     ]),
@@ -203,6 +217,14 @@ class BetaGateway implements PaymentGatewayInterface
 
         [$response, $data] = $this->api->creditConsume($config, $nationalCode, $consumeBody);
 
+        $this->gatewayExchanges->record(
+            $payment,
+            'beta_credit_consume',
+            $this->logSafeConsumeBody($consumeBody),
+            is_array($data) ? $data : ['_raw' => $data],
+            $response->status()
+        );
+
         try {
             $this->api->assertBusinessSuccess($response, $data, 'ثبت فروش بتا ناموفق بود.');
         } catch (RuntimeException $e) {
@@ -211,7 +233,16 @@ class BetaGateway implements PaymentGatewayInterface
                 $this->betaOrderAudit->record($payment->order, 'consume_failed', $consumeBody, $data, $payment);
             }
 
-            return GatewayVerificationResult::failed($data, $e->getMessage());
+            $payment->refresh();
+            $existingRaw = is_array($payment->raw_response) ? $payment->raw_response : [];
+
+            return GatewayVerificationResult::failed(
+                array_merge($existingRaw, [
+                    'beta_consume_last' => is_array($data) ? $data : ['_raw' => $data],
+                    'beta_consume_last_error' => $e->getMessage(),
+                ]),
+                $e->getMessage()
+            );
         }
 
         $payment->loadMissing('order');
@@ -240,6 +271,42 @@ class BetaGateway implements PaymentGatewayInterface
     protected function paymentAmountRial(Payment $payment): int
     {
         return AmountConverter::toGateway((int) $payment->amount, AmountConverter::UNIT_TOMAN);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    protected function resolveRequestIdFromBankResponse(array $data): ?string
+    {
+        $candidates = [
+            data_get($data, 'data.requestId'),
+            data_get($data, 'data.request_id'),
+            data_get($data, 'requestId'),
+            is_string(data_get($data, 'data')) ? data_get($data, 'data') : null,
+        ];
+
+        foreach ($candidates as $candidate) {
+            $id = trim((string) $candidate);
+            if ($id !== '' && strlen($id) >= 8) {
+                return $id;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $consumeBody
+     * @return array<string, mixed>
+     */
+    protected function logSafeConsumeBody(array $consumeBody): array
+    {
+        $safe = $consumeBody;
+        if (array_key_exists('otp', $safe)) {
+            $safe['otp'] = '***';
+        }
+
+        return $safe;
     }
 
     /**

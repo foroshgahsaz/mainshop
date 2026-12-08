@@ -779,6 +779,48 @@
     background: rgba(254, 243, 199, 0.25);
 }
 
+.database-backup-restore-card {
+    border: 2px solid rgba(220, 38, 38, 0.35);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    background: linear-gradient(135deg, rgba(220, 38, 38, 0.05), rgba(255, 255, 255, 0));
+}
+
+.database-backup-restore-upload {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    margin-top: 0.75rem;
+}
+
+.database-backup-restore-otp-card {
+    border: 2px solid rgba(37, 99, 235, 0.35);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    background: rgba(37, 99, 235, 0.04);
+}
+
+.database-backup-restore-otp-input {
+    width: 100%;
+    max-width: 14rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 1.125rem;
+    letter-spacing: 0.2em;
+    text-align: center;
+}
+
+.database-backup-badge--pre-restore {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.database-backup-row--pre-restore td {
+    background: rgba(219, 234, 254, 0.35);
+}
+
 .admin-payment-log-timeline__list {
     list-style: none;
     margin: 1rem 0 0;

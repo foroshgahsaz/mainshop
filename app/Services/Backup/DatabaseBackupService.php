@@ -16,6 +16,8 @@ class DatabaseBackupService
 
     public const KIND_SCHEDULED = 'scheduled';
 
+    public const KIND_PRE_RESTORE = 'pre-restore';
+
     public function backupDirectory(): string
     {
         return (string) config('backup.database.directory');
@@ -28,12 +30,17 @@ class DatabaseBackupService
 
     public function create(bool $manual = false): string
     {
+        return $this->createWithKind($manual ? self::KIND_MANUAL : self::KIND_SCHEDULED);
+    }
+
+    public function createWithKind(string $kind): string
+    {
         $this->ensureDirectory();
 
         $connection = (string) config('database.default');
         $driver = (string) config("database.connections.{$connection}.driver");
 
-        $basename = $this->buildBasename($driver, $manual ? self::KIND_MANUAL : self::KIND_SCHEDULED);
+        $basename = $this->buildBasename($driver, $kind);
         $targetPath = $this->backupDirectory().DIRECTORY_SEPARATOR.$basename;
 
         match ($driver) {
@@ -46,9 +53,56 @@ class DatabaseBackupService
             throw new RuntimeException('فایل بک‌آپ ایجاد نشد یا قابل خواندن نیست.');
         }
 
-        $this->pruneExcessBackups();
+        if ($kind !== self::KIND_PRE_RESTORE) {
+            $this->pruneExcessBackups();
+        }
 
         return $targetPath;
+    }
+
+    public function storeStagingRestoreUpload(string $sourcePath, string $originalBasename): string
+    {
+        $this->ensureDirectory();
+
+        $connection = (string) config('database.default');
+        $driver = (string) config("database.connections.{$connection}.driver");
+        $extension = in_array($driver, ['mysql', 'mariadb'], true) ? 'sql.gz' : 'sqlite.gz';
+
+        $original = strtolower(basename($originalBasename));
+        if (! str_ends_with($original, '.'.$extension)) {
+            throw new RuntimeException('پسوند فایل آپلود با نوع دیتابیس فعلی سازگار نیست.');
+        }
+
+        $timestamp = now()->timezone($this->displayTimezone())->format('Y-m-d-His');
+        $basename = "database-upload-{$timestamp}-restore.{$extension}";
+        $targetPath = $this->backupDirectory().DIRECTORY_SEPARATOR.$basename;
+
+        if (! @copy($sourcePath, $targetPath)) {
+            throw new RuntimeException('ذخیرهٔ فایل آپلود برای بازیابی ناموفق بود.');
+        }
+
+        $this->assertGzipArchive($targetPath);
+
+        return $basename;
+    }
+
+    public function isStagingUploadBasename(string $basename): bool
+    {
+        $basename = basename($basename);
+
+        return (bool) preg_match('/^database-upload-\d{4}-\d{2}-\d{2}-\d{6}-restore\.(sql\.gz|sqlite\.gz)$/', $basename);
+    }
+
+    public function resolveStagingUploadPath(string $basename): ?string
+    {
+        $basename = basename($basename);
+        if (! $this->isStagingUploadBasename($basename)) {
+            return null;
+        }
+
+        $path = $this->backupDirectory().DIRECTORY_SEPARATOR.$basename;
+
+        return is_readable($path) ? $path : null;
     }
 
     /**
@@ -139,6 +193,25 @@ class DatabaseBackupService
         return 'application/octet-stream';
     }
 
+    public function assertGzipArchive(string $path): void
+    {
+        if (! is_readable($path)) {
+            throw new RuntimeException('فایل بک‌آپ برای بازیابی قابل خواندن نیست.');
+        }
+
+        $handle = @fopen($path, 'rb');
+        if ($handle === false) {
+            throw new RuntimeException('باز کردن فایل بک‌آپ ناموفق بود.');
+        }
+
+        $magic = fread($handle, 2);
+        fclose($handle);
+
+        if ($magic !== "\x1f\x8b") {
+            throw new RuntimeException('فایل انتخاب‌شده یک آرشیو gzip معتبر نیست.');
+        }
+    }
+
     protected function ensureDirectory(): void
     {
         $dir = $this->backupDirectory();
@@ -161,11 +234,15 @@ class DatabaseBackupService
 
     protected function isBackupBasename(string $basename): bool
     {
-        return (bool) preg_match('/^database-\d{4}-\d{2}-\d{2}-\d{6}-(manual|scheduled)\.(sql\.gz|sqlite\.gz)$/', $basename);
+        return (bool) preg_match('/^database-\d{4}-\d{2}-\d{2}-\d{6}-(manual|scheduled|pre-restore)\.(sql\.gz|sqlite\.gz)$/', $basename);
     }
 
     protected function kindFromBasename(string $basename): string
     {
+        if (str_contains($basename, '-pre-restore.')) {
+            return self::KIND_PRE_RESTORE;
+        }
+
         if (str_contains($basename, '-manual.')) {
             return self::KIND_MANUAL;
         }
@@ -177,6 +254,7 @@ class DatabaseBackupService
     {
         return match ($kind) {
             self::KIND_MANUAL => 'دستی',
+            self::KIND_PRE_RESTORE => 'قبل از بازیابی',
             default => 'خودکار (عصر)',
         };
     }
@@ -204,6 +282,10 @@ class DatabaseBackupService
             ->values();
 
         foreach ($files->slice($keep) as $file) {
+            if ($this->kindFromBasename($file->getFilename()) === self::KIND_PRE_RESTORE) {
+                continue;
+            }
+
             @unlink($file->getPathname());
         }
     }

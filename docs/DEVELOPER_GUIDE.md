@@ -600,8 +600,12 @@ Order paid / partial paid → Notification + SMS
 | نوع طرح | تنظیم ادمین | رفتار ویزارد |
 |---------|-------------|--------------|
 | فقط نقدی (مثل دیبا) | فقط `cash_gateway` | کل مبلغ نقدی از همان درگاه |
-| فقط اعتباری | فقط `credit_gateway` | کل مبلغ اعتباری؛ تقسیم مجاز نیست |
-| ترکیبی | هر دو | مبلغ اعتبار + نقد چندمرحله‌ای |
+| فقط اعتباری | فقط `credit_gateway` | فیلد **مبلغ نقدی (ریال)** خالی = کل اعتباری؛ مقدار غیرصفر = ترکیبی |
+| ترکیبی / بتا / داریک | `credit_gateway` (+ اختیاری `cash_gateway`) | نماینده **مبلغ نقدی** وارد می‌کند؛ `proforma_planned_credit_amount` = نهایی − نقد؛ نقد پیش‌فرض سداد |
+
+**صفحه پیش‌فاکتور نماینده:** باکس برجسته پرداخت نقدی (سداد)، ویرایش مبلغ نقدی تا قبل از اولین پرداخت موفق.
+
+**ادمین سفارش** (`ViewOrder`): تا قبل از `hasSuccessfulPayment()`، `OrderAdminCouponService` — ویرایش/حذف کد تخفیف پیش‌فاکتور نماینده (`tests/Feature/OrderAdminCouponTest.php`).
 
 | مفهوم | جزئیات |
 |--------|--------|
@@ -1435,6 +1439,7 @@ resources/views/layouts/shop.blade.php
 
 | تاریخ | توضیح |
 |-------|--------|
+| 2026-12-08 | ویزارد/پیش‌فاکتور نماینده: ورودی **مبلغ نقدی** (بتا/داریک/ترکیبی)، اسکرول چرخ‌موس روی پنل جمع‌بندی؛ ادمین: ویرایش کوپن پیش‌فاکتور تا قبل از پرداخت — §9.5.1 |
 | 2026-12-06 | بتا نماینده: جریان یک‌جا در پیش‌فاکتور (استعلام+OTP در پنل، بدون پاپ‌آپ ویزارد و بدون `/payment/beta`) — `RepresentativeBetaInlinePaymentService` — [dev/07](dev/07-add-payment-gateway.md) |
 | 2026-12-06 | بتا نماینده: رفع ۵۰۰ پاپ‌آپ (`@disabled` Blade) و redirect تو در تو ویزارد؛ لاگ بانک روی `orders.beta_gateway_audit` — [dev/07](dev/07-add-payment-gateway.md) |
 | 2026-12-06 | بتا نماینده: استعلام `{credit, cellphone, nationalCode}`، ماه شروع از `date/validate` (بدون الزام status) + fallback شمسی، `startDate` در request — [dev/07](dev/07-add-payment-gateway.md) |

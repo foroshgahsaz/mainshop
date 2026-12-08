@@ -128,6 +128,12 @@ class CreditPlan extends Model
         return $this->filledCreditGateway() && $this->filledCashGateway();
     }
 
+    /** در ویزارد نماینده: ورود مبلغ نقدی (مابقی اعتبار) */
+    public function allowsRepresentativeCashPortion(): bool
+    {
+        return ! $this->isCashOnlyCheckout();
+    }
+
     public function isCashOnlyCheckout(): bool
     {
         return $this->filledCashGateway() && ! $this->filledCreditGateway();

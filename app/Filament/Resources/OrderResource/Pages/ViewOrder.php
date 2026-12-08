@@ -7,6 +7,7 @@ use App\Filament\Support\OrderDeleteActions;
 use App\Models\FreightCarrier;
 use App\Models\OrderNote;
 use App\Services\Order\OrderActivityLogger;
+use App\Services\Order\OrderAdminCouponService;
 use App\Services\Order\OrderService;
 use App\Services\Order\ShopOrderAdminService;
 use App\Models\Payment;
@@ -82,6 +83,8 @@ class ViewOrder extends ViewRecord
     public string $editAddressText = '';
 
     public string $editPostalCode = '';
+
+    public string $adminCouponCode = '';
 
     public function mount(int|string $record): void
     {
@@ -593,6 +596,55 @@ class ViewOrder extends ViewRecord
         return $this->getCanAdminEditShopInvoiceLinesProperty();
     }
 
+    public function getCanAdminEditCouponProperty(): bool
+    {
+        $order = $this->record;
+
+        return AdminAccess::canEditOrdersInAdmin()
+            && $order->isRepresentativeOrder()
+            && ($order->isDraft() || $order->isProforma())
+            && ! $order->hasSuccessfulPayment();
+    }
+
+    public function applyAdminCoupon(OrderAdminCouponService $coupons): void
+    {
+        if (! $this->canAdminEditCoupon) {
+            return;
+        }
+
+        $actor = auth()->user();
+        if ($actor === null) {
+            return;
+        }
+
+        try {
+            $coupons->apply($this->record->fresh(['coupon', 'items', 'invoiceLines', 'user']), trim($this->adminCouponCode), $actor);
+            $this->refreshRecord();
+            $this->syncFormFields();
+            Notification::make()->title('کد تخفیف اعمال شد')->success()->send();
+        } catch (ValidationException $e) {
+            throw $e;
+        }
+    }
+
+    public function removeAdminCoupon(OrderAdminCouponService $coupons): void
+    {
+        if (! $this->canAdminEditCoupon) {
+            return;
+        }
+
+        $actor = auth()->user();
+        if ($actor === null) {
+            return;
+        }
+
+        $coupons->remove($this->record->fresh(['coupon']), $actor);
+        $this->adminCouponCode = '';
+        $this->refreshRecord();
+        $this->syncFormFields();
+        Notification::make()->title('کد تخفیف حذف شد')->success()->send();
+    }
+
     protected function syncFormFields(): void
     {
         $this->editStatus = $this->record->status;
@@ -620,6 +672,8 @@ class ViewOrder extends ViewRecord
             ])
             ->values()
             ->all();
+
+        $this->adminCouponCode = (string) ($this->record->coupon?->code ?? '');
 
         if ($this->record->address) {
             $this->editReceiverName = (string) $this->record->address->receiver_name;

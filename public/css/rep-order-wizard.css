@@ -516,18 +516,19 @@
 }
 
 .rep-cash-pay-box {
-    margin: 1rem 0;
-    padding: 0.85rem;
-    border-radius: 0.65rem;
-    background: #fff;
-    border: 1px solid #e2e8f0;
+    margin: 1.25rem 0;
+    padding: 1.15rem 1.2rem;
+    border-radius: 0.85rem;
+    background: linear-gradient(135deg, #fffbeb 0%, #fff 55%);
+    border: 2px solid #f59e0b;
+    box-shadow: 0 8px 28px rgba(245, 158, 11, 0.18);
 }
 
 .rep-cash-pay-box__title {
     margin: 0 0 0.35rem;
-    font-size: 0.92rem;
-    font-weight: 700;
-    color: #334155;
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #b45309;
 }
 
 .rep-cash-pay-box__row {
@@ -1077,6 +1078,17 @@
 
 .rep-order-wizard--review .rep-wizard-stage--review {
     flex: 1 1 auto;
+    min-height: 0;
+    max-height: calc(100dvh - 11rem);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.rep-wizard-stage--review > .rep-wizard-panel {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
 }
 
 .rep-wizard-stage {
@@ -1161,7 +1173,11 @@
 .rep-wizard-panel__body--review {
     display: flex;
     flex-direction: column;
+    flex: 1 1 auto;
     min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: auto;
+    -webkit-overflow-scrolling: touch;
 }
 
 .rep-wizard-panel__body--review .rep-review-cta {

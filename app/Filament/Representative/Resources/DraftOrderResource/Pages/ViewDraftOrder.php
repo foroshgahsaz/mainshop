@@ -9,6 +9,7 @@ use App\Services\Representative\ProformaReservationRequestService;
 use App\Services\Representative\RepresentativeDraftOrderService;
 use App\Services\Payment\BetaInstallmentCatalog;
 use App\Services\Payment\BetaOrderGatewayAudit;
+use App\Services\Payment\BetaRepresentativeCashGateway;
 use App\Services\Payment\BetaRepresentativeCheckoutService;
 use App\Services\Payment\PaymentGatewayCatalog;
 use App\Models\Payment;
@@ -28,9 +29,9 @@ class ViewDraftOrder extends ViewRecord
 {
     public string $cashPayAmount = '';
 
-    public string $plannedCreditEditRial = '';
+    public string $plannedCashEditRial = '';
 
-    public ?int $plannedCreditEdit = null;
+    public ?int $plannedCashEdit = null;
 
     public bool $showDarikWalletModal = false;
 
@@ -96,10 +97,7 @@ class ViewDraftOrder extends ViewRecord
 
         app(RepresentativeDraftOrderService::class)->assertRepCanView($order, auth()->user());
 
-        $this->plannedCreditEdit = $order->proforma_planned_credit_amount !== null
-            ? (int) $order->proforma_planned_credit_amount
-            : null;
-        $this->plannedCreditEditRial = RialAmountInput::formatRialFromToman($this->plannedCreditEdit);
+        $this->syncPlannedCashEditFromOrder($order);
 
         $split = app(RepresentativeProformaSplitPayment::class);
         if ($order->canRepresentativePayProforma() && $split->usesSplitPlan($order)) {
@@ -114,10 +112,12 @@ class ViewDraftOrder extends ViewRecord
         }
     }
 
-    public function updatedPlannedCreditEditRial(string $value): void
+    public function updatedPlannedCashEditRial(string $value): void
     {
-        $this->plannedCreditEditRial = RialAmountInput::sanitizeFormattedInput($value);
-        $this->plannedCreditEdit = RialAmountInput::tomanFromInput($this->plannedCreditEditRial);
+        $this->plannedCashEditRial = RialAmountInput::sanitizeFormattedInput($value);
+        $this->plannedCashEdit = $this->plannedCashEditRial === ''
+            ? null
+            : RialAmountInput::tomanFromInput($this->plannedCashEditRial);
     }
 
     public function updatedCashPayAmount(string $value): void
@@ -600,8 +600,7 @@ class ViewDraftOrder extends ViewRecord
                 ->send();
 
             $this->record = $order->fresh(['payments', 'user', 'freightCarrier']);
-            $this->plannedCreditEdit = $plan['credit_toman'];
-            $this->plannedCreditEditRial = RialAmountInput::formatRialFromToman($plan['credit_toman']);
+            $this->syncPlannedCashEditFromOrder($order->fresh(['payments', 'user', 'freightCarrier', 'creditPlan']));
             $this->cashPayAmount = RialAmountInput::formatRialFromToman($plan['cash_remain_toman']);
 
             return;
@@ -803,19 +802,23 @@ class ViewDraftOrder extends ViewRecord
             return;
         }
 
-        $this->plannedCreditEdit = RialAmountInput::tomanFromInput($this->plannedCreditEditRial);
-        $credit = $this->plannedCreditEdit;
+        $cash = $this->plannedCashEditRial === ''
+            ? 0
+            : (int) (RialAmountInput::tomanFromInput($this->plannedCashEditRial) ?? 0);
         $final = (int) $order->final_amount;
 
         try {
             \App\Support\OrderProformaSplitColumns::ensureAvailable();
 
-            if ($credit !== null && $credit > 0 && $credit < $final) {
-                $split = app(RepresentativeProformaSplitPayment::class);
+            $split = app(RepresentativeProformaSplitPayment::class);
+            $plan = $order->creditPlan;
+
+            if ($cash > 0 && $cash < $final) {
+                $credit = $final - $cash;
                 $split->assertPlanAmounts($final, $credit);
-                $plan = $order->creditPlan;
                 $cashGw = $order->proforma_cash_gateway
                     ?: $plan?->cash_gateway
+                    ?: app(BetaRepresentativeCashGateway::class)->resolve($order)
                     ?: $split->cashGateway($order);
                 $payload = [
                     'proforma_planned_credit_amount' => $credit,
@@ -830,10 +833,10 @@ class ViewDraftOrder extends ViewRecord
                     'proforma_planned_credit_amount' => null,
                     'proforma_cash_gateway' => null,
                 ];
-                if ($order->creditPlan?->cash_gateway && ($credit === null || $credit <= 0)) {
+                if ($cash >= $final && $order->creditPlan?->cash_gateway) {
                     $payload['payment_method'] = (string) $order->creditPlan->cash_gateway;
-                } elseif ($order->creditPlan?->credit_gateway && $credit !== null && $credit >= $final) {
-                    $payload['payment_method'] = (string) $order->creditPlan->credit_gateway;
+                } elseif ($plan?->credit_gateway) {
+                    $payload['payment_method'] = (string) $plan->credit_gateway;
                 }
                 $order->update($payload);
             }
@@ -844,5 +847,29 @@ class ViewDraftOrder extends ViewRecord
         }
 
         $this->record = $order->fresh(['payments', 'user', 'freightCarrier']);
+    }
+
+    private function syncPlannedCashEditFromOrder(Order $order): void
+    {
+        $split = app(RepresentativeProformaSplitPayment::class);
+        $final = (int) $order->final_amount;
+
+        if ($split->usesSplitPlan($order)) {
+            $cash = (int) $split->plannedCashAmount($order);
+            $this->plannedCashEdit = $cash > 0 ? $cash : null;
+            $this->plannedCashEditRial = $cash > 0
+                ? RialAmountInput::formatRialFromToman($cash)
+                : '';
+
+            return;
+        }
+
+        $this->plannedCashEdit = null;
+        $this->plannedCashEditRial = '';
+
+        if ($order->creditPlan?->isCashOnlyCheckout() && $final > 0) {
+            $this->plannedCashEdit = $final;
+            $this->plannedCashEditRial = RialAmountInput::formatRialFromToman($final);
+        }
     }
 }

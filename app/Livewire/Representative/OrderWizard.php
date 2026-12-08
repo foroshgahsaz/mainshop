@@ -81,11 +81,16 @@ class OrderWizard extends Component
 
     public string $paymentGateway = '';
 
-    /** مبلغ اعتباری (تومان) — سهم اعتبار طرح روی این پیش‌فاکتور */
+    /** سهم اعتبار (تومان) — از روی مبلغ نقدی محاسبه می‌شود */
     public ?int $plannedCreditAmount = null;
 
-    /** نمایش ورودی اعتبار به ریال با جداکننده */
+    /** @deprecated UI uses plannedCashRial */
     public string $plannedCreditRial = '';
+
+    /** مبلغ نقدی (تومان) که نماینده در ویزارد وارد می‌کند */
+    public ?int $plannedCashAmount = null;
+
+    public string $plannedCashRial = '';
 
     /** مبلغ پرداخت نقدی اول (ریال) — پس از ثبت پیش‌فاکتور به درگاه می‌رود */
     public string $cashPayRial = '';
@@ -517,7 +522,7 @@ class OrderWizard extends Component
 
     public function finishDraft(): void
     {
-        $this->syncPlannedCreditFromRialInput();
+        $this->syncPlannedCashFromRialInput();
 
         if ($this->paymentGateway === 'darik' && ! $this->customerHasValidDarikCode()) {
             $this->openDarikWizardModal();
@@ -577,7 +582,7 @@ class OrderWizard extends Component
 
     public function finishDraftAndPayCash(): void
     {
-        $this->syncPlannedCreditFromRialInput();
+        $this->syncPlannedCashFromRialInput();
 
         if (! $this->persistLineQuantities() || ! $this->persistFulfillment()) {
             return;
@@ -732,7 +737,11 @@ class OrderWizard extends Component
         if ($plan->isCashOnlyCheckout()) {
             $this->plannedCreditAmount = null;
             $this->plannedCreditRial = '';
+            $this->plannedCashAmount = null;
+            $this->plannedCashRial = '';
         }
+
+        $this->ensureCashGatewayForPlan($plan);
 
         if ($creditGw !== 'beta') {
             $this->betaCheckoutConfigured = false;
@@ -1418,10 +1427,21 @@ class OrderWizard extends Component
             $this->paymentGateway = '';
             $this->cashGateway = '';
         }
-        $this->plannedCreditAmount = $order->proforma_planned_credit_amount !== null
+        $finalAmount = (int) $order->final_amount;
+        $storedCredit = $order->proforma_planned_credit_amount !== null
             ? (int) $order->proforma_planned_credit_amount
             : null;
-        $this->plannedCreditRial = RialAmountInput::formatRialFromToman($this->plannedCreditAmount);
+        $this->plannedCreditAmount = $storedCredit;
+
+        if ($storedCredit !== null && $storedCredit > 0 && $storedCredit < $finalAmount) {
+            $cashTomans = $finalAmount - $storedCredit;
+            $this->plannedCashAmount = $cashTomans;
+            $this->plannedCashRial = RialAmountInput::formatRialFromToman($cashTomans);
+        } else {
+            $this->plannedCashAmount = null;
+            $this->plannedCashRial = '';
+        }
+        $this->plannedCreditRial = '';
         if ($this->cashGateway === '') {
             $this->cashGateway = (string) ($order->proforma_cash_gateway ?: '');
         }
@@ -1440,10 +1460,12 @@ class OrderWizard extends Component
         return app(RepresentativeDraftCouponService::class)->couponDiscountAmount($order);
     }
 
-    public function updatedPlannedCreditRial(string $value): void
+    public function updatedPlannedCashRial(string $value): void
     {
-        $this->plannedCreditRial = RialAmountInput::sanitizeFormattedInput($value);
-        $this->plannedCreditAmount = RialAmountInput::tomanFromInput($this->plannedCreditRial);
+        $this->plannedCashRial = RialAmountInput::sanitizeFormattedInput($value);
+        $this->plannedCashAmount = $this->plannedCashRial === ''
+            ? null
+            : RialAmountInput::tomanFromInput($this->plannedCashRial);
     }
 
     public function updatedCashPayRial(string $value): void
@@ -1451,15 +1473,53 @@ class OrderWizard extends Component
         $this->cashPayRial = RialAmountInput::sanitizeFormattedInput($value);
     }
 
-    private function syncPlannedCreditFromRialInput(): void
+    private function syncPlannedCashFromRialInput(): void
     {
-        if ($this->plannedCreditRial === '') {
-            $this->plannedCreditAmount = null;
+        if ($this->plannedCashRial === '') {
+            $this->plannedCashAmount = null;
 
             return;
         }
 
-        $this->plannedCreditAmount = RialAmountInput::tomanFromInput($this->plannedCreditRial);
+        $this->plannedCashAmount = RialAmountInput::tomanFromInput($this->plannedCashRial);
+    }
+
+    private function resolvePlannedCreditTomans(int $finalAmount): ?int
+    {
+        $cash = $this->plannedCashAmount;
+
+        if ($cash === null || $cash <= 0) {
+            return null;
+        }
+
+        if ($cash >= $finalAmount) {
+            return 0;
+        }
+
+        return $finalAmount - $cash;
+    }
+
+    protected function ensureCashGatewayForPlan(CreditPlan $plan): void
+    {
+        if ($this->cashGateway !== '') {
+            return;
+        }
+
+        if ($plan->filledCashGateway()) {
+            $this->cashGateway = (string) $plan->cash_gateway;
+
+            return;
+        }
+
+        if (! $plan->filledCreditGateway()) {
+            return;
+        }
+
+        $order = $this->draftOrder;
+        $resolver = app(BetaRepresentativeCashGateway::class);
+        if (in_array((string) $plan->credit_gateway, ['beta', 'darik'], true)) {
+            $this->cashGateway = $resolver->resolve($order);
+        }
     }
 
     #[Computed]
@@ -1503,7 +1563,7 @@ class OrderWizard extends Component
         $this->resetErrorBag('freight_carrier_id');
         $this->resetErrorBag('payment_gateway');
         $this->resetErrorBag('credit_plan_id');
-        $this->resetErrorBag('planned_credit');
+        $this->resetErrorBag('planned_cash');
 
         if ($this->freightCarrierId === null) {
             $this->addError('freight_carrier_id', 'باربری را انتخاب کنید.');
@@ -1525,48 +1585,51 @@ class OrderWizard extends Component
             return false;
         }
 
-        $plan = CreditPlan::query()->find($this->creditPlanId);
-        $creditAmount = $this->plannedCreditAmount;
-        $finalAmount = (int) $order->fresh()->final_amount;
+        $this->syncPlannedCashFromRialInput();
 
-        if ($plan?->isCashOnlyCheckout()) {
-            // طرح فقط‌نقدی (مثل دیبا): کل مبلغ از درگاه نقدی
+        $plan = CreditPlan::query()->find($this->creditPlanId);
+        $finalAmount = (int) $order->fresh()->final_amount;
+        $cashAmount = $this->plannedCashAmount;
+
+        if ($plan === null) {
+            $this->addError('credit_plan_id', 'طرح پرداخت یافت نشد.');
+
+            return false;
+        }
+
+        $this->ensureCashGatewayForPlan($plan);
+
+        if ($cashAmount !== null && $cashAmount > $finalAmount) {
+            $this->addError('planned_cash', 'مبلغ نقدی نمی‌تواند بیشتر از مبلغ نهایی پیش‌فاکتور باشد.');
+
+            return false;
+        }
+
+        if ($plan->isCashOnlyCheckout()) {
             $creditAmount = null;
             $paymentGateway = $this->cashGateway !== '' ? $this->cashGateway : $this->paymentGateway;
-        } elseif ($plan?->isCreditOnlyCheckout() && $this->paymentGateway === 'beta' && $creditAmount !== null && $creditAmount > 0 && $creditAmount < $finalAmount) {
-            $paymentGateway = 'beta';
+        } elseif ($cashAmount !== null && $cashAmount > 0 && $cashAmount >= $finalAmount) {
             if ($this->cashGateway === '') {
-                $this->cashGateway = app(BetaRepresentativeCashGateway::class)->resolve($order);
-            }
-        } elseif ($plan?->isCreditOnlyCheckout()) {
-            // طرح فقط‌اعتباری: تقسیم مجاز نیست (به‌جز بتا پس از استعلام)
-            if ($creditAmount !== null && $creditAmount > 0 && $creditAmount < $finalAmount) {
-                $this->addError('planned_credit', 'این طرح فقط درگاه اعتباری دارد؛ پرداخت ترکیبی ممکن نیست.');
-
-                return false;
-            }
-            $creditAmount = null;
-            $paymentGateway = $this->paymentGateway;
-        } elseif ($creditAmount === null || $creditAmount <= 0) {
-            // ترکیبی ولی تمام‌نقدی
-            if ($this->cashGateway === '') {
-                $this->addError('credit_plan_id', 'برای پرداخت نقدی، درگاه نقدی طرح را در ادمین تنظیم کنید.');
+                $this->addError('credit_plan_id', 'درگاه نقدی برای این طرح فعال نیست.');
 
                 return false;
             }
             $creditAmount = null;
             $paymentGateway = $this->cashGateway;
-        } elseif ($creditAmount >= $finalAmount) {
-            $creditAmount = $finalAmount;
-            $paymentGateway = $this->paymentGateway;
-        } else {
+        } elseif ($cashAmount !== null && $cashAmount > 0 && $cashAmount < $finalAmount) {
             if ($this->cashGateway === '') {
-                $this->addError('credit_plan_id', 'برای پرداخت ترکیبی، درگاه نقدی طرح را در ادمین تنظیم کنید.');
+                $this->addError('credit_plan_id', 'برای پرداخت ترکیبی، درگاه نقدی (مثلاً سداد) لازم است.');
 
                 return false;
             }
+            $creditAmount = $finalAmount - $cashAmount;
+            $paymentGateway = $this->paymentGateway;
+        } else {
+            $creditAmount = null;
             $paymentGateway = $this->paymentGateway;
         }
+
+        $this->plannedCreditAmount = $creditAmount;
 
         try {
             app(RepresentativeDraftOrderService::class)->syncFulfillment(

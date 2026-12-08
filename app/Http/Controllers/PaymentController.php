@@ -231,7 +231,7 @@ class PaymentController extends Controller
             'otp.required' => 'رمز یکبارمصرف را وارد کنید.',
         ]);
 
-        $otp = preg_replace('/\D+/', '', (string) $validated['otp']) ?? '';
+        $otp = \App\Support\BetaOtpInput::normalize((string) $validated['otp']);
 
         return $this->processBetaVerification($payment, $otp);
     }

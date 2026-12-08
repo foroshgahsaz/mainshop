@@ -175,11 +175,23 @@ class BetaRepresentativeCheckoutService
 
     public function formatRialDefaultForOrder(Order $order, int $remainingCreditTomans, ?int $availableRial): string
     {
-        $rial = max(0, $remainingCreditTomans) * 10;
-        if ($availableRial !== null && $availableRial > 0) {
-            $rial = min($rial, $availableRial);
+        return number_format($this->maxSaleAmountRial($remainingCreditTomans, $availableRial));
+    }
+
+    public function maxSaleAmountRial(int $remainingCreditTomans, ?int $inquiryAvailableRial): int
+    {
+        $max = max(0, $remainingCreditTomans) * 10;
+        if ($inquiryAvailableRial !== null && $inquiryAvailableRial > 0) {
+            $max = min($max, $inquiryAvailableRial);
         }
 
-        return number_format($rial);
+        return $max;
+    }
+
+    public function clampSaleAmountRial(int $saleRial, int $remainingCreditTomans, ?int $inquiryAvailableRial): int
+    {
+        $max = $this->maxSaleAmountRial($remainingCreditTomans, $inquiryAvailableRial);
+
+        return min(max(0, $saleRial), $max);
     }
 }

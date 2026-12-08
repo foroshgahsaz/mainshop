@@ -7,6 +7,7 @@ use App\Models\Payment;
 use App\Rules\IranianNationalCode;
 use App\Services\Order\OrderActivityLogger;
 use App\Services\Settings\SettingsService;
+use App\Support\BetaOtpInput;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -96,19 +97,25 @@ class BetaGateway implements PaymentGatewayInterface
 
         $title = $this->saleTitle($payment, $config);
         $gatewayAmount = (int) ($beta['gateway_amount'] ?? AmountConverter::toGateway((int) $payment->amount, AmountConverter::UNIT_RIAL));
-        $requestId = (string) Str::uuid();
 
-        $body = [
-            'title' => $title,
-            'amount' => $gatewayAmount,
-            'numberOfInstallments' => $installments,
-            'startDateYearMonth' => $startMonth,
-        ];
-
-        $startDate = $this->api->startDateIsoForYearMonth($startMonth);
-        if ($startDate !== null) {
-            $body['startDate'] = $startDate;
+        if ($gatewayAmount !== AmountConverter::toGateway((int) $payment->amount, AmountConverter::UNIT_RIAL)) {
+            throw new RuntimeException(
+                'مبلغ فروش بتا با مبلغ پرداخت سفارش هم‌خوان نیست. مودال را ببندید و دوباره با مبلغ صحیح (ریال) تلاش کنید.'
+            );
         }
+
+        $requestId = trim((string) ($beta['request_id'] ?? ''));
+        if ($requestId === '') {
+            $requestId = (string) Str::uuid();
+        }
+
+        if (($beta['otp_sent'] ?? false) && $this->otpResendBlocked($beta)) {
+            throw new RuntimeException(
+                'رمز یکبارمصرف قبلی هنوز معتبر است (حدود ۲ دقیقه). همان رمز را وارد کنید یا تا پایان اعتبار صبر کنید.'
+            );
+        }
+
+        $body = $this->buildCreditRequestBody($title, $gatewayAmount, $installments, $startMonth);
 
         $this->audit->step(
             $payment,
@@ -138,6 +145,7 @@ class BetaGateway implements PaymentGatewayInterface
                         'title' => $title,
                         'request_id' => $requestId,
                         'request_body' => $body,
+                        'request_body_fingerprint' => $this->fingerprintCreditBody($body),
                     ]),
                     'beta_request' => $data,
                 ]
@@ -153,11 +161,12 @@ class BetaGateway implements PaymentGatewayInterface
             return GatewayVerificationResult::canceled(null, 'انصراف از پرداخت بتا');
         }
 
-        $otp = preg_replace('/\D+/', '', $authority) ?? '';
+        $otp = BetaOtpInput::normalize($authority);
         if ($otp === '') {
             return GatewayVerificationResult::failed(null, 'رمز یکبارمصرف بتا را وارد کنید.');
         }
 
+        $payment = $payment->fresh() ?? $payment;
         $config = $this->settings->beta();
         $beta = data_get($payment->raw_response, 'beta', []);
 
@@ -172,10 +181,16 @@ class BetaGateway implements PaymentGatewayInterface
             return GatewayVerificationResult::failed(null, 'اطلاعات ثبت فروش بتا ناقص است.');
         }
 
-        $consumeBody = array_merge($body, [
-            'otp' => $otp,
-            'requestId' => (string) ($beta['request_id'] ?? Str::uuid()),
-        ]);
+        $fingerprint = (string) ($beta['request_body_fingerprint'] ?? '');
+        if ($fingerprint !== '' && $fingerprint !== $this->fingerprintCreditBody($body)) {
+            return GatewayVerificationResult::failed(null, 'اطلاعات ثبت فروش بتا با زمان ارسال رمز یکسان نیست. دوباره «ارسال رمز» بزنید.');
+        }
+
+        $consumeBody = array_merge($body, ['otp' => $otp]);
+        $requestId = trim((string) ($beta['request_id'] ?? ''));
+        if ($requestId !== '') {
+            $consumeBody['requestId'] = $requestId;
+        }
 
         $this->audit->step(
             $payment,
@@ -246,5 +261,54 @@ class BetaGateway implements PaymentGatewayInterface
                 throw new RuntimeException('تنظیمات درگاه بتا (API Key / OAuth) ناقص است.');
             }
         }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function buildCreditRequestBody(string $title, int $gatewayAmount, int $installments, string $startMonth): array
+    {
+        $body = [
+            'title' => $title,
+            'amount' => $gatewayAmount,
+            'numberOfInstallments' => $installments,
+            'startDateYearMonth' => $startMonth,
+        ];
+
+        $startDate = $this->api->startDateIsoForYearMonth($startMonth);
+        if ($startDate !== null) {
+            $body['startDate'] = $startDate;
+        }
+
+        return $body;
+    }
+
+    /**
+     * @param  array<string, mixed>  $body
+     */
+    protected function fingerprintCreditBody(array $body): string
+    {
+        ksort($body);
+
+        return hash('sha256', json_encode($body, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * @param  array<string, mixed>  $beta
+     */
+    protected function otpResendBlocked(array $beta): bool
+    {
+        $sentAt = (string) ($beta['otp_sent_at'] ?? '');
+        if ($sentAt === '') {
+            return false;
+        }
+
+        try {
+            $elapsed = now()->diffInSeconds(\Illuminate\Support\Carbon::parse($sentAt));
+        } catch (\Throwable) {
+            return false;
+        }
+
+        return $elapsed < 120;
     }
 }

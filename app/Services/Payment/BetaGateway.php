@@ -40,7 +40,7 @@ class BetaGateway implements PaymentGatewayInterface
             throw new RuntimeException('کد ملی مشتری برای پرداخت اقساطی بتا الزامی است.');
         }
 
-        $gatewayAmount = AmountConverter::toGateway((int) $payment->amount, AmountConverter::UNIT_RIAL);
+        $gatewayAmount = $this->paymentAmountRial($payment);
 
         $betaState = [
             'national_code' => $nationalCode,
@@ -96,9 +96,10 @@ class BetaGateway implements PaymentGatewayInterface
         }
 
         $title = $this->saleTitle($payment, $config);
-        $gatewayAmount = (int) ($beta['gateway_amount'] ?? AmountConverter::toGateway((int) $payment->amount, AmountConverter::UNIT_RIAL));
+        $expectedRial = $this->paymentAmountRial($payment);
+        $gatewayAmount = (int) ($beta['gateway_amount'] ?? $expectedRial);
 
-        if ($gatewayAmount !== AmountConverter::toGateway((int) $payment->amount, AmountConverter::UNIT_RIAL)) {
+        if ($gatewayAmount !== $expectedRial) {
             throw new RuntimeException(
                 'مبلغ فروش بتا با مبلغ پرداخت سفارش هم‌خوان نیست. مودال را ببندید و دوباره با مبلغ صحیح (ریال) تلاش کنید.'
             );
@@ -221,7 +222,7 @@ class BetaGateway implements PaymentGatewayInterface
         $orderId = data_get($data, 'data');
         $txn = is_scalar($orderId) ? (string) $orderId : '';
 
-        $paidAmount = AmountConverter::fromGateway((int) ($body['amount'] ?? 0), AmountConverter::UNIT_RIAL);
+        $paidAmount = AmountConverter::fromGateway((int) ($body['amount'] ?? 0), AmountConverter::UNIT_TOMAN);
 
         return GatewayVerificationResult::success(
             $txn !== '' ? $txn : (string) ($beta['request_id'] ?? ''),
@@ -231,6 +232,14 @@ class BetaGateway implements PaymentGatewayInterface
             ),
             $paidAmount > 0 ? $paidAmount : null
         );
+    }
+
+    /**
+     * مبلغ پرداخت در سیستم همیشه تومان است؛ بتا مبلغ فروش را به ریال می‌گیرد.
+     */
+    protected function paymentAmountRial(Payment $payment): int
+    {
+        return AmountConverter::toGateway((int) $payment->amount, AmountConverter::UNIT_TOMAN);
     }
 
     /**

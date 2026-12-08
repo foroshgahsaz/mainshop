@@ -78,11 +78,40 @@ class BetaGatewayCreditBodyTest extends TestCase
 
         $payment->refresh();
         $this->assertTrue((bool) data_get($payment->raw_response, 'beta.otp_sent'));
+        $this->assertNotEmpty(data_get($payment->raw_response, 'gateway_exchanges'));
         Http::assertSent(function ($request) {
             $data = $request->data();
 
-            return isset($data['amount']) && (int) $data['amount'] === 4_612_280;
+            return isset($data['amount']) && (int) $data['amount'] === 4_612_280
+                && isset($data['requestId']) && $data['requestId'] !== '';
         });
+    }
+
+    public function test_consume_failure_preserves_beta_state_in_verification_raw(): void
+    {
+        app(SettingsService::class)->setMany('beta', [
+            'enabled' => true,
+            'api_key' => 'key',
+            'client_id' => 'terminal',
+            'client_secret' => 'secret',
+        ]);
+
+        Http::fake([
+            'api.rb24.ir/connect/token' => Http::response(['access_token' => 'tok', 'expires_in' => 3600], 200),
+            'api.rb24.ir/beta/1.0/credit/*/consume' => Http::response([
+                'status' => 4440,
+                'message' => 'رمز یکبارمصرف اشتباه است',
+            ], 200),
+        ]);
+
+        $payment = $this->makePaymentWithBetaState();
+        $result = app(BetaGateway::class)->verify($payment, '123456', 'confirm');
+
+        $this->assertFalse($result->successful);
+        $this->assertIsArray($result->raw);
+        $this->assertArrayHasKey('beta', $result->raw);
+        $this->assertArrayHasKey('beta_consume_last', $result->raw);
+        $this->assertNotEmpty(data_get($payment->fresh()->raw_response, 'gateway_exchanges'));
     }
 
     public function test_consume_sends_same_body_fields_as_request(): void

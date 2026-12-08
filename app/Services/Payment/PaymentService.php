@@ -264,7 +264,10 @@ class PaymentService
                 $previous = $locked->status;
                 $locked->update([
                     'status' => Payment::STATUS_CANCELED,
-                    'raw_response' => $result->raw,
+                    'raw_response' => $this->mergePaymentRawResponse(
+                        is_array($locked->raw_response) ? $locked->raw_response : [],
+                        $result->raw
+                    ),
                 ]);
 
                 $this->paymentLog->statusChanged($locked->fresh(), $previous, Payment::STATUS_CANCELED, $result->message);
@@ -285,7 +288,10 @@ class PaymentService
                 $previous = $locked->status;
                 $locked->update([
                     'status' => Payment::STATUS_FAILED,
-                    'raw_response' => $result->raw,
+                    'raw_response' => $this->mergePaymentRawResponse(
+                        is_array($locked->raw_response) ? $locked->raw_response : [],
+                        $result->raw
+                    ),
                 ]);
 
                 $this->paymentLog->statusChanged($locked->fresh(), $previous, Payment::STATUS_FAILED, $result->message);
@@ -328,7 +334,10 @@ class PaymentService
                 'amount' => $captured,
                 'paid_at' => now(),
                 'card_number' => $result->cardPan,
-                'raw_response' => $result->raw,
+                'raw_response' => $this->mergePaymentRawResponse(
+                    is_array($locked->raw_response) ? $locked->raw_response : [],
+                    $result->raw
+                ),
             ]);
 
             $locked = $locked->fresh();
@@ -437,5 +446,17 @@ class PaymentService
             0,
             $e
         );
+    }
+
+    /**
+     * @param  array<string, mixed>  $existing
+     */
+    protected function mergePaymentRawResponse(array $existing, mixed $incoming): array
+    {
+        if (! is_array($incoming) || $incoming === []) {
+            return $existing;
+        }
+
+        return array_merge($existing, $incoming);
     }
 }

@@ -123,14 +123,6 @@ class BetaGateway implements PaymentGatewayInterface
         // مستند بتا: requestId فقط در consume (اختیاری) است؛ گذاشتن آن در credit/request OTP را بی‌اعتبار می‌کند.
         $body = $this->buildCreditRequestBody($title, $gatewayAmount, $installments, $normalizedMonth);
 
-        $this->audit->step(
-            $payment,
-            PaymentAuditStep::GATEWAY_REQUEST,
-            'beta_credit_request',
-            'درخواست OTP ثبت فروش بتا.',
-            $body
-        );
-
         [$response, $data] = $this->api->creditRequest($config, $nationalCode, $body);
         $this->gatewayExchanges->record(
             $payment,
@@ -205,20 +197,12 @@ class BetaGateway implements PaymentGatewayInterface
 
         $consumeBody = array_merge($body, ['otp' => $otp]);
 
-        $this->audit->step(
-            $payment,
-            PaymentAuditStep::GATEWAY_REQUEST,
-            'beta_credit_consume',
-            'ثبت نهایی فروش بتا (consume).',
-            ['request_id' => $consumeBody['requestId'] ?? $beta['request_id'] ?? null]
-        );
-
         [$response, $data] = $this->api->creditConsume($config, $nationalCode, $consumeBody);
 
         $this->gatewayExchanges->record(
             $payment,
             'beta_credit_consume',
-            $this->logSafeConsumeBody($consumeBody),
+            $consumeBody,
             is_array($data) ? $data : ['_raw' => $data],
             $response->status()
         );
@@ -294,20 +278,6 @@ class BetaGateway implements PaymentGatewayInterface
         }
 
         return null;
-    }
-
-    /**
-     * @param  array<string, mixed>  $consumeBody
-     * @return array<string, mixed>
-     */
-    protected function logSafeConsumeBody(array $consumeBody): array
-    {
-        $safe = $consumeBody;
-        if (array_key_exists('otp', $safe)) {
-            $safe['otp'] = '***';
-        }
-
-        return $safe;
     }
 
     /**

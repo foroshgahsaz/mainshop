@@ -9,6 +9,10 @@ use App\Models\Payment;
  */
 class PaymentGatewayExchangeRecorder
 {
+    public function __construct(
+        protected PaymentAuditLogger $audit,
+    ) {}
+
     /**
      * @param  array<string, mixed>  $request
      * @param  array<string, mixed>  $response
@@ -27,17 +31,65 @@ class PaymentGatewayExchangeRecorder
             $exchanges = [];
         }
 
+        $safeRequest = $this->sanitize($this->redactSecrets($request));
+        $safeResponse = $this->sanitize($response);
+
         $exchanges[] = [
             'at' => now()->toIso8601String(),
             'operation' => $operation,
             'http_status' => $httpStatus > 0 ? $httpStatus : null,
-            'request' => $this->sanitize($request),
-            'response' => $this->sanitize($response),
+            'request' => $safeRequest,
+            'response' => $safeResponse,
         ];
 
         $payment->update([
             'raw_response' => array_merge($raw, ['gateway_exchanges' => $exchanges]),
         ]);
+
+        $this->audit->step(
+            $payment,
+            PaymentAuditStep::GATEWAY_REQUEST,
+            $operation,
+            $this->auditMessage($operation),
+            [
+                'http_status' => $httpStatus > 0 ? $httpStatus : null,
+                'request' => $safeRequest,
+                'response' => $safeResponse,
+            ]
+        );
+    }
+
+    private function auditMessage(string $operation): string
+    {
+        return match ($operation) {
+            'beta_credit_request' => 'بتا credit/request — درخواست و پاسخ بانک (یکجا).',
+            'beta_credit_consume' => 'بتا credit/consume — درخواست و پاسخ بانک (یکجا).',
+            default => 'تبادل با درگاه: '.$operation,
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    protected function redactSecrets(array $payload): array
+    {
+        if (! array_key_exists('otp', $payload)) {
+            return $payload;
+        }
+
+        $rawOtp = $payload['otp'];
+        unset($payload['otp']);
+
+        if (is_string($rawOtp) && $rawOtp !== '') {
+            $digits = preg_replace('/\D+/', '', $rawOtp) ?? '';
+            $payload['otp'] = '***';
+            $payload['otp_digit_count'] = strlen($digits);
+        } else {
+            $payload['otp'] = '***';
+        }
+
+        return $payload;
     }
 
     /**

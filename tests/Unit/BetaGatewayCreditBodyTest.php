@@ -1,0 +1,113 @@
+<?php
+
+namespace Tests\Unit;
+
+use App\Models\Order;
+use App\Models\Payment;
+use App\Models\User;
+use App\Models\UserAddress;
+use App\Services\Payment\BetaGateway;
+use App\Services\Settings\SettingsService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class BetaGatewayCreditBodyTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_consume_sends_same_body_fields_as_request(): void
+    {
+        app(SettingsService::class)->setMany('beta', [
+            'enabled' => true,
+            'api_key' => 'key',
+            'client_id' => 'terminal',
+            'client_secret' => 'secret',
+        ]);
+
+        $consumePayload = null;
+
+        Http::fake([
+            'api.rb24.ir/connect/token' => Http::response([
+                'access_token' => 'tok',
+                'expires_in' => 3600,
+            ], 200),
+            'api.rb24.ir/beta/1.0/credit/*/consume' => function ($request) use (&$consumePayload) {
+                $consumePayload = $request->data();
+
+                return Http::response([
+                    'status' => 200,
+                    'message' => '',
+                    'data' => 999,
+                ], 200);
+            },
+        ]);
+
+        $payment = $this->makePaymentWithBetaState();
+
+        $gateway = app(BetaGateway::class);
+        $result = $gateway->verify($payment, '۱۲۳۴۵۶', 'confirm');
+
+        $this->assertTrue($result->successful);
+        $this->assertIsArray($consumePayload);
+        $this->assertSame(1_000_000, $consumePayload['amount'] ?? null);
+        $this->assertSame(6, $consumePayload['numberOfInstallments'] ?? null);
+        $this->assertSame('1405/10', $consumePayload['startDateYearMonth'] ?? null);
+        $this->assertSame('123456', $consumePayload['otp'] ?? null);
+    }
+
+    protected function makePaymentWithBetaState(): Payment
+    {
+        $customer = User::factory()->create(['national_code' => '0012345678']);
+        $address = UserAddress::query()->create([
+            'user_id' => $customer->id,
+            'receiver_name' => 'Test',
+            'receiver_phone' => '09120000000',
+            'province' => 'تهران',
+            'city' => 'تهران',
+            'address' => 'تست',
+        ]);
+
+        $order = Order::query()->create([
+            'user_id' => $customer->id,
+            'address_id' => $address->id,
+            'tracking_code' => 'ORD'.uniqid(),
+            'status' => 'pending',
+            'payment_method' => 'beta',
+            'total_amount' => 100_000,
+            'discount_amount' => 0,
+            'shipping_amount' => 0,
+            'final_amount' => 100_000,
+        ]);
+
+        $requestBody = [
+            'title' => 'فروش TEST',
+            'amount' => 1_000_000,
+            'numberOfInstallments' => 6,
+            'startDateYearMonth' => '1405/10',
+            'startDate' => '2026-12-22T00:00:00',
+        ];
+        ksort($requestBody);
+        $fingerprint = hash('sha256', json_encode($requestBody, JSON_UNESCAPED_UNICODE));
+
+        return Payment::query()->create([
+            'user_id' => $customer->id,
+            'order_id' => $order->id,
+            'gateway' => 'beta',
+            'amount' => 100_000,
+            'status' => Payment::STATUS_PENDING,
+            'tracking_code' => 'PAY'.uniqid(),
+            'raw_response' => [
+                'beta' => [
+                    'national_code' => '0012345678',
+                    'gateway_amount' => 1_000_000,
+                    'otp_sent' => true,
+                    'otp_sent_at' => now()->subSeconds(30)->toIso8601String(),
+                    'request_id' => '664d3ffc-1bf4-4d3d-881f-c09f3eb48ee2',
+                    'request_body' => $requestBody,
+                    'request_body_fingerprint' => $fingerprint,
+                ],
+            ],
+        ]);
+    }
+}

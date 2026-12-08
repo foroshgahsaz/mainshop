@@ -559,6 +559,8 @@ class ViewDraftOrder extends ViewRecord
 
         $saleRialDigits = preg_replace('/\D/u', '', $this->betaSaleAmountRial) ?? '';
         $saleRial = $saleRialDigits !== '' ? (int) $saleRialDigits : 0;
+        $saleRial = $checkout->clampSaleAmountRial($saleRial, $remainingCredit, $this->betaInquiryAvailableRial);
+        $this->betaSaleAmountRial = number_format($saleRial);
 
         try {
             $plan = $checkout->planCheckout($order, $remainingCredit, [
@@ -606,11 +608,7 @@ class ViewDraftOrder extends ViewRecord
         }
 
         try {
-            if ($intent === 'full') {
-                $amount = $order->fresh()->remainingAmount();
-            } else {
-                $amount = $plan['credit_toman'];
-            }
+            $amount = $plan['credit_toman'];
 
             $payment = $betaInline->createPendingBetaPayment(
                 $order->fresh(['payments', 'user']),
@@ -691,7 +689,7 @@ class ViewDraftOrder extends ViewRecord
             return;
         }
 
-        $otp = preg_replace('/\D+/', '', $this->betaOtpInput) ?? '';
+        $otp = \App\Support\BetaOtpInput::normalize($this->betaOtpInput);
 
         try {
             $betaInline->verifyOtp($payment, $representative, $otp);

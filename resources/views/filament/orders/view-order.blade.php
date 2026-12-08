@@ -39,6 +39,10 @@
             <div class="admin-order__main">
                 @include('filament.orders.partials.items-table', ['order' => $order])
 
+                @if($this->canAdminEditCoupon)
+                    @include('filament.orders.partials.admin-coupon-edit', ['order' => $order])
+                @endif
+
                 @if($this->canAdminEditProforma)
                     @include('filament.orders.partials.proforma-items-edit', ['order' => $order])
                     @include('filament.orders.partials.proforma-invoice-lines-edit', ['order' => $order])

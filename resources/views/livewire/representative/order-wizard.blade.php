@@ -596,31 +596,22 @@
                                 <strong>{{ app(\App\Services\Payment\PaymentGatewayCatalog::class)->definition((string) $selectedPlan->cash_gateway)['label'] ?? $selectedPlan->cash_gateway }}</strong>
                                 پرداخت می‌شود.
                             </p>
-                        @elseif ($selectedPlan && $order && (string) $selectedPlan->credit_gateway === 'beta')
-                            <p class="rep-wizard-hint rep-beta-plan-hint">
-                                طرح بتا انتخاب شد. پس از <strong>ثبت پیش‌فاکتور</strong>، استعلام، اقساط و OTP از صفحه همان پیش‌فاکتور در پنل نماینده انجام می‌شود.
-                            </p>
-                        @elseif ($selectedPlan && $order && (string) $selectedPlan->credit_gateway === 'darik')
-                            <div class="rep-darik-plan-card" role="region" aria-label="شناسه داریک">
-                                <p class="rep-wizard-hint">
-                                    برای پرداخت داریک، شناسه ۱۶ رقمی کیف پول مشتری (شروع با <span dir="ltr">5892</span>) لازم است.
-                                </p>
-                                <button type="button"
-                                        class="rep-btn-secondary"
-                                        wire:click="openDarikWizardModal">
-                                    ثبت / ویرایش شناسه کیف پول داریک
-                                </button>
-                            </div>
-                        @elseif ($selectedPlan && $order && $selectedPlan->isCreditOnlyCheckout())
-                            <p class="rep-wizard-hint">
-                                این طرح فقط اعتباری است — کل مبلغ از درگاه
-                                <strong>{{ app(\App\Services\Payment\PaymentGatewayCatalog::class)->definition((string) $selectedPlan->credit_gateway)['label'] ?? $selectedPlan->credit_gateway }}</strong>
-                                پرداخت می‌شود.
-                            </p>
-                        @elseif ($selectedPlan && $order && $selectedPlan->supportsSplitCheckout())
-                            <div class="rep-split-plan-card" role="region" aria-label="طرح پرداخت اعتبار و نقد">
+                        @elseif ($selectedPlan && $order && $selectedPlan->allowsRepresentativeCashPortion())
+                            @php
+                                $catalogGw = app(\App\Services\Payment\PaymentGatewayCatalog::class);
+                                $creditGwLabel = $selectedPlan->filledCreditGateway()
+                                    ? ($catalogGw->definition((string) $selectedPlan->credit_gateway)['label'] ?? $selectedPlan->credit_gateway)
+                                    : '—';
+                                $cashGwName = $cashGateway !== ''
+                                    ? $cashGateway
+                                    : ($selectedPlan->filledCashGateway() ? (string) $selectedPlan->cash_gateway : 'sadad');
+                                $cashGwLabel = $catalogGw->definition($cashGwName)['label'] ?? $cashGwName;
+                                $plannedCashTomans = (int) ($plannedCashAmount ?? 0);
+                                $creditRemainTomans = max(0, (int) $order->final_amount - $plannedCashTomans);
+                            @endphp
+                            <div class="rep-split-plan-card" role="region" aria-label="سهم نقدی و اعتباری">
                                 <div class="rep-split-plan-card__glow" aria-hidden="true"></div>
-                                <div class="rep-split-plan-card__ribbon" aria-hidden="true">اعتبار + نقد</div>
+                                <div class="rep-split-plan-card__ribbon" aria-hidden="true">نقد + اعتبار</div>
                                 <div class="rep-split-plan-card__head">
                                     <div class="rep-split-plan-card__head-main">
                                         <span class="rep-split-plan-card__icon" aria-hidden="true">
@@ -631,64 +622,48 @@
                                         </span>
                                         <div>
                                             <span class="rep-split-plan-card__badge">پرداخت ترکیبی</span>
-                                            <h3 class="rep-split-plan-card__title">سهم اعتبار و پرداخت نقدی چندمرحله‌ای</h3>
+                                            <h3 class="rep-split-plan-card__title">مبلغ نقدی، مابقی اعتبار</h3>
                                         </div>
                                     </div>
                                     <p class="rep-split-plan-card__lead">
-                                        مبلغ اعتباری را وارد کنید (مثلاً ۲۰ میلیون از ۳۰). مابقی نقدی است و می‌توانید چند بار نقدی بپردازید؛ سپس اعتبار را بزنید.
+                                        مبلغی که می‌خواهید <strong>نقدی</strong> ({{ $cashGwLabel }}) پرداخت شود را وارد کنید. مابقی با <strong>{{ $creditGwLabel }}</strong> پس از ثبت پیش‌فاکتور پرداخت می‌شود.
+                                        اگر خالی بگذارید، کل فاکتور اعتباری است.
                                     </p>
                                 </div>
+                                @if ((string) $selectedPlan->credit_gateway === 'beta')
+                                    <p class="rep-wizard-hint rep-beta-plan-hint">
+                                        بتا: استعلام، اقساط و OTP بعد از ثبت، در صفحه پیش‌فاکتور انجام می‌شود.
+                                    </p>
+                                @endif
+                                @if ((string) $selectedPlan->credit_gateway === 'darik')
+                                    <div class="rep-darik-plan-inline" style="margin-bottom: 0.75rem;">
+                                        <button type="button"
+                                                class="rep-btn-secondary"
+                                                wire:click="openDarikWizardModal">
+                                            ثبت / ویرایش شناسه کیف پول داریک
+                                        </button>
+                                    </div>
+                                @endif
                                 <label class="rep-field rep-field--grow">
-                                    <span class="rep-field__label">مبلغ اعتباری (ریال)</span>
+                                    <span class="rep-field__label">مبلغ نقدی (ریال)</span>
                                     <input type="text"
                                            inputmode="numeric"
-                                           wire:model.live="plannedCreditRial"
+                                           wire:model.live="plannedCashRial"
                                            class="rep-field__input rep-split-plan-card__amount rep-field__input--rial-lg"
-                                           placeholder="مثلاً {{ number_format((int) $order->final_amount * 10) }}"
+                                           placeholder="خالی = کل مبلغ اعتباری — مثلاً {{ number_format((int) $order->final_amount * 10 / 2) }}"
                                            dir="ltr"
                                            autocomplete="off">
                                 </label>
-                                @error('planned_credit') <p class="rep-wizard-error">{{ $message }}</p> @enderror
-                                @php
-                                    $plannedCreditTomans = (int) ($plannedCreditAmount ?? 0);
-                                    $cashRemainTomans = max(0, (int) $order->final_amount - $plannedCreditTomans);
-                                @endphp
-                                @if ($cashRemainTomans > 0 && $plannedCreditTomans > 0 && $plannedCreditTomans < (int) $order->final_amount)
-                                    <div class="rep-split-cash-pay">
-                                        <p class="rep-wizard-hint">
-                                            مابقی نقدی: <strong>{{ $this->formatMoney($cashRemainTomans) }}</strong>
-                                            — می‌توانید چند قسط نقدی بزنید (مثلاً ۵ + ۵) و بعد اعتبار را پرداخت کنید.
-                                        </p>
-                                        <div class="rep-split-cash-pay__row">
-                                            <label class="rep-field rep-field--grow">
-                                                <span class="rep-field__label">مبلغ پرداخت نقدی این مرحله (ریال)</span>
-                                                <input type="text"
-                                                       inputmode="numeric"
-                                                       wire:model.live="cashPayRial"
-                                                       class="rep-field__input rep-field__input--rial-lg"
-                                                       placeholder="{{ number_format(min($cashRemainTomans, 5000000) * 10) }}"
-                                                       dir="ltr"
-                                                       autocomplete="off">
-                                            </label>
-                                            <button type="button"
-                                                    class="rep-btn-primary rep-split-cash-pay__btn"
-                                                    wire:click="finishDraftAndPayCash"
-                                                    wire:loading.attr="disabled"
-                                                    wire:target="finishDraftAndPayCash,{{ $repWizardBusyTargets }}">
-                                                <span wire:loading.remove wire:target="finishDraftAndPayCash">
-                                                    ثبت پیش‌فاکتور و پرداخت
-                                                    @if (trim($cashPayRial) !== '')
-                                                        {{ $cashPayRial }} ریال
-                                                    @else
-                                                        نقدی
-                                                    @endif
-                                                </span>
-                                                <span wire:loading wire:target="finishDraftAndPayCash">در حال اتصال…</span>
-                                            </button>
-                                        </div>
-                                    </div>
-                                @elseif ($plannedCreditTomans <= 0)
-                                    <p class="rep-wizard-hint">اگر مبلغ اعتباری را خالی بگذارید، کل فاکتور نقدی از درگاه طرح پرداخت می‌شود.</p>
+                                @error('planned_cash') <p class="rep-wizard-error">{{ $message }}</p> @enderror
+                                @if ($plannedCashTomans > 0 && $plannedCashTomans < (int) $order->final_amount)
+                                    <p class="rep-wizard-hint">
+                                        سهم اعتباری (محاسبه‌شده): <strong>{{ $this->formatMoney($creditRemainTomans) }}</strong>
+                                    </p>
+                                @elseif ($plannedCashTomans <= 0)
+                                    <p class="rep-wizard-hint">
+                                        کل مبلغ: <strong>{{ $this->formatMoney((int) $order->final_amount) }}</strong>
+                                        — پرداخت از درگاه <strong>{{ $creditGwLabel }}</strong>
+                                    </p>
                                 @endif
                             </div>
                         @endif

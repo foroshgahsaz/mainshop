@@ -86,17 +86,18 @@
                     @php
                         $gwType = $catalog->definition((string) $order->payment_method)['type'] ?? 'cash';
                         $canEditSplit = $creditPlan
-                            ? $creditPlan->supportsSplitCheckout()
+                            ? $creditPlan->allowsRepresentativeCashPortion()
                             : ($gwType === \App\Services\Payment\PaymentGatewayCatalog::TYPE_CREDIT);
                     @endphp
                     @if ($canEditSplit)
                         <div class="rep-split-plan rep-split-plan--inline">
                             <label class="rep-field rep-field--grow">
-                                <span class="rep-field__label">سهم اعتباری (ریال)</span>
+                                <span class="rep-field__label">مبلغ نقدی (ریال)</span>
                                 <input type="text"
                                        inputmode="numeric"
-                                       wire:model.live="plannedCreditEditRial"
+                                       wire:model.live="plannedCashEditRial"
                                        class="rep-field__input rep-field__input--rial-lg"
+                                       placeholder="خالی = کل مبلغ اعتباری"
                                        dir="ltr"
                                        autocomplete="off">
                             </label>
@@ -108,7 +109,7 @@
                                 <span wire:loading.remove wire:target="saveSplitPaymentPlan">ذخیره طرح</span>
                                 <span wire:loading wire:target="saveSplitPaymentPlan">در حال ذخیره…</span>
                             </button>
-                            <p class="rep-wizard-hint">مابقی = نقدی (چندمرحله‌ای از درگاه {{ $cashGwDef['label'] ?? 'نقدی' }}{{ $creditPlan ? ' طبق طرح «'.$creditPlan->name.'»' : '' }})</p>
+                            <p class="rep-wizard-hint">مابقی = اعتباری ({{ $gatewayLabel }}) · نقدی از درگاه {{ $cashGwDef['label'] ?? 'نقدی' }}</p>
                         </div>
                     @endif
                 @endif
@@ -133,7 +134,7 @@
 
                     @if ($canPay && $splitPay->remainingCashAmount($order) > 0)
                         <div class="rep-cash-pay-box">
-                            <h4 class="rep-cash-pay-box__title">پرداخت نقدی (چندمرحله‌ای)</h4>
+                            <h4 class="rep-cash-pay-box__title">پرداخت نقدی — سداد / بانک ملی</h4>
                             <p class="rep-wizard-hint">
                                 مانده نقد: <strong>{{ \App\Support\ShopFormatter::money($splitPay->remainingCashAmount($order)) }}</strong>
                                 — اگر فیلد خالی باشد، کل مانده نقدی پرداخت می‌شود.

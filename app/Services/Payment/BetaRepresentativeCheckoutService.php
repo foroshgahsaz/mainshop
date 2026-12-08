@@ -114,6 +114,7 @@ class BetaRepresentativeCheckoutService
         }
 
         $creditToman = (int) floor($saleRial / 10);
+        $gatewayAmountRial = $creditToman * 10;
         $needsCash = $creditToman < $remainingCreditTomans;
         $cashRemain = $needsCash ? max(0, $remainingCreditTomans - $creditToman) : 0;
         $cashGw = $this->cashGateway->resolve($order);
@@ -127,7 +128,7 @@ class BetaRepresentativeCheckoutService
             'cash_gateway' => $cashGw,
             'payment_beta_state' => [
                 'national_code' => $nationalCode,
-                'gateway_amount' => $saleRial,
+                'gateway_amount' => $gatewayAmountRial,
                 'number_of_installments' => $installments,
                 'start_date_year_month' => $startMonth,
                 'otp_sent' => false,

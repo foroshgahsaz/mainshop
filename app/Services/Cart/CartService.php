@@ -21,6 +21,7 @@ class CartService
     public function __construct(
         protected StockService $stockService,
         protected ShopCacheService $shopCache,
+        protected ProductCartEligibility $cartEligibility,
     ) {}
 
     public function getItems(): Collection
@@ -35,6 +36,8 @@ class CartService
         }
 
         [$product, $variant] = $this->resolvePurchasable($productId, $variantId);
+
+        $this->cartEligibility->assertAllows($product, $variant);
 
         $desiredQty = $quantity;
         if ($user = Auth::user()) {

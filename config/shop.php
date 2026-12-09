@@ -18,6 +18,8 @@ return [
     'cart' => [
         'guest_prefix' => 'cart:guest:',
         'guest_ttl' => 60 * 24 * 7,
+        /** حداقل قیمت (تومان) برای افزودن به سبد فروشگاه؛ ادمین کل مستثنی است */
+        'min_price_toman' => (int) env('SHOP_CART_MIN_PRICE_TOMAN', 2_000_000),
     ],
 
     'user_credentials' => [

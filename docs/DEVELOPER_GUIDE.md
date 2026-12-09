@@ -459,6 +459,8 @@ public function mount(CheckoutService $checkout, ShopCacheService $cache) { ... 
 
 **افزودن به سبد:** `CartService::resolvePurchasable` — محصول غیرفعال/حذف‌شده پیام فارسی می‌دهد (نه `ModelNotFound`). قبل از add، `AddToCart` موجودی را از DB تازه می‌کند؛ سقف موجودی روی **جمع** تعداد داخل سبد (مهمان و کاربر) اعمال می‌شود.
 
+**حداقل قیمت سبد:** `ProductCartEligibility` — محصولات زیر `SHOP_CART_MIN_PRICE_TOMAN` (پیش‌فرض ۲٬۰۰۰٬۰۰۰ تومان) به سبد فروشگاه اضافه نمی‌شوند؛ **ادمین کل** (`is_admin`) مستثنی است.
+
 ### Checkout — `app/Livewire/Checkout/CheckoutPage.php`
 
 1. انتخاب/ثبت آدرس (inline) — استان/شهر از `provinces`/`cities` (select، نه متن آزاد)، کد پستی با `IranianPostalCode`

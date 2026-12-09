@@ -115,6 +115,17 @@
                     تماس بگیرید
                 </button>
             @endif
+        @elseif (! $this->cartAddAllowed)
+            <p class="w-full text-sm text-amber-800 bg-amber-50 border border-amber-100 rounded-lg p-3">
+                {{ app(\App\Services\Cart\ProductCartEligibility::class)->denialMessage() }}
+            </p>
+            <button
+                type="button"
+                disabled
+                class="product-add-cart flex-1 min-w-[200px] opacity-50 cursor-not-allowed"
+            >
+                افزودن به سبد خرید
+            </button>
         @else
             <div class="product-qty">
 

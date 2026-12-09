@@ -35,7 +35,7 @@ class ShopLivewireTest extends TestCase
             'category_id' => $category->id,
             'name' => 'Test Product',
             'slug' => 'test-product',
-            'price' => 100000,
+            'price' => 2_500_000,
             'stock' => 10,
             'is_active' => true,
         ]);

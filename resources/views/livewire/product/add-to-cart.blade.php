@@ -68,17 +68,33 @@
 
 
 
+    @if (! $this->cartAddAllowed)
+
+        <p class="text-sm text-amber-800 bg-amber-50 border border-amber-100 rounded-lg p-3 mb-2">
+
+            {{ app(\App\Services\Cart\ProductCartEligibility::class)->denialMessage() }}
+
+        </p>
+
+    @endif
+
+
+
     <div class="flex items-center gap-3 flex-wrap">
 
-        <div class="product-qty">
+        @if ($this->cartAddAllowed)
 
-            <button type="button" wire:click="decrementQuantity" aria-label="کم کردن">−</button>
+            <div class="product-qty">
 
-            <span class="product-qty__value" aria-live="polite">{{ $quantity }}</span>
+                <button type="button" wire:click="decrementQuantity" aria-label="کم کردن">−</button>
 
-            <button type="button" wire:click="incrementQuantity" aria-label="زیاد کردن">+</button>
+                <span class="product-qty__value" aria-live="polite">{{ $quantity }}</span>
 
-        </div>
+                <button type="button" wire:click="incrementQuantity" aria-label="زیاد کردن">+</button>
+
+            </div>
+
+        @endif
 
         <button type="button"
 
@@ -88,9 +104,9 @@
 
                 wire:target="add"
 
-                @disabled($selectedStock === 0)
+                @disabled($selectedStock === 0 || ! $this->cartAddAllowed)
 
-                class="product-add-cart flex-1 min-w-[200px] @if($selectedStock === 0) opacity-50 cursor-not-allowed @endif">
+                class="product-add-cart flex-1 min-w-[200px] @if($selectedStock === 0 || ! $this->cartAddAllowed) opacity-50 cursor-not-allowed @endif">
 
             <span wire:loading.remove wire:target="add">افزودن به سبد خرید</span>
 

@@ -3,7 +3,10 @@
 namespace App\Livewire\Product;
 
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Services\Cart\CartService;
+use App\Services\Cart\ProductCartEligibility;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -85,10 +88,35 @@ class AddToCart extends Component
         $this->selectedPrice = $price;
         $this->comparePrice = $comparePrice;
         $this->selectedStock = $stock;
+
+        unset($this->cartAddAllowed);
+    }
+
+    protected function resolveSelectedVariant(): ?ProductVariant
+    {
+        if ($this->variantId === null) {
+            return null;
+        }
+
+        return $this->product->variants->firstWhere('id', $this->variantId);
+    }
+
+    #[Computed]
+    public function cartAddAllowed(): bool
+    {
+        $variant = $this->resolveSelectedVariant();
+
+        return app(ProductCartEligibility::class)->allows($this->product, $variant);
     }
 
     public function add(CartService $cart): void
     {
+        if (! $this->cartAddAllowed) {
+            session()->flash('error', app(ProductCartEligibility::class)->denialMessage());
+
+            return;
+        }
+
         if ($this->product->variants->isNotEmpty() && ! $this->variantId) {
             session()->flash('error', 'لطفاً واریانت محصول را انتخاب کنید.');
 

@@ -406,6 +406,8 @@ public function mount(CheckoutService $checkout, ShopCacheService $cache) { ... 
 
 **Merge:** بعد از login سبد مهمان به DB منتقل می‌شود (`CartService`).
 
+**حداقل قیمت سبد:** `ProductCartEligibility` — محصولات زیر `SHOP_CART_MIN_PRICE_TOMAN` (پیش‌فرض ۲٬۰۰۰٬۰۰۰ تومان) به سبد فروشگاه اضافه نمی‌شوند؛ **ادمین کل** (`is_admin`) مستثنی است.
+
 ### Checkout — `app/Livewire/Checkout/CheckoutPage.php`
 
 1. انتخاب/ثبت آدرس (inline)

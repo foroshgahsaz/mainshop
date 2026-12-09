@@ -18,6 +18,7 @@ class CartService
     public function __construct(
         protected StockService $stockService,
         protected ShopCacheService $shopCache,
+        protected ProductCartEligibility $cartEligibility,
     ) {}
 
     public function getItems(): Collection
@@ -29,6 +30,8 @@ class CartService
     {
         $product = Product::active()->findOrFail($productId);
         $variant = $variantId ? ProductVariant::where('product_id', $productId)->findOrFail($variantId) : null;
+
+        $this->cartEligibility->assertAllows($product, $variant);
 
         $this->stockService->assertAvailable($product, $variant, $quantity);
 

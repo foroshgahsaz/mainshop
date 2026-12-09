@@ -3,17 +3,14 @@
 namespace App\Filament\Resources\MenuItemResource\Pages;
 
 use App\Filament\Resources\MenuItemResource;
-use Filament\Actions;
-use Filament\Resources\Pages\ListRecords;
+use App\Filament\Resources\Pages\AdminListRecords;
 
-class ListMenuItems extends ListRecords
+class ListMenuItems extends AdminListRecords
 {
     protected static string $resource = MenuItemResource::class;
 
-    protected function getHeaderActions(): array
+    public static function topBarCreateLabel(): ?string
     {
-        return [
-            Actions\CreateAction::make()->label('افزودن آیتم'),
-        ];
+        return 'افزودن آیتم';
     }
 }

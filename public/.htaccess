@@ -5,6 +5,9 @@
 
     RewriteEngine On
 
+    # Flipbook catalog: public/catalog is a directory; route /catalog through Laravel
+    RewriteRule ^catalog/?$ index.php [L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

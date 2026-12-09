@@ -4,14 +4,20 @@ namespace App\Support;
 
 use App\Models\Order;
 use App\Models\Payment;
+use App\Services\Payment\AmountConverter;
+use App\Services\Payment\PaymentGatewayCatalog;
+use App\Services\Settings\SettingsService;
 
 class ShopLabels
 {
     public static function orderStatus(?string $status): string
     {
         return match ($status) {
+            Order::STATUS_DRAFT => 'پیش‌نویس نماینده',
+            Order::STATUS_PROFORMA => 'پیش‌فاکتور',
             Order::STATUS_PENDING => 'در انتظار',
             Order::STATUS_PROCESSING => 'در حال پردازش',
+            Order::STATUS_WAREHOUSE_PROCESSING => 'پردازش انبار',
             Order::STATUS_SHIPPED => 'ارسال شده',
             Order::STATUS_DELIVERED => 'تحویل شده',
             Order::STATUS_CANCELED => 'لغو شده',
@@ -34,11 +40,46 @@ class ShopLabels
 
     public static function paymentMethod(?string $method): string
     {
+        if ($method === null || $method === '') {
+            return '—';
+        }
+
         return match ($method) {
             'online' => 'پرداخت آنلاین',
-            'cod' => 'پرداخت در محل',
-            default => $method ?? '—',
+            'cod' => app(PaymentGatewayCatalog::class)->codDefinition()['label'],
+            default => self::gatewayLabelFromCatalog($method),
         };
+    }
+
+    protected static function gatewayLabelFromCatalog(string $method): string
+    {
+        $catalog = app(PaymentGatewayCatalog::class);
+
+        if ($catalog->exists($method)) {
+            return (string) ($catalog->definition($method)['label'] ?? self::gateway($method));
+        }
+
+        $label = config("payment.gateways.{$method}.label");
+
+        return is_string($label) && $label !== '' ? $label : self::gateway($method);
+    }
+
+    /** برچسب روش پرداخت سفارش (لیست ادمین): درگاه آخرین پرداخت موفق، سپس orders.payment_method. */
+    public static function orderPaymentMethodLabel(Order $order): string
+    {
+        $successful = $order->latestSuccessfulPayment();
+
+        if ($successful !== null && filled($successful->gateway)) {
+            return self::gateway($successful->gateway);
+        }
+
+        $method = (string) ($order->payment_method ?? '');
+
+        if ($method !== '' && $method !== 'online') {
+            return self::paymentMethod($method);
+        }
+
+        return self::paymentMethod($method);
     }
 
     public static function gateway(?string $gateway): string
@@ -46,6 +87,15 @@ class ShopLabels
         return match ($gateway) {
             'zarinpal' => 'زرین‌پال',
             'tara' => 'تارا',
+            'bajet' => 'باجت‌پی',
+            'digipay' => 'دیجی‌پی',
+            'snapppay' => 'اسنپ‌پی',
+            'parsian' => 'پارسیان',
+            'sadad' => 'سداد',
+            'nopay' => 'نوپی',
+            'toopi' => 'نوپی',
+            'darik' => 'داریک',
+            'beta' => 'بتا (رفاه)',
             default => $gateway ?? '—',
         };
     }
@@ -67,5 +117,58 @@ class ShopLabels
         }
 
         return number_format($amount).' تومان';
+    }
+
+    public static function shopPricesHidden(): bool
+    {
+        return filter_var(
+            app(SettingsService::class)->get('site', 'hide_shop_prices', false),
+            FILTER_VALIDATE_BOOLEAN
+        );
+    }
+
+    /** قیمت‌ها نمایش داده می‌شوند ولی افزودن به سبد و تسویه غیرفعال است. */
+    public static function shopPurchaseDisabled(): bool
+    {
+        return filter_var(
+            app(SettingsService::class)->get('site', 'disable_shop_purchase', false),
+            FILTER_VALIDATE_BOOLEAN
+        );
+    }
+
+    /** قیمت فروشگاه (UI) — ریال؛ در صورت «عدم نمایش قیمت» خط تیره. */
+    public static function formatShopMoney(?int $shopAmountTomans): string
+    {
+        if (self::shopPricesHidden()) {
+            return '—';
+        }
+
+        return self::formatInvoiceMoney($shopAmountTomans);
+    }
+
+    /** @return int|null مبلغ ریال برای نمایش در UI فروشگاه */
+    public static function shopDisplayAmountInRial(?int $shopAmountTomans): ?int
+    {
+        if ($shopAmountTomans === null || self::shopPricesHidden()) {
+            return null;
+        }
+
+        return self::invoiceAmountInRial($shopAmountTomans);
+    }
+
+    /** مبلغ ذخیره‌شده در سیستم (تومان) → عدد ریال برای نمایش روی فاکتور. */
+    public static function invoiceAmountInRial(int $shopAmount): int
+    {
+        return AmountConverter::toGateway($shopAmount, AmountConverter::UNIT_TOMAN);
+    }
+
+    /** قالب مبلغ روی فاکتور / PDF فروش (ریال، ×۱۰ نسبت به تومان داخلی). */
+    public static function formatInvoiceMoney(?int $shopAmount): string
+    {
+        if ($shopAmount === null) {
+            return '—';
+        }
+
+        return number_format(self::invoiceAmountInRial($shopAmount)).' ریال';
     }
 }

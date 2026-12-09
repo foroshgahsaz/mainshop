@@ -3,17 +3,14 @@
 namespace App\Filament\Resources\HomeSliderResource\Pages;
 
 use App\Filament\Resources\HomeSliderResource;
-use Filament\Actions;
-use Filament\Resources\Pages\ListRecords;
+use App\Filament\Resources\Pages\AdminListRecords;
 
-class ListHomeSliders extends ListRecords
+class ListHomeSliders extends AdminListRecords
 {
     protected static string $resource = HomeSliderResource::class;
 
-    protected function getHeaderActions(): array
+    public static function topBarCreateLabel(): ?string
     {
-        return [
-            Actions\CreateAction::make()->label('اسلاید جدید'),
-        ];
+        return 'اسلاید جدید';
     }
 }

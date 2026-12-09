@@ -2,13 +2,33 @@
 
 namespace App\Filament\Resources\ProductResource\Pages;
 
-use App\Filament\Resources\ProductResource;
 use App\Filament\Resources\Pages\EditRecord as BaseEditRecord;
-use Filament\Actions;
+use App\Filament\Resources\ProductResource;
+use App\Filament\Support\ProductDeleteActions;
+use App\Filament\Resources\Pages\Concerns\GuardsAdminEditLock;
+use App\Filament\Support\RecordsProductLastEditor;
 
 class EditProduct extends BaseEditRecord
 {
+    use GuardsAdminEditLock;
+    use RecordsProductLastEditor;
+
     protected static string $resource = ProductResource::class;
+
+    public function mount(int|string $record): void
+    {
+        parent::mount($record);
+        $this->acquireAdminEditLockForRecord();
+
+        $product = $this->getRecord();
+
+        if (filled($product->slug)) {
+            $this->syncAdminTopBarUtilityLink([
+                'url' => route('products.show', $product),
+                'label' => 'نمایش محصول',
+            ]);
+        }
+    }
 
     public function hasCombinedRelationManagerTabsWithContentForm(): bool
     {
@@ -17,10 +37,8 @@ class EditProduct extends BaseEditRecord
 
     protected function getHeaderActions(): array
     {
-        return [
-            Actions\DeleteAction::make()
-                ->label('حذف')
-                ->successNotificationTitle('حذف شد'),
-        ];
+        return $this->mergeAdminEditLockHeaderActions([
+            ProductDeleteActions::pageDeleteAction(),
+        ]);
     }
 }

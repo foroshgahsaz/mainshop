@@ -2,12 +2,21 @@
 
 namespace App\Livewire\Checkout;
 
+use App\Livewire\Concerns\PromptsLoginModal;
+use App\Support\UserDisplayName;
+use App\Models\City;
+use App\Models\Province;
+use App\Models\User;
+use App\Rules\DarikMemberCode;
+use App\Rules\IranianPostalCode;
+use App\Services\Auth\OtpService;
 use App\Services\Cache\ShopCacheService;
 use App\Services\Checkout\CheckoutService;
 use App\Services\Payment\PaymentGatewayCatalog;
 use App\Services\Payment\PaymentService;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -15,6 +24,10 @@ use Livewire\Component;
 #[Title('تسویه حساب')]
 class CheckoutPage extends Component
 {
+    use PromptsLoginModal;
+
+    public bool $awaitingLogin = false;
+
     public ?int $addressId = null;
 
     public ?int $shippingMethodId = null;
@@ -23,6 +36,13 @@ class CheckoutPage extends Component
 
     public string $paymentMethod = 'zarinpal';
 
+    public string $darikMemberCode = '';
+
+    /** پیش‌نویس شناسه در مودال انتخاب داریک */
+    public string $darikMemberCodeDraft = '';
+
+    public bool $showDarikWalletModal = false;
+
     public ?string $note = null;
 
     public bool $showAddressForm = false;
@@ -30,6 +50,10 @@ class CheckoutPage extends Component
     public string $receiver_name = '';
 
     public string $receiver_phone = '';
+
+    public ?int $province_id = null;
+
+    public ?int $city_id = null;
 
     public string $province = '';
 
@@ -44,13 +68,95 @@ class CheckoutPage extends Component
     public function mount(PaymentGatewayCatalog $catalog, ShopCacheService $cache): void
     {
         if (! auth()->check()) {
-            redirect()->setIntendedUrl(route('checkout'));
-            $this->redirect(route('login'), navigate: true);
+            $this->awaitingLogin = true;
+            $this->promptLoginModal(route('checkout'));
 
             return;
         }
 
+        $this->bootstrapAuthenticatedCheckout($catalog, $cache);
+    }
+
+    #[On('shop-user-logged-in')]
+    public function onShopUserLoggedIn(PaymentGatewayCatalog $catalog, ShopCacheService $cache): void
+    {
+        if (! auth()->check()) {
+            return;
+        }
+
+        $this->bootstrapAuthenticatedCheckout($catalog, $cache);
+    }
+
+    #[On('shop-user-profile-updated')]
+    public function refreshReceiverFromProfile(PaymentGatewayCatalog $catalog, ShopCacheService $cache): void
+    {
+        if (! auth()->check()) {
+            return;
+        }
+
+        auth()->setUser(auth()->user()->fresh());
+        $this->bootstrapAuthenticatedCheckout($catalog, $cache, refreshReceiverName: true);
+    }
+
+    public function updatedPaymentMethod(string $value): void
+    {
+        if ($value === 'darik') {
+            $this->openDarikWalletModal();
+        } else {
+            $this->showDarikWalletModal = false;
+        }
+
+        $this->alertCouponValidationIfNeeded();
+    }
+
+    public function openDarikWalletModal(): void
+    {
+        $this->darikMemberCodeDraft = $this->darikMemberCode !== ''
+            ? $this->darikMemberCode
+            : (string) (auth()->user()?->darik_member_code ?? '');
+        $this->resetValidation(['darikMemberCode', 'darikMemberCodeDraft']);
+        $this->showDarikWalletModal = true;
+    }
+
+    public function confirmDarikWallet(): void
+    {
+        $this->validate(
+            [
+                'darikMemberCodeDraft' => ['required', 'string', new DarikMemberCode],
+            ],
+            [
+                'darikMemberCodeDraft.required' => 'شناسه کیف پول داریک را وارد کنید.',
+            ]
+        );
+
+        $this->darikMemberCode = DarikMemberCode::normalize($this->darikMemberCodeDraft);
+        $this->paymentMethod = 'darik';
+        $this->showDarikWalletModal = false;
+        $this->resetValidation(['darikMemberCode', 'darikMemberCodeDraft']);
+    }
+
+    public function cancelDarikWalletModal(PaymentGatewayCatalog $catalog): void
+    {
+        $this->showDarikWalletModal = false;
+        $this->resetValidation(['darikMemberCodeDraft']);
+
+        $normalized = DarikMemberCode::normalize($this->darikMemberCode);
+        if ($normalized === '' || ! preg_match('/^5892\d{12}$/', $normalized)) {
+            $this->darikMemberCode = '';
+            $this->paymentMethod = $this->defaultPaymentMethod($catalog);
+        }
+    }
+
+    protected function bootstrapAuthenticatedCheckout(
+        PaymentGatewayCatalog $catalog,
+        ShopCacheService $cache,
+        bool $refreshReceiverName = false,
+    ): void {
+        $this->awaitingLogin = false;
         $this->paymentMethod = $this->defaultPaymentMethod($catalog);
+        $this->darikMemberCode = (string) (auth()->user()->darik_member_code ?? '');
+        $this->darikMemberCodeDraft = $this->darikMemberCode;
+        $this->showDarikWalletModal = false;
 
         $addresses = auth()->user()->addresses;
         $default = $addresses->firstWhere('is_default', true) ?? $addresses->first();
@@ -59,6 +165,9 @@ class CheckoutPage extends Component
             $this->addressId = $default->id;
         } else {
             $this->showAddressForm = true;
+            if ($refreshReceiverName) {
+                $this->receiver_name = '';
+            }
             $this->prefillAddressFromProfile();
         }
 
@@ -81,11 +190,46 @@ class CheckoutPage extends Component
         $this->resetAddressFields();
     }
 
-    public function saveAddress(): void
+    public function updatedProvinceId(): void
     {
+        $this->city_id = null;
+        $this->province = '';
+        $this->city = '';
+    }
+
+    public function syncCouponAlertOnLoad(): void
+    {
+        $this->alertCouponValidationIfNeeded();
+    }
+
+    public function updatedCouponCode(): void
+    {
+        $this->alertCouponValidationIfNeeded();
+    }
+
+    public function saveAddress(OtpService $otp): void
+    {
+        $this->receiver_name = trim($this->receiver_name);
+        $this->receiver_phone = $otp->normalizePhone($this->receiver_phone);
+
         $validated = $this->validate($this->addressRules());
 
         $user = auth()->user();
+
+        if (UserDisplayName::isPlaceholder($user->name) && trim($this->receiver_name) !== '') {
+            $this->persistUserDisplayName(trim($this->receiver_name));
+        }
+
+        $province = Province::query()->findOrFail($this->province_id);
+        $city = City::query()
+            ->where('province_id', $province->id)
+            ->findOrFail($this->city_id);
+
+        $validated['province'] = $province->name;
+        $validated['city'] = $city->name;
+        $validated['postal_code'] = IranianPostalCode::normalize($validated['postal_code']);
+        unset($validated['province_id'], $validated['city_id']);
+
         $isFirst = $user->addresses()->doesntExist();
 
         if ($isFirst || $this->is_default) {
@@ -102,6 +246,13 @@ class CheckoutPage extends Component
 
     public function placeOrder(CheckoutService $checkout, PaymentService $payment, PaymentGatewayCatalog $catalog): void
     {
+        if ($this->paymentMethod === 'darik'
+            && ! preg_match('/^5892\d{12}$/', DarikMemberCode::normalize($this->darikMemberCode))) {
+            $this->openDarikWalletModal();
+
+            return;
+        }
+
         $this->validate($this->checkoutRules($catalog));
 
         $isCod = $this->paymentMethod === 'cod';
@@ -112,7 +263,7 @@ class CheckoutPage extends Component
                 $this->addressId,
                 $this->shippingMethodId,
                 $this->couponCode ?: null,
-                $isCod ? 'cod' : 'online',
+                $isCod ? 'cod' : $this->paymentMethod,
                 $this->note
             );
         } catch (\RuntimeException $e) {
@@ -124,10 +275,27 @@ class CheckoutPage extends Component
         if (! $isCod) {
             try {
                 $paymentModel = $payment->createForOrder($order, $this->paymentMethod);
-                $url = $payment->initiate($paymentModel, $order);
-                $this->redirect($url);
-            } catch (\RuntimeException $e) {
-                session()->flash('error', $e->getMessage());
+
+                if ($this->paymentMethod === 'darik') {
+                    $memberCode = DarikMemberCode::normalize($this->darikMemberCode);
+                    $paymentModel->update([
+                        'raw_response' => [
+                            'darik' => ['member_code' => $memberCode],
+                        ],
+                    ]);
+
+                    $user = auth()->user();
+                    if ($user && $user->darik_member_code !== $memberCode) {
+                        $user->update(['darik_member_code' => $memberCode]);
+                    }
+                }
+
+                $url = $payment->initiate($paymentModel->fresh(), $order);
+                $this->redirect($url, navigate: false);
+            } catch (\Throwable $e) {
+                session()->flash('error', $e instanceof \RuntimeException
+                    ? $e->getMessage()
+                    : 'خطا در اتصال به درگاه پرداخت. لطفاً دوباره تلاش کنید.');
                 $this->redirect(route('account.orders.show', $order), navigate: true);
             }
 
@@ -139,33 +307,60 @@ class CheckoutPage extends Component
 
     public function render(CheckoutService $checkout, ShopCacheService $cache, PaymentGatewayCatalog $catalog)
     {
+        if (! auth()->check()) {
+            return view('livewire.checkout.checkout-page', [
+                'preview' => null,
+                'fatalError' => null,
+                'couponError' => null,
+                'addresses' => collect(),
+                'shippingMethods' => $cache->shippingMethods(),
+                'creditGateways' => $catalog->creditForShop(),
+                'cashGateways' => $catalog->cashForShop(),
+                'codPayment' => $catalog->codEnabled() ? $catalog->codDefinition() : null,
+                'awaitingLogin' => true,
+                'provinces' => collect(),
+                'cities' => collect(),
+                'checkoutUnlocked' => false,
+            ]);
+        }
+
         $preview = null;
-        $error = null;
+        $fatalError = null;
 
         try {
             $preview = $checkout->preview(
                 auth()->user(),
                 $this->couponCode ?: null,
-                $this->shippingMethodId
+                $this->shippingMethodId,
+                $this->couponPaymentMethod(),
             );
         } catch (\RuntimeException $e) {
-            $error = $e->getMessage();
+            $fatalError = $e->getMessage();
         }
 
         return view('livewire.checkout.checkout-page', [
             'preview' => $preview,
-            'error' => $error,
+            'fatalError' => $fatalError,
+            'couponError' => $preview['couponError'] ?? null,
             'addresses' => auth()->user()->addresses()->latest()->get(),
             'shippingMethods' => $cache->shippingMethods(),
-            'creditGateways' => $catalog->credit(),
-            'cashGateways' => $catalog->cash(),
+            'creditGateways' => $catalog->creditForShop(),
+            'cashGateways' => $catalog->cashForShop(),
+            'codPayment' => $catalog->codEnabled() ? $catalog->codDefinition() : null,
+            'awaitingLogin' => false,
+            'provinces' => Province::query()->orderBy('position')->get(['id', 'name']),
+            'cities' => $this->checkoutCities(),
+            'checkoutUnlocked' => $this->addressId !== null,
         ]);
     }
 
     /** @return array<string, mixed> */
     protected function checkoutRules(PaymentGatewayCatalog $catalog): array
     {
-        $allowed = array_merge(['cod'], $catalog->enabledNames());
+        $allowed = $catalog->enabledNamesForShop();
+        if ($catalog->codEnabled()) {
+            $allowed[] = 'cod';
+        }
 
         $rules = [
             'addressId' => [
@@ -174,6 +369,12 @@ class CheckoutPage extends Component
                 Rule::exists('user_addresses', 'id')->where('user_id', auth()->id()),
             ],
             'paymentMethod' => ['required', Rule::in($allowed)],
+            'darikMemberCode' => [
+                Rule::requiredIf(fn () => $this->paymentMethod === 'darik'),
+                'nullable',
+                'string',
+                new DarikMemberCode,
+            ],
         ];
 
         if (app(CheckoutService::class)->hasActiveShippingMethods()) {
@@ -194,11 +395,15 @@ class CheckoutPage extends Component
     {
         return [
             'receiver_name' => ['required', 'string', 'max:255'],
-            'receiver_phone' => ['required', 'string', 'max:15'],
-            'province' => ['required', 'string', 'max:255'],
-            'city' => ['required', 'string', 'max:255'],
+            'receiver_phone' => ['required', 'string', 'regex:/^09\d{9}$/'],
+            'province_id' => ['required', 'integer', Rule::exists('provinces', 'id')],
+            'city_id' => [
+                'required',
+                'integer',
+                Rule::exists('cities', 'id')->where('province_id', $this->province_id),
+            ],
             'address' => ['required', 'string'],
-            'postal_code' => ['required', 'string', 'max:10'],
+            'postal_code' => ['required', 'string', new IranianPostalCode],
             'is_default' => ['boolean'],
         ];
     }
@@ -213,10 +418,14 @@ class CheckoutPage extends Component
             'shippingMethodId.exists' => 'روش ارسال معتبر نیست.',
             'paymentMethod.required' => 'روش پرداخت را انتخاب کنید.',
             'paymentMethod.in' => 'روش پرداخت معتبر نیست.',
+            'darikMemberCode.required' => 'شناسه کیف پول داریک را وارد کنید.',
             'receiver_name.required' => 'نام گیرنده را وارد کنید.',
             'receiver_phone.required' => 'موبایل گیرنده را وارد کنید.',
-            'province.required' => 'استان را وارد کنید.',
-            'city.required' => 'شهر را وارد کنید.',
+            'receiver_phone.regex' => 'موبایل گیرنده باید با 09 شروع شود و ۱۱ رقم باشد.',
+            'province_id.required' => 'استان را انتخاب کنید.',
+            'province_id.exists' => 'استان انتخاب‌شده معتبر نیست.',
+            'city_id.required' => 'شهر را انتخاب کنید.',
+            'city_id.exists' => 'شهر انتخاب‌شده معتبر نیست.',
             'address.required' => 'آدرس کامل را وارد کنید.',
             'postal_code.required' => 'کد پستی را وارد کنید.',
         ];
@@ -224,25 +433,34 @@ class CheckoutPage extends Component
 
     protected function defaultPaymentMethod(PaymentGatewayCatalog $catalog): string
     {
-        $cash = $catalog->cash();
+        $cash = $catalog->cashForShop();
         if ($cash !== []) {
             return $cash[0]['name'];
         }
 
-        $credit = $catalog->credit();
+        $credit = $catalog->creditForShop();
         if ($credit !== []) {
             return $credit[0]['name'];
         }
 
-        return 'cod';
+        if ($catalog->codEnabled()) {
+            return 'cod';
+        }
+
+        $names = $catalog->enabledNamesForShop();
+
+        return $names[0] ?? 'zarinpal';
     }
 
     protected function prefillAddressFromProfile(): void
     {
-        $user = auth()->user();
+        $user = auth()->user()->fresh();
 
         if ($this->receiver_name === '') {
-            $this->receiver_name = (string) ($user->name ?? '');
+            $name = trim((string) ($user->name ?? ''));
+            if ($name !== '' && ! $this->isPlaceholderUserName($name)) {
+                $this->receiver_name = $name;
+            }
         }
 
         if ($this->receiver_phone === '') {
@@ -255,11 +473,81 @@ class CheckoutPage extends Component
         $this->reset([
             'receiver_name',
             'receiver_phone',
+            'province_id',
+            'city_id',
             'province',
             'city',
             'address',
             'postal_code',
             'is_default',
         ]);
+    }
+
+    /** @return \Illuminate\Support\Collection<int, City> */
+    protected function checkoutCities(): \Illuminate\Support\Collection
+    {
+        if ($this->province_id === null) {
+            return collect();
+        }
+
+        return City::query()
+            ->where('province_id', $this->province_id)
+            ->orderBy('position')
+            ->get(['id', 'name']);
+    }
+
+    protected function persistUserDisplayName(string $fullName): void
+    {
+        $fullName = trim($fullName);
+
+        if ($fullName === '' || ! auth()->check()) {
+            return;
+        }
+
+        $user = auth()->user();
+
+        if (! UserDisplayName::isPlaceholder($user->name)) {
+            return;
+        }
+
+        $user->forceFill(['name' => $fullName])->save();
+        auth()->setUser($user->fresh());
+        $this->dispatch('shop-user-profile-updated');
+    }
+
+    protected function isPlaceholderUserName(string $name): bool
+    {
+        return UserDisplayName::isPlaceholder($name);
+    }
+
+    protected function couponPaymentMethod(): string
+    {
+        return $this->paymentMethod === 'cod' ? 'cod' : $this->paymentMethod;
+    }
+
+    protected function alertCouponValidationIfNeeded(): void
+    {
+        if (trim($this->couponCode) === '') {
+            return;
+        }
+
+        if (! auth()->check()) {
+            return;
+        }
+
+        try {
+            $preview = app(CheckoutService::class)->preview(
+                auth()->user(),
+                $this->couponCode,
+                $this->shippingMethodId,
+                $this->couponPaymentMethod(),
+            );
+        } catch (\RuntimeException) {
+            return;
+        }
+
+        if (! empty($preview['couponError'])) {
+            $this->dispatch('checkout-coupon-alert', message: $preview['couponError']);
+        }
     }
 }

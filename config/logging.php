@@ -1,9 +1,24 @@
 <?php
 
+use App\Support\ShopStoragePaths;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
 use Monolog\Processor\PsrLogMessageProcessor;
+
+$logsDirectory = rtrim((string) (config('logs.directory') ?: ShopStoragePaths::logsDirectoryFromEnvironment()), '/\\');
+$laravelLogPath = $logsDirectory.DIRECTORY_SEPARATOR.'laravel.log';
+$paymentsLogPath = $logsDirectory.DIRECTORY_SEPARATOR.'payments.log';
+
+$configuredLogStack = env('LOG_STACK');
+$defaultLogStack = is_string($configuredLogStack) && trim($configuredLogStack) !== ''
+    ? trim($configuredLogStack)
+    : (
+        (is_string(env('SHOP_LOGS_DIRECTORY')) && env('SHOP_LOGS_DIRECTORY') !== '')
+        || rtrim((string) env('FILESYSTEM_PUBLIC_ROOT', ''), '/\\') === '/data'
+            ? 'daily'
+            : 'single'
+    );
 
 return [
 
@@ -32,7 +47,10 @@ return [
     */
 
     'deprecations' => [
-        'channel' => env('LOG_DEPRECATIONS_CHANNEL', 'null'),
+        // اگر env اشتباه «deprecations» بگذارد، کانال هم‌نام پایین تعریف شده تا ۵۰۰ نشود.
+        'channel' => ($dep = env('LOG_DEPRECATIONS_CHANNEL')) !== null && $dep !== ''
+            ? $dep
+            : 'null',
         'trace' => env('LOG_DEPRECATIONS_TRACE', false),
     ],
 
@@ -54,22 +72,22 @@ return [
 
         'stack' => [
             'driver' => 'stack',
-            'channels' => explode(',', (string) env('LOG_STACK', 'single')),
+            'channels' => explode(',', $defaultLogStack),
             'ignore_exceptions' => false,
         ],
 
         'single' => [
             'driver' => 'single',
-            'path' => storage_path('logs/laravel.log'),
+            'path' => $laravelLogPath,
             'level' => env('LOG_LEVEL', 'debug'),
             'replace_placeholders' => true,
         ],
 
         'daily' => [
             'driver' => 'daily',
-            'path' => storage_path('logs/laravel.log'),
+            'path' => $laravelLogPath,
             'level' => env('LOG_LEVEL', 'debug'),
-            'days' => env('LOG_DAILY_DAYS', 14),
+            'days' => (int) config('logs.laravel.monolog_days', env('LOG_DAILY_DAYS', 14)),
             'replace_placeholders' => true,
         ],
 
@@ -123,8 +141,22 @@ return [
             'handler' => NullHandler::class,
         ],
 
+        // برخی .env مقدار LOG_DEPRECATIONS_CHANNEL=deprecations می‌گذارند (نه null).
+        'deprecations' => [
+            'driver' => 'monolog',
+            'handler' => NullHandler::class,
+        ],
+
         'emergency' => [
-            'path' => storage_path('logs/laravel.log'),
+            'path' => $laravelLogPath,
+        ],
+
+        'payments' => [
+            'driver' => 'daily',
+            'path' => $paymentsLogPath,
+            'level' => env('LOG_LEVEL', 'debug'),
+            'days' => (int) config('logs.payments.monolog_days', env('LOG_PAYMENTS_DAYS', 45)),
+            'replace_placeholders' => true,
         ],
 
     ],

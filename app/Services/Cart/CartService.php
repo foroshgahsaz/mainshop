@@ -8,10 +8,13 @@ use App\Models\ShoppingCart;
 use App\Models\User;
 use App\Services\Cache\ShopCacheService;
 use App\Support\ShopFormatter;
+use App\Support\ShopLabels;
+use App\Support\ShopVat;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 class CartService
 {
@@ -28,12 +31,30 @@ class CartService
 
     public function add(int $productId, int $quantity = 1, ?int $variantId = null): void
     {
-        $product = Product::active()->findOrFail($productId);
-        $variant = $variantId ? ProductVariant::where('product_id', $productId)->findOrFail($variantId) : null;
+        if (ShopLabels::shopPurchaseDisabled()) {
+            throw new RuntimeException('فعلاً امکان افزودن به سبد خرید وجود ندارد (غیر قابل فروش).');
+        }
+
+        [$product, $variant] = $this->resolvePurchasable($productId, $variantId);
 
         $this->cartEligibility->assertAllows($product, $variant);
 
-        $this->stockService->assertAvailable($product, $variant, $quantity);
+        $desiredQty = $quantity;
+        if ($user = Auth::user()) {
+            $existing = ShoppingCart::query()
+                ->where('user_id', $user->id)
+                ->where('product_id', $productId)
+                ->when($variantId, fn ($q) => $q->where('product_variant_id', $variantId))
+                ->when(! $variantId, fn ($q) => $q->whereNull('product_variant_id'))
+                ->value('quantity');
+            $desiredQty = (int) $existing + $quantity;
+        } else {
+            $guest = $this->getGuestCart();
+            $key = $this->itemKey($productId, $variantId);
+            $desiredQty = (int) ($guest[$key]['quantity'] ?? 0) + $quantity;
+        }
+
+        $this->stockService->assertAvailable($product, $variant, $desiredQty);
 
         $price = $variant ? $variant->effective_price : $product->effective_price;
         $sku = $variant?->sku ?? $product->sku;
@@ -56,8 +77,7 @@ class CartService
             return;
         }
 
-        $product = Product::active()->findOrFail($productId);
-        $variant = $variantId ? ProductVariant::where('product_id', $productId)->findOrFail($variantId) : null;
+        [$product, $variant] = $this->resolvePurchasable($productId, $variantId);
 
         $this->stockService->assertAvailable($product, $variant, $quantity);
 
@@ -127,15 +147,18 @@ class CartService
         $subtotal = (int) $items->sum(fn ($item) => $item['price'] * $item['quantity']);
         $itemCount = (int) $items->sum('quantity');
         $discount = $this->discountAmount();
-        $afterDiscount = max(0, $subtotal - $discount);
+        $taxable = max(0, $subtotal - $discount);
         $shippingMethod = $this->shopCache->shippingMethods()->sortBy('price')->first();
-        $shipping = $shippingMethod ? $shippingMethod->calculateCost($afterDiscount) : 0;
+        $shipping = $shippingMethod ? $shippingMethod->calculateCost($taxable) : 0;
+        $vat = ShopVat::amountOnTaxable($taxable);
 
         return [
             'subtotal' => $subtotal,
             'discount' => $discount,
+            'taxable' => $taxable,
+            'vat' => $vat,
             'shipping' => $shipping,
-            'total' => $afterDiscount + $shipping,
+            'total' => $taxable + $vat + $shipping,
             'item_count' => $itemCount,
             'shipping_method' => $shippingMethod?->name,
         ];
@@ -151,9 +174,11 @@ class CartService
         return 0;
     }
 
-    public function mergeGuestCartIntoUser(User $user): void
+    public function mergeGuestCartIntoUser(User $user, ?string $guestSessionId = null): void
     {
-        $guestCart = $this->getGuestCart();
+        $guestCart = $guestSessionId !== null
+            ? $this->getGuestCartForSession($guestSessionId)
+            : $this->getGuestCart();
 
         if (empty($guestCart)) {
             return;
@@ -177,7 +202,17 @@ class CartService
             }
         });
 
-        Cache::forget($this->guestCacheKey());
+        if ($guestSessionId !== null) {
+            Cache::forget($this->guestCacheKeyForSession($guestSessionId));
+        } else {
+            Cache::forget($this->guestCacheKey());
+        }
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    public function getGuestCartForSession(string $sessionId): array
+    {
+        return Cache::get($this->guestCacheKeyForSession($sessionId), []);
     }
 
     protected function getRawItems(): Collection
@@ -212,19 +247,34 @@ class CartService
         }
 
         $productIds = $items->pluck('product_id')->unique()->filter()->values();
+        $variantIds = $items->pluck('product_variant_id')->unique()->filter()->values();
+
         $products = Product::with(['images' => fn ($q) => $q->orderBy('position')])
             ->whereIn('id', $productIds)
             ->get()
             ->keyBy('id');
 
-        return $items->map(function (array $item) use ($products) {
+        $variants = ProductVariant::query()
+            ->whereIn('id', $variantIds)
+            ->get()
+            ->keyBy('id');
+
+        return $items->map(function (array $item) use ($products, $variants) {
             $product = $products->get($item['product_id']);
+            $variant = isset($item['product_variant_id'])
+                ? $variants->get($item['product_variant_id'])
+                : null;
+
+            $comparePrice = $variant
+                ? ShopFormatter::comparePrice($variant)
+                : ($product ? ShopFormatter::comparePrice($product) : null);
 
             return [
                 ...$item,
                 'image' => ShopFormatter::productImage($product),
                 'slug' => $product?->slug,
                 'url' => $product ? route('products.show', $product) : route('products.index'),
+                'compare_price' => $comparePrice,
             ];
         });
     }
@@ -304,11 +354,50 @@ class CartService
 
     protected function guestCacheKey(): string
     {
-        return config('shop.cart.guest_prefix').session()->getId();
+        return $this->guestCacheKeyForSession((string) session()->getId());
+    }
+
+    protected function guestCacheKeyForSession(string $sessionId): string
+    {
+        return config('shop.cart.guest_prefix').$sessionId;
     }
 
     protected function itemKey(int $productId, ?int $variantId): string
     {
         return $productId.':'.($variantId ?? '0');
+    }
+
+    /**
+     * @return array{0: Product, 1: ?ProductVariant}
+     */
+    protected function resolvePurchasable(int $productId, ?int $variantId): array
+    {
+        $product = Product::query()->find($productId);
+
+        if (! $product) {
+            throw new RuntimeException('این محصول در فروشگاه یافت نشد.');
+        }
+
+        if (! $product->is_active) {
+            throw new RuntimeException('این محصول فعلاً قابل خرید نیست.');
+        }
+
+        if ($product->isNotForSale()) {
+            throw new RuntimeException('این محصول غیر قابل فروش است.');
+        }
+
+        $variant = null;
+        if ($variantId) {
+            $variant = ProductVariant::query()
+                ->where('product_id', $productId)
+                ->where('is_active', true)
+                ->find($variantId);
+
+            if (! $variant) {
+                throw new RuntimeException('تنوع انتخاب‌شده معتبر نیست. صفحه را تازه کنید.');
+            }
+        }
+
+        return [$product, $variant];
     }
 }

@@ -10,15 +10,33 @@
 
         <h1 class="text-xl md:text-2xl font-black text-navy mb-6">تسویه حساب</h1>
 
-        @if ($error)
-            <div class="mb-4 p-3 bg-red-50 text-red-700 rounded-xl text-sm">{{ $error }}</div>
+        @if ($awaitingLogin ?? false)
+            <div class="shop-card p-6 md:p-8 text-center max-w-lg mx-auto">
+                <p class="text-gray-600 mb-4">برای تکمیل خرید ابتدا وارد حساب کاربری شوید.</p>
+                <x-shop.login-trigger class="shop-btn-primary inline-flex" :redirect="route('checkout')" />
+            </div>
+            @push('scripts')
+                <script>
+                    document.addEventListener('DOMContentLoaded', () => {
+                        window.openLoginModal?.(@js(route('checkout')));
+                    });
+                </script>
+            @endpush
+        @elseif ($fatalError ?? null)
+            <div class="mb-4 p-3 bg-red-50 text-red-700 rounded-xl text-sm">{{ $fatalError }}</div>
         @endif
         @if (session('error'))
             <div class="mb-4 p-3 bg-red-50 text-red-700 rounded-xl text-sm">{{ session('error') }}</div>
         @endif
 
-        @if ($preview)
-            <form wire:submit="placeOrder" id="checkoutForm" class="checkout-layout">
+        @if (shop_purchase_disabled() && ! ($awaitingLogin ?? false))
+            <div class="shop-card p-6 md:p-8 max-w-lg">
+                <p class="text-gray-700 font-medium mb-2">فعلاً امکان ثبت سفارش آنلاین نیست.</p>
+                <p class="text-sm text-gray-500 mb-4">حالت <strong>غیر قابل فروش</strong> فعال است؛ قیمت‌ها در سایت دیده می‌شوند ولی خرید آنلاین متوقف شده است.</p>
+                <a href="{{ route('cart') }}" class="shop-btn-primary inline-flex">بازگشت به سبد</a>
+            </div>
+        @elseif (! ($awaitingLogin ?? false) && $preview)
+            <form wire:submit="placeOrder" id="checkoutForm" class="checkout-layout" wire:init="syncCouponAlertOnLoad">
                 <div class="checkout-row">
                     <section class="shop-card checkout-card">
                         <div class="checkout-card__head">
@@ -34,26 +52,36 @@
                             <div class="checkout-address-form">
                                 <div class="checkout-address-form__row">
                                     <div>
-                                        <label class="shop-label">نام گیرنده</label>
-                                        <input type="text" wire:model="receiver_name" class="shop-input" placeholder="نام و نام خانوادگی">
+                                        <label class="shop-label">نام گیرنده <span class="text-red-600" aria-hidden="true">*</span></label>
+                                        <input type="text" wire:model="receiver_name" class="shop-input" placeholder="نام و نام خانوادگی" required aria-required="true">
                                         @error('receiver_name') <span class="checkout-field-error">{{ $message }}</span> @enderror
                                     </div>
                                     <div>
-                                        <label class="shop-label">موبایل گیرنده</label>
-                                        <input type="text" wire:model="receiver_phone" class="shop-input" placeholder="0912..." dir="ltr">
+                                        <label class="shop-label">موبایل گیرنده <span class="text-red-600" aria-hidden="true">*</span></label>
+                                        <input type="tel" wire:model="receiver_phone" class="shop-input" placeholder="0912..." dir="ltr" required aria-required="true">
                                         @error('receiver_phone') <span class="checkout-field-error">{{ $message }}</span> @enderror
                                     </div>
                                 </div>
                                 <div class="checkout-address-form__row">
                                     <div>
                                         <label class="shop-label">استان</label>
-                                        <input type="text" wire:model="province" class="shop-input" placeholder="استان">
-                                        @error('province') <span class="checkout-field-error">{{ $message }}</span> @enderror
+                                        <select wire:model.live="province_id" class="shop-input">
+                                            <option value="">انتخاب استان</option>
+                                            @foreach ($provinces as $provinceOption)
+                                                <option value="{{ $provinceOption->id }}">{{ $provinceOption->name }}</option>
+                                            @endforeach
+                                        </select>
+                                        @error('province_id') <span class="checkout-field-error">{{ $message }}</span> @enderror
                                     </div>
                                     <div>
                                         <label class="shop-label">شهر</label>
-                                        <input type="text" wire:model="city" class="shop-input" placeholder="شهر">
-                                        @error('city') <span class="checkout-field-error">{{ $message }}</span> @enderror
+                                        <select wire:model="city_id" class="shop-input" @disabled($cities->isEmpty())>
+                                            <option value="">@if ($province_id) انتخاب شهر @else ابتدا استان را انتخاب کنید @endif</option>
+                                            @foreach ($cities as $cityOption)
+                                                <option value="{{ $cityOption->id }}">{{ $cityOption->name }}</option>
+                                            @endforeach
+                                        </select>
+                                        @error('city_id') <span class="checkout-field-error">{{ $message }}</span> @enderror
                                     </div>
                                 </div>
                                 <div>
@@ -119,7 +147,7 @@
                                             <p class="text-xs text-gray-400 mt-0.5">حدود {{ $method->estimated_days }} روز</p>
                                         @endif
                                     </div>
-                                    <span class="checkout-option__price">{{ $method->price === 0 ? 'رایگان' : number_format($method->price).' تومان' }}</span>
+                                    <span class="checkout-option__price">{{ $method->price === 0 ? 'رایگان' : shop_money($method->price) }}</span>
                                 </div>
                             </label>
                         @empty
@@ -129,12 +157,20 @@
                     </section>
                 </div>
 
-                <div class="checkout-row checkout-row--summary">
-                    <div class="checkout-pay-stack">
+                <div class="checkout-row checkout-row--summary @if(! ($checkoutUnlocked ?? false)) checkout-row--locked @endif">
+                    @if (! ($checkoutUnlocked ?? false))
+                        <div class="checkout-locked-banner shop-card">
+                            <p class="text-sm text-gray-600">برای ادامه، ابتدا آدرس تحویل را ذخیره کنید یا یک آدرس ذخیره‌شده را انتخاب کنید.</p>
+                        </div>
+                    @endif
+                    <div class="checkout-pay-stack @if(! ($checkoutUnlocked ?? false)) checkout-pay-stack--disabled @endif" @if(! ($checkoutUnlocked ?? false)) inert @endif>
                         <section class="shop-card checkout-card">
                             <h2 class="shop-section-title">کد تخفیف</h2>
                             <label class="shop-label">کد تخفیف</label>
-                            <input type="text" wire:model.live="couponCode" placeholder="کد تخفیف را وارد کنید" class="shop-input">
+                            <input type="text" wire:model.live.debounce.400ms="couponCode" placeholder="کد تخفیف را وارد کنید" class="shop-input @if($couponError ?? null) shop-input--error @endif" aria-invalid="@if($couponError ?? null) true @else false @endif">
+                            @if ($couponError ?? null)
+                                <p class="sr-only" role="alert">{{ $couponError }}</p>
+                            @endif
                             <div class="checkout-note">
                                 <label class="shop-label">یادداشت (اختیاری)</label>
                                 <textarea wire:model="note" class="shop-input" rows="2" placeholder="توضیحات سفارش..."></textarea>
@@ -177,45 +213,72 @@
                                 </div>
                             @endif
 
-                            <div class="checkout-pay-group">
-                                <h3 class="checkout-pay-group__title">سایر روش‌ها</h3>
-                                <label class="checkout-option {{ $paymentMethod === 'cod' ? 'checkout-option-active' : '' }}">
-                                    <input type="radio" name="paymentMethod" wire:model.live="paymentMethod" value="cod" class="checkout-option__radio">
-                                    <span class="checkout-option__icon checkout-option__icon--cod" aria-hidden="true"></span>
-                                    <div class="checkout-option__body">
-                                        <p class="font-bold text-sm">پرداخت در محل</p>
-                                        <p class="text-xs text-gray-400 mt-0.5">هنگام تحویل</p>
-                                    </div>
-                                </label>
-                            </div>
+                            @if ($codPayment ?? null)
+                                <div class="checkout-pay-group">
+                                    <h3 class="checkout-pay-group__title">سایر روش‌ها</h3>
+                                    <label class="checkout-option {{ $paymentMethod === 'cod' ? 'checkout-option-active' : '' }}">
+                                        <input type="radio" name="paymentMethod" wire:model.live="paymentMethod" value="cod" class="checkout-option__radio">
+                                        @if (! empty($codPayment['icon']))
+                                            <x-checkout-option-icon :src="$codPayment['icon']" :alt="$codPayment['label']" />
+                                        @else
+                                            <span class="checkout-option__icon checkout-option__icon--cod" aria-hidden="true"></span>
+                                        @endif
+                                        <div class="checkout-option__body">
+                                            <p class="font-bold text-sm">{{ $codPayment['label'] }}</p>
+                                            <p class="text-xs text-gray-400 mt-0.5">{{ $codPayment['description'] }}</p>
+                                        </div>
+                                    </label>
+                                </div>
+                            @endif
                             @error('paymentMethod') <span class="checkout-field-error">{{ $message }}</span> @enderror
                         </section>
                     </div>
 
-                    <aside class="checkout-summary-col">
+                    <aside class="checkout-summary-col @if(! ($checkoutUnlocked ?? false)) checkout-summary-col--disabled @endif" @if(! ($checkoutUnlocked ?? false)) inert @endif>
                         <div class="shop-card checkout-card checkout-summary">
                             <h2 class="font-bold text-navy border-b border-gray-100 pb-3">خلاصه سفارش</h2>
                             <div class="checkout-summary__lines">
                                 <div class="checkout-summary__line">
                                     <span>جمع کالا</span>
-                                    <span>{{ number_format($preview['subtotal']) }} تومان</span>
+                                    <span>{{ shop_money($preview['subtotal']) }}</span>
                                 </div>
                                 @if ($preview['discount'] > 0)
                                     <div class="checkout-summary__line checkout-summary__line--discount">
                                         <span>تخفیف</span>
-                                        <span>− {{ number_format($preview['discount']) }} تومان</span>
+                                        <span>− {{ shop_money($preview['discount']) }}</span>
+                                    </div>
+                                @endif
+                                @if (($preview['vat'] ?? 0) > 0)
+                                    <div class="checkout-summary__line">
+                                        <span>ارزش افزوده ({{ config('shop.invoice.vat_percent', 10) }}٪)</span>
+                                        <span>{{ shop_money($preview['vat']) }}</span>
                                     </div>
                                 @endif
                                 <div class="checkout-summary__line">
                                     <span>ارسال</span>
-                                    <span>{{ $preview['shipping'] === 0 ? 'رایگان' : number_format($preview['shipping']).' تومان' }}</span>
+                                    <span>{{ $preview['shipping'] === 0 ? 'رایگان' : shop_money($preview['shipping']) }}</span>
                                 </div>
                             </div>
+                            @if ($vatHint = \App\Support\ShopVat::reminderText())
+                                <p class="checkout-summary__vat-hint">{{ $vatHint }}</p>
+                            @endif
+                            @if($paymentMethod === 'darik' && filled($darikMemberCode))
+                                <div class="checkout-darik-summary checkout-darik-summary--in-total">
+                                    <div class="checkout-darik-summary__text">
+                                        <span class="checkout-darik-summary__label">شناسه کیف پول داریک</span>
+                                        <span class="checkout-darik-summary__code" dir="ltr">{{ $darikMemberCode }}</span>
+                                    </div>
+                                    <button type="button" class="checkout-darik-summary__edit" wire:click="openDarikWalletModal">
+                                        تغییر
+                                    </button>
+                                </div>
+                                @error('darikMemberCode') <span class="checkout-field-error">{{ $message }}</span> @enderror
+                            @endif
                             <div class="checkout-summary__total">
                                 <span class="font-bold text-navy">مبلغ نهایی</span>
-                                <span class="text-lg font-black text-brand-green">{{ number_format($preview['total']) }} تومان</span>
+                                <span class="text-lg font-black text-brand-green">{{ shop_money($preview['total']) }}</span>
                             </div>
-                            <button type="submit" wire:loading.attr="disabled" class="shop-btn-gold checkout-summary__submit">
+                            <button type="submit" wire:loading.attr="disabled" class="shop-btn-gold checkout-summary__submit" @disabled(! ($checkoutUnlocked ?? false))>
                                 <span wire:loading.remove wire:target="placeOrder">ثبت و پرداخت سفارش</span>
                                 <span wire:loading wire:target="placeOrder">در حال پردازش...</span>
                             </button>
@@ -224,17 +287,89 @@
                     </aside>
                 </div>
 
-                <div class="shop-mobile-bar checkout-mobile-bar" aria-label="ثبت سفارش">
-                    <div class="shop-mobile-bar__info">
-                        <span class="shop-mobile-bar__label">مبلغ نهایی</span>
-                        <span class="shop-mobile-bar__price">{{ number_format($preview['total']) }} تومان</span>
+                @if ($checkoutUnlocked ?? false)
+                    <div class="shop-mobile-bar checkout-mobile-bar" aria-label="ثبت سفارش">
+                        <div class="shop-mobile-bar__info">
+                            <span class="shop-mobile-bar__label">مبلغ نهایی</span>
+                            <span class="shop-mobile-bar__price">{{ shop_money($preview['total']) }}</span>
+                        </div>
+                        <button type="submit" form="checkoutForm" wire:loading.attr="disabled" class="shop-mobile-bar__btn">
+                            <span wire:loading.remove wire:target="placeOrder">ثبت سفارش</span>
+                            <span wire:loading wire:target="placeOrder">...</span>
+                        </button>
                     </div>
-                    <button type="submit" form="checkoutForm" wire:loading.attr="disabled" class="shop-mobile-bar__btn">
-                        <span wire:loading.remove wire:target="placeOrder">ثبت سفارش</span>
-                        <span wire:loading wire:target="placeOrder">...</span>
-                    </button>
-                </div>
+                @endif
             </form>
         @endif
     </div>
+
+    <div id="checkoutCouponAlertModal"
+         class="checkout-coupon-alert"
+         role="alertdialog"
+         aria-modal="true"
+         aria-labelledby="checkoutCouponAlertTitle"
+         aria-hidden="true">
+        <div class="checkout-coupon-alert__panel shop-card">
+            <h3 id="checkoutCouponAlertTitle" class="font-bold text-navy text-sm mb-2">کد تخفیف قابل اعمال نیست</h3>
+            <p class="checkout-coupon-alert__message mb-4" data-checkout-coupon-alert-message></p>
+            <button type="button" class="shop-btn-primary w-full" onclick="toggleCheckoutCouponAlert(false)">متوجه شدم</button>
+        </div>
+    </div>
+
+    @if ($showDarikWalletModal ?? false)
+        {{-- بدون wire:ignore: کلاس/وجود مودال باید با Livewire morph شود --}}
+        <div class="checkout-darik-modal checkout-darik-modal--open"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="checkoutDarikWalletTitle"
+             aria-hidden="false"
+             wire:key="checkout-darik-wallet-modal">
+            <div class="checkout-darik-modal__backdrop" wire:click="cancelDarikWalletModal" aria-hidden="true"></div>
+            <div class="checkout-darik-modal__panel shop-card" wire:click.stop>
+                <h3 id="checkoutDarikWalletTitle" class="checkout-darik-modal__title">شناسه کیف پول داریک</h3>
+                <p class="checkout-darik-modal__hint">۱۶ رقم که با <span dir="ltr">5892</span> شروع می‌شود — روی کارت یا اپ داریک.</p>
+                <label class="checkout-field-label" for="darik-member-code-modal">شناسه کاربری داریک</label>
+                <input id="darik-member-code-modal"
+                       type="text"
+                       inputmode="numeric"
+                       maxlength="16"
+                       wire:model="darikMemberCodeDraft"
+                       wire:keydown.enter.prevent="confirmDarikWallet"
+                       class="checkout-input checkout-darik-modal__input"
+                       dir="ltr"
+                       autocomplete="off"
+                       placeholder="5892xxxxxxxxxxxx"
+                       autofocus>
+                @error('darikMemberCodeDraft') <span class="checkout-field-error">{{ $message }}</span> @enderror
+                <div class="checkout-darik-modal__actions">
+                    <button type="button" class="shop-btn-gold checkout-darik-modal__confirm" wire:click="confirmDarikWallet">
+                        تأیید و ادامه خرید
+                    </button>
+                    <button type="button" class="checkout-darik-modal__cancel" wire:click="cancelDarikWalletModal">
+                        انصراف
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    @push('scripts')
+        <script>
+            function toggleCheckoutCouponAlert(show, message) {
+                const modal = document.getElementById('checkoutCouponAlertModal');
+                if (!modal) return;
+                const textEl = modal.querySelector('[data-checkout-coupon-alert-message]');
+                if (message && textEl) textEl.textContent = message;
+                modal.classList.toggle('checkout-coupon-alert--open', !!show);
+                modal.setAttribute('aria-hidden', show ? 'false' : 'true');
+                document.documentElement.classList.toggle('checkout-coupon-alert-open', !!show);
+            }
+
+            document.addEventListener('livewire:init', () => {
+                Livewire.on('checkout-coupon-alert', ({ message }) => {
+                    toggleCheckoutCouponAlert(true, message || '');
+                });
+            });
+        </script>
+    @endpush
 </div>

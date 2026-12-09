@@ -1,6 +1,14 @@
 @extends('layouts.shop')
 
-@section('title', $post->title . ' | ' . config('app.name'))
+@section('title', $post->title . ' | ' . site_name())
+
+@section('meta')
+    <x-seo-meta :seo="\App\Support\SeoPresenter::for($post, [
+        'type' => 'article',
+        'title' => $post->title . ' | ' . site_name(),
+        'url' => route('blog.show', $post),
+    ])" />
+@endsection
 
 @section('content')
 <article class="max-w-site mx-auto px-4 md:px-6 py-6 md:py-10">
@@ -16,7 +24,7 @@
         <h1 class="text-2xl md:text-3xl font-bold mb-4">{{ $post->title }}</h1>
         <div class="flex flex-wrap items-center gap-4 text-sm text-gray-500">
             @if($post->published_at)
-                <span>{{ $post->published_at->format('Y/m/d') }}</span>
+                <span>{{ $post->published_at->shopJalali('Y/m/d') }}</span>
             @endif
             @if($post->author?->slug)
                 <a href="{{ route('authors.show', $post->author) }}" class="hover:text-brand-gold">

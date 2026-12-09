@@ -5,8 +5,12 @@ namespace App\Filament\Widgets;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Services\Catalog\BankdarCatalogService;
+use App\Services\Representative\SalesRegionService;
+use App\Support\AdminAccess;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
+use Illuminate\Support\Facades\Cache;
 
 class ShopStatsOverview extends BaseWidget
 {
@@ -14,21 +18,19 @@ class ShopStatsOverview extends BaseWidget
 
     protected int|string|array $columnSpan = 'full';
 
-    protected static ?string $pollingInterval = '60s';
+    protected static ?string $pollingInterval = null;
+
+    protected static bool $isLazy = false;
 
     protected function getStats(): array
     {
-        $todayOrders = Order::whereDate('created_at', today())->count();
-        $todayRevenue = (int) Payment::query()
-            ->where('status', Payment::STATUS_SUCCESS)
-            ->whereDate('paid_at', today())
-            ->sum('amount');
-        $pendingOrders = Order::where('status', Order::STATUS_PENDING)->count();
-        $monthRevenue = (int) Payment::query()
-            ->where('status', Payment::STATUS_SUCCESS)
-            ->where('paid_at', '>=', now()->startOfMonth())
-            ->sum('amount');
-        $lowStock = Product::where('is_active', true)->where('stock', '<=', 5)->count();
+        $metrics = $this->metrics();
+
+        $todayOrders = $metrics['today_orders'];
+        $todayRevenue = $metrics['today_revenue'];
+        $pendingOrders = $metrics['pending_orders'];
+        $monthRevenue = $metrics['month_revenue'];
+        $lowStock = $metrics['low_stock'];
 
         return [
             Stat::make('فروش امروز', number_format($todayRevenue).' تومان')
@@ -51,6 +53,45 @@ class ShopStatsOverview extends BaseWidget
                 ->color($lowStock > 0 ? 'danger' : 'success')
                 ->url(route('filament.admin.resources.products.index')),
         ];
+    }
+
+    /** @return array{today_orders:int,today_revenue:int,pending_orders:int,month_revenue:int,low_stock:int} */
+    protected function metrics(): array
+    {
+        try {
+            $scopeKey = 'global';
+            if (AdminAccess::isLimitedStaffOnly()) {
+                $scopeKey = 'staff:'.(int) auth()->id();
+            }
+
+            return Cache::remember('admin:dashboard:shop_stats:'.$scopeKey, 120, function (): array {
+                $orders = Order::query();
+                $payments = Payment::query()
+                    ->where('status', Payment::STATUS_SUCCESS);
+                $products = Product::query()->where('is_active', true)->where('stock', '<=', 5);
+
+                if (AdminAccess::isLimitedStaffOnly()) {
+                    $actorId = (int) auth()->id();
+                    $regions = app(SalesRegionService::class);
+                    $orders = $regions->scopeOrdersManagedBy($orders, $actorId);
+                    $repIds = $regions->managedRepresentativeIds($actorId);
+                    $payments = $payments->whereHas('order', fn ($q) => $q->whereIn('representative_id', $repIds ?: [0]));
+                    $products = app(BankdarCatalogService::class)->scopeProductsForActor($products);
+                }
+
+                return [
+                    'today_orders' => (clone $orders)->whereDate('created_at', today())->count(),
+                    'today_revenue' => (int) (clone $payments)->whereDate('paid_at', today())->sum('amount'),
+                    'pending_orders' => (clone $orders)->where('status', Order::STATUS_PENDING)->count(),
+                    'month_revenue' => (int) (clone $payments)->where('paid_at', '>=', now()->startOfMonth())->sum('amount'),
+                    'low_stock' => $products->count(),
+                ];
+            });
+        } catch (\Throwable $e) {
+            report($e);
+
+            return ['today_orders' => 0, 'today_revenue' => 0, 'pending_orders' => 0, 'month_revenue' => 0, 'low_stock' => 0];
+        }
     }
 
     protected function getColumns(): int

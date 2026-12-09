@@ -4,7 +4,9 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\HomeSliderResource\Pages;
 use App\Filament\Support\AdminImageColumn;
+use App\Filament\Support\ShopMediaPicker;
 use App\Models\HomeSlider;
+use App\Services\Media\HomepageImageService;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -37,14 +39,27 @@ class HomeSliderResource extends Resource
                 Forms\Components\TextInput::make('title')
                     ->label('عنوان')
                     ->maxLength(255),
-                Forms\Components\FileUpload::make('image')
-                    ->label('تصویر')
-                    ->image()
-                    ->disk('public')
-                    ->directory('sliders')
-                    ->visibility('public')
+                ShopMediaPicker::image('image', 'sliders', 'تصویر دسکتاپ')
                     ->required()
-                    ->maxSize(4096),
+                    ->maxSize(4096)
+                    ->columnSpanFull()
+                    ->helperText(function (): string {
+                        $preset = app(HomepageImageService::class)->forSection('hero') ?? [];
+                        $w = (int) ($preset['width'] ?? 2560);
+                        $h = (int) ($preset['height'] ?? 567);
+
+                        return "دسکتاپ (hero تمام‌عرض): {$w}×{$h} px — همان نسبت نمایش. ترجیحاً WebP/JPEG با کیفیت بالا.";
+                    }),
+                ShopMediaPicker::image('image_mobile', 'sliders/mobile', 'تصویر موبایل')
+                    ->maxSize(4096)
+                    ->columnSpanFull()
+                    ->helperText(function (): string {
+                        $preset = app(HomepageImageService::class)->forSection('hero_mobile') ?? [];
+                        $w = (int) ($preset['width'] ?? 1000);
+                        $h = (int) ($preset['height'] ?? 500);
+
+                        return "موبایل (<768px): {$w}×{$h} px (نسبت 2:1 — بنر بلندتر و خواناتر). برای رتینا: 1170×585 یا 2000×1000. اگر خالی باشد تصویر دسکتاپ.";
+                    }),
                 Forms\Components\TextInput::make('link')
                     ->label('لینک')
                     ->url()
@@ -82,7 +97,7 @@ class HomeSliderResource extends Resource
                     ->boolean(),
                 Tables\Columns\TextColumn::make('archived_at')
                     ->label('آرشیو')
-                    ->dateTime('Y/m/d H:i')
+                    ->shopJalaliDateTime()
                     ->placeholder('—')
                     ->toggleable(),
                 Tables\Columns\TextColumn::make('updated_at')

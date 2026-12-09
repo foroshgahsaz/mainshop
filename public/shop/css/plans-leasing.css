@@ -1,0 +1,1034 @@
+/* Chinibazar Digipay plan — hub hero/credit from official reference sample */
+.plan-leasing {
+  --site-primary: #6d35d4;
+  --site-secondary: #ede5ff;
+  --site-background: #f8f7fc;
+  --site-on-primary: #ffffff;
+  --site-on-secondary: #31136f;
+  --site-on-background: #201b2c;
+  --ink: #201b2c;
+  --muted: #777184;
+  --surface: #ffffff;
+  --line: #e9e5f0;
+  --purple: #6d35d4;
+  --lav: #f1ebff;
+  --site-decoration-opacity: 1;
+  color: var(--ink);
+  background: var(--site-background);
+  font-family: inherit;
+  line-height: 1.85;
+  overflow-x: clip;
+}
+
+.plan-leasing-page main {
+  background: var(--site-background);
+  overflow-x: clip;
+}
+
+.plan-leasing .btn,
+.plan-leasing button,
+.plan-leasing input,
+.plan-leasing summary {
+  font-family: inherit;
+}
+
+.plan-leasing a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.plan-leasing .wrap {
+  width: min(1160px, calc(100% - 40px));
+  margin: auto;
+}
+
+.plan-leasing .hero {
+  padding: 68px 0 72px;
+  position: relative;
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+.plan-leasing .hero-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 46px;
+  align-items: center;
+  position: relative;
+}
+
+.plan-leasing .eyebrow {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: var(--site-secondary);
+  color: var(--site-on-secondary);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.plan-leasing .eyebrow i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #28b77a;
+  font-style: normal;
+}
+
+.plan-leasing .hero h1 {
+  font-size: clamp(35px, 4.6vw, 58px);
+  line-height: 1.45;
+  letter-spacing: -1.7px;
+  margin: 18px 0 15px;
+  font-weight: 900;
+}
+
+.plan-leasing .hero h1 span {
+  color: var(--purple);
+}
+
+.plan-leasing .hero p {
+  color: var(--muted);
+  max-width: 520px;
+  font-size: 16px;
+  margin: 0 0 26px;
+}
+
+.plan-leasing .hero-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.plan-leasing .btn {
+  border: 0;
+  border-radius: 14px;
+  padding: 11px 19px;
+  background: var(--site-primary);
+  color: white;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: 0.2s;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.plan-leasing .btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px #6d35d433;
+  color: white;
+}
+
+.plan-leasing .btn.secondary {
+  background: white;
+  color: var(--purple);
+  border: 1px solid #ded0fb;
+}
+
+.plan-leasing .btn.secondary:hover {
+  color: var(--purple);
+}
+
+.plan-leasing .trustline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 27px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.plan-leasing .avatars {
+  display: flex;
+  direction: ltr;
+}
+
+.plan-leasing .avatars span {
+  display: grid;
+  place-items: center;
+  margin-left: -7px;
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  background: #e2d6ff;
+  border: 2px solid var(--site-background);
+  font-size: 13px;
+}
+
+.plan-leasing .avatars span:nth-child(2) {
+  background: #c9f1df;
+}
+
+.plan-leasing .avatars span:nth-child(3) {
+  background: #ffe2c2;
+}
+
+.plan-leasing .visual {
+  position: relative;
+  min-height: 430px;
+  max-width: 100%;
+  display: grid;
+  place-items: center;
+  overflow: visible;
+  padding-bottom: 28px;
+}
+
+.plan-leasing .visual-ground {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(220px, 72vw);
+  height: 28px;
+  background: radial-gradient(ellipse at center, #30204440 0%, #30204400 72%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.plan-leasing .halo {
+  position: absolute;
+  width: min(350px, 90vw);
+  height: min(350px, 90vw);
+  border-radius: 50%;
+  background: linear-gradient(145deg, #e9ddff, #d9f8eb);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.plan-leasing .phone {
+  position: relative;
+  width: min(242px, 78vw);
+  height: auto;
+  min-height: 340px;
+  border: 8px solid #25202f;
+  border-radius: 35px;
+  background: #fff;
+  box-shadow:
+    0 22px 50px #30204435,
+    0 8px 18px #30204418;
+  padding: 18px 15px 16px;
+  transform: rotate(-4deg);
+  z-index: 2;
+  color: #211b2c;
+  overflow: hidden;
+}
+
+.plan-leasing .notch {
+  width: 76px;
+  height: 16px;
+  background: #25202f;
+  border-radius: 0 0 12px 12px;
+  position: absolute;
+  top: 0;
+  left: calc(50% - 38px);
+}
+
+.plan-leasing .phone-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.plan-leasing .mini-logo {
+  color: var(--purple);
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.plan-leasing .balance {
+  background: linear-gradient(135deg, #743fe0, #5122b4);
+  color: white;
+  border-radius: 18px;
+  padding: 15px;
+  margin-top: 19px;
+}
+
+.plan-leasing .balance small {
+  opacity: 0.8;
+  font-size: 10px;
+}
+
+.plan-leasing .balance strong {
+  display: block;
+  font-size: 23px;
+  margin: 5px 0;
+  font-weight: 900;
+}
+
+.plan-leasing .balance-foot {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  opacity: 0.85;
+}
+
+.plan-leasing .phone-title {
+  font-weight: 900;
+  font-size: 13px;
+  margin: 18px 0 9px;
+}
+
+.plan-leasing .quick-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  text-align: center;
+}
+
+.plan-leasing .quick {
+  font-size: 9px;
+  color: #655c73;
+}
+
+.plan-leasing .quick i {
+  display: grid;
+  place-items: center;
+  width: 37px;
+  height: 37px;
+  margin: auto auto 5px;
+  background: #f0eaff;
+  border-radius: 13px;
+  font-style: normal;
+  font-size: 18px;
+}
+
+.plan-leasing .transaction {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 0;
+  border-bottom: 1px solid #f0edf5;
+  font-size: 10px;
+}
+
+.plan-leasing .transaction i {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: #e2f9ed;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+}
+
+.plan-leasing .transaction span.amount {
+  margin-right: auto;
+  color: #219d6c;
+  font-weight: bold;
+}
+
+.plan-leasing .float-card {
+  position: absolute;
+  z-index: 3;
+  background: #fff;
+  border: 1px solid #f0ebf7;
+  border-radius: 17px;
+  padding: 12px 15px;
+  box-shadow: 0 15px 35px #3020441c;
+  color: #2a2435;
+  font-size: 12px;
+}
+
+.plan-leasing .float-card strong {
+  display: block;
+  font-size: 15px;
+}
+
+.plan-leasing .fc1 {
+  top: 55px;
+  right: 0;
+  transform: rotate(4deg);
+}
+
+.plan-leasing .fc2 {
+  bottom: 42px;
+  left: 0;
+  transform: rotate(-5deg);
+}
+
+.plan-leasing .float-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: #e0f8ed;
+  margin-left: 7px;
+  font-size: 17px;
+}
+
+.plan-leasing .stats {
+  margin: -20px auto 76px;
+  position: relative;
+  z-index: 4;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 25px 15px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  box-shadow: 0 12px 30px #25163d08;
+}
+
+.plan-leasing .stat {
+  text-align: center;
+  border-left: 1px solid var(--line);
+}
+
+.plan-leasing .stat:last-child {
+  border-left: 0;
+}
+
+.plan-leasing .stat strong {
+  font-size: clamp(15px, 2.1vw, 22px);
+  color: var(--purple);
+  display: block;
+  font-weight: 900;
+  line-height: 1.55;
+}
+
+.plan-leasing .stats--titles-only .stat {
+  padding: 0.35rem 0.5rem;
+}
+
+.plan-leasing .stat span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.plan-leasing .plan-section {
+  padding: 54px 0;
+}
+
+.plan-leasing .split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 55px;
+  align-items: center;
+}
+
+.plan-leasing .feature-art {
+  min-height: 360px;
+  border-radius: 30px;
+  background: linear-gradient(135deg, #e9e0ff, #e2fbef);
+  display: grid;
+  place-items: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.plan-leasing .feature-art::before,
+.plan-leasing .feature-art::after {
+  content: "";
+  position: absolute;
+  border: 1px solid #ffffffa8;
+  border-radius: 50%;
+  width: 270px;
+  height: 270px;
+}
+
+.plan-leasing .feature-art::after {
+  width: 370px;
+  height: 370px;
+}
+
+.plan-leasing .credit-card {
+  position: relative;
+  z-index: 1;
+  width: min(320px, 78%);
+  height: 195px;
+  border-radius: 24px;
+  background: linear-gradient(135deg, #6c35d5, #35127d);
+  color: white;
+  padding: 23px;
+  box-shadow: 0 25px 45px #3d167d45;
+  transform: rotate(-8deg);
+}
+
+.plan-leasing .cc-brand {
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.plan-leasing .cc-chip {
+  width: 38px;
+  height: 28px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, #ffdf9d, #dcae52);
+  margin-top: 25px;
+}
+
+.plan-leasing .cc-number {
+  letter-spacing: 3px;
+  margin-top: 16px;
+  font-size: 13px;
+  direction: ltr;
+  text-align: left;
+}
+
+.plan-leasing .cc-foot {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  margin-top: 7px;
+  opacity: 0.8;
+}
+
+.plan-leasing .mini-bubble {
+  position: absolute;
+  background: #fff;
+  border-radius: 15px;
+  padding: 12px 16px;
+  box-shadow: 0 12px 25px #25163d1c;
+  z-index: 2;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.plan-leasing .bubble-a {
+  top: 43px;
+  right: 23px;
+}
+
+.plan-leasing .bubble-b {
+  bottom: 40px;
+  left: 25px;
+  color: #15803d;
+}
+
+.plan-leasing .feature-copy h2 {
+  font-size: 34px;
+  line-height: 1.5;
+  margin: 12px 0;
+  font-weight: 900;
+}
+
+.plan-leasing .feature-copy > p {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.plan-leasing .checks {
+  list-style: none;
+  padding: 0;
+  margin: 22px 0;
+}
+
+.plan-leasing .checks li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 12px 0;
+  font-size: 13px;
+}
+
+.plan-leasing .check {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: #ddf8eb;
+  color: #138b59;
+  display: grid;
+  place-items: center;
+  font-weight: bold;
+}
+
+.plan-leasing .feature-copy .btn {
+  margin-top: 5px;
+}
+
+/* —— Chinibazar sections below hub —— */
+.plan-leasing .section-head {
+  text-align: center;
+  max-width: 690px;
+  margin: 0 auto 35px;
+}
+
+.plan-leasing .section-head h2 {
+  font-size: clamp(26px, 3.1vw, 38px);
+  line-height: 1.5;
+  margin: 8px 0;
+  font-weight: 900;
+}
+
+.plan-leasing .section-head p {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 0;
+}
+
+.plan-leasing .flow-card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 28px 22px;
+  box-shadow: 0 12px 30px #25163d08;
+}
+
+.plan-leasing .flow-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 28px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.plan-leasing .flow-head h2 {
+  font-size: 20px;
+  font-weight: 900;
+  margin: 0;
+}
+
+.plan-leasing .flow-head p {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0;
+  max-width: 280px;
+}
+
+.plan-leasing .flow-rows {
+  direction: rtl;
+}
+
+.plan-leasing .flow-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr auto 1fr;
+  align-items: start;
+  gap: 0;
+}
+
+.plan-leasing .flow-row-vert {
+  height: 26px;
+  width: 0;
+  border-right: 2px dashed #c4b5fd;
+  margin-right: 10%;
+  margin-left: auto;
+}
+
+@media (min-width: 900px) {
+  .plan-leasing .flow-connector--h {
+    margin-top: 3.25rem;
+  }
+}
+
+.plan-leasing .flow-step {
+  position: relative;
+  text-align: center;
+  padding: 0.5rem 0.75rem 1rem;
+}
+
+@media (max-width: 899px) {
+  .plan-leasing .flow-rows .flow-step {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0 1rem;
+    text-align: right;
+    padding: 0 0 1.25rem;
+    border-right: 2px dashed #c4b5fd;
+    margin-right: 1.1rem;
+    padding-right: 1.25rem;
+  }
+
+  .plan-leasing .flow-rows .flow-step:last-of-type { border-right-color: transparent; }
+  .plan-leasing .flow-rows .flow-step-num { position: static !important; transform: none !important; margin-right: -1.85rem; grid-column: 1; grid-row: 1; }
+  .plan-leasing .flow-rows .flow-icon { grid-column: 2; grid-row: 1; margin: 0 0 0.5rem !important; width: 3.5rem !important; height: 3.5rem !important; justify-self: start; }
+  .plan-leasing .flow-rows .flow-step h3 { grid-column: 2; text-align: right; font-size: 15px; }
+  .plan-leasing .flow-rows .flow-step p { grid-column: 2; text-align: right; max-width: none; margin-inline: 0; }
+  .plan-leasing .flow-row {
+    display: block;
+  }
+
+  .plan-leasing .flow-row-vert {
+    display: none;
+  }
+
+  .plan-leasing .flow-connector { display: none !important; }
+}
+
+.plan-leasing .flow-step-num {
+  position: absolute;
+  top: 0;
+  right: 50%;
+  transform: translateX(50%);
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 999px;
+  background: var(--purple);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+}
+
+.plan-leasing .flow-icon {
+  width: 4.25rem;
+  height: 4.25rem;
+  margin: 1.25rem auto 0.85rem;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.65rem;
+  background: #fff;
+}
+
+.plan-leasing .flow-icon--accent {
+  background: linear-gradient(135deg, #743fe0, #5122b4);
+  border: none;
+  color: #fff;
+}
+
+.plan-leasing .flow-step h3 {
+  font-size: 16px;
+  font-weight: 800;
+  margin: 0 0 0.45rem;
+}
+
+.plan-leasing .flow-step p {
+  font-size: 12px;
+  line-height: 1.75;
+  color: var(--muted);
+  margin: 0 auto;
+  max-width: 16rem;
+}
+
+.plan-leasing .flow-connector--h {
+  align-self: center;
+  width: 100%;
+  min-width: 1.5rem;
+  border-top: 2px dashed #c4b5fd;
+}
+
+.plan-leasing .flow-note {
+  margin-top: 24px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--site-secondary);
+  font-size: 13px;
+  color: var(--site-on-secondary);
+  display: flex;
+  gap: 10px;
+}
+
+.plan-leasing .calc {
+  background: #24123f;
+  color: white;
+  border-radius: 30px;
+  padding: 35px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  align-items: center;
+}
+
+.plan-leasing .calc h2 {
+  font-size: 30px;
+  line-height: 1.5;
+  margin: 0 0 10px;
+  font-weight: 900;
+}
+
+.plan-leasing .calc > div > p {
+  color: #cfc2e5;
+  font-size: 13px;
+  margin: 0;
+}
+
+.plan-leasing .calc-box {
+  background: #fff;
+  color: #24123f;
+  border-radius: 22px;
+  padding: 23px;
+}
+
+.plan-leasing .calc-box label {
+  display: block;
+  font-size: 12px;
+  color: #777184;
+  margin-bottom: 8px;
+}
+
+.plan-leasing .calc-box input[type="range"] {
+  width: 100%;
+  accent-color: var(--purple);
+  margin: 8px 0 13px;
+}
+
+.plan-leasing .calc-range-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #777184;
+  margin-bottom: 8px;
+}
+
+.plan-leasing .calc-months {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 16px;
+}
+
+.plan-leasing .calc-month {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--muted);
+  font-family: inherit;
+}
+
+.plan-leasing .calc-month.is-active {
+  border-color: var(--purple);
+  background: var(--lav);
+  color: var(--site-on-secondary);
+}
+
+.plan-leasing .calc-result {
+  background: #f2ecff;
+  border-radius: 15px;
+  padding: 15px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.plan-leasing .calc-result small {
+  display: block;
+  color: #777184;
+  font-size: 11px;
+}
+
+.plan-leasing .calc-result strong {
+  font-size: 22px;
+  color: var(--purple);
+}
+
+.plan-leasing .calc-note {
+  font-size: 10px !important;
+  color: #8b8399 !important;
+  margin: 12px 0 0 !important;
+}
+
+.plan-leasing .faq {
+  max-width: 820px;
+  margin: auto;
+}
+
+.plan-leasing .faq details {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 0 20px;
+  margin: 10px 0;
+}
+
+.plan-leasing .faq summary {
+  cursor: pointer;
+  font-weight: 800;
+  font-size: 14px;
+  padding: 17px 0;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.plan-leasing .faq summary::after {
+  content: "＋";
+  color: var(--purple);
+  font-size: 20px;
+}
+
+.plan-leasing .faq details[open] summary::after {
+  content: "−";
+}
+
+.plan-leasing .faq details p {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0;
+  padding: 0 0 18px;
+}
+
+.plan-leasing .download-box {
+  border-radius: 28px;
+  background: linear-gradient(115deg, #6732ce, #32126f);
+  color: white;
+  padding: 38px 42px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 25px;
+  position: relative;
+  overflow: hidden;
+}
+
+.plan-leasing .download-box h2 {
+  font-size: 28px;
+  margin: 0 0 8px;
+  font-weight: 900;
+}
+
+.plan-leasing .download-box p {
+  margin: 0;
+  color: #ded0ff;
+  font-size: 13px;
+}
+
+.plan-leasing .download-box .btn {
+  background: #fff;
+  color: #5322b1;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .plan-leasing .hero-grid {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+
+  .plan-leasing .hero-copy {
+    text-align: center;
+  }
+
+  .plan-leasing .hero-copy p {
+    margin-right: auto;
+    margin-left: auto;
+  }
+
+  .plan-leasing .hero-actions,
+  .plan-leasing .trustline {
+    justify-content: center;
+  }
+
+  .plan-leasing .visual {
+    min-height: 430px;
+  }
+
+  .plan-leasing .split {
+    gap: 30px;
+  }
+
+  .plan-leasing .calc {
+    grid-template-columns: 1fr;
+    padding: 23px;
+    gap: 20px;
+  }
+
+  .plan-leasing .calc h2 {
+    font-size: 25px;
+  }
+}
+
+@media (max-width: 620px) {
+  .plan-leasing .wrap {
+    width: min(100% - 28px, 1160px);
+  }
+
+  .plan-leasing .hero {
+    padding: 40px 0 30px;
+  }
+
+  .plan-leasing .hero h1 {
+    font-size: 35px;
+  }
+
+  .plan-leasing .hero p {
+    font-size: 14px;
+  }
+
+  .plan-leasing .visual {
+    min-height: 340px;
+    transform: none;
+    margin: 0;
+  }
+
+  .plan-leasing .halo {
+    width: min(280px, 85vw);
+    height: min(280px, 85vw);
+  }
+
+  .plan-leasing .phone {
+    transform: rotate(-3deg);
+    max-height: 360px;
+  }
+
+  .plan-leasing .fc1 {
+    right: 0;
+    max-width: calc(100% - 12px);
+  }
+
+  .plan-leasing .fc2 {
+    left: 0;
+    bottom: 8px;
+    max-width: calc(100% - 8px);
+  }
+
+  .plan-leasing .visual-ground {
+    width: min(180px, 70vw);
+    bottom: 4px;
+  }
+
+  .plan-leasing .stats {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+    margin-bottom: 35px;
+  }
+
+  .plan-leasing .stat:nth-child(2) {
+    border-left: 0;
+  }
+
+  .plan-leasing .stat:nth-child(1),
+  .plan-leasing .stat:nth-child(2) {
+    padding-bottom: 15px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .plan-leasing .stat strong {
+    font-size: 22px;
+  }
+
+  .plan-leasing .split {
+    grid-template-columns: 1fr;
+  }
+
+  .plan-leasing .feature-art {
+    min-height: 310px;
+    order: 2;
+  }
+
+  .plan-leasing .feature-copy h2 {
+    font-size: 28px;
+  }
+
+  .plan-leasing .download-box {
+    padding: 27px;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .plan-leasing .download-box h2 {
+    font-size: 24px;
+  }
+}

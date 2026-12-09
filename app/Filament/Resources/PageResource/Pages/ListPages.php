@@ -3,17 +3,14 @@
 namespace App\Filament\Resources\PageResource\Pages;
 
 use App\Filament\Resources\PageResource;
-use Filament\Actions;
-use Filament\Resources\Pages\ListRecords;
+use App\Filament\Resources\Pages\AdminListRecords;
 
-class ListPages extends ListRecords
+class ListPages extends AdminListRecords
 {
     protected static string $resource = PageResource::class;
 
-    protected function getHeaderActions(): array
+    public static function topBarCreateLabel(): ?string
     {
-        return [
-            Actions\CreateAction::make()->label('صفحه جدید'),
-        ];
+        return 'صفحه جدید';
     }
 }

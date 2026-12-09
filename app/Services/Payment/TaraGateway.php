@@ -16,8 +16,10 @@ class TaraGateway implements PaymentGatewayInterface
 {
     public function __construct(
         protected PaymentActivityLogger $paymentLog,
+        protected PaymentAuditLogger $audit,
         protected OrderActivityLogger $orderLog,
         protected SettingsService $settings,
+        protected TaraInvoiceItemBuilder $invoiceItems,
     ) {}
 
     public function initiate(Payment $payment, Order $order): string
@@ -59,6 +61,21 @@ class TaraGateway implements PaymentGatewayInterface
             'vat' => 0,
         ];
 
+        $invoiceItem = $payload['taraInvoiceItemList'][0] ?? [];
+
+        $this->audit->step(
+            $payment,
+            PaymentAuditStep::GATEWAY_REQUEST,
+            'tara_get_token',
+            'درخواست توکن به تارا ارسال شد.',
+            [
+                'amount' => $payment->amount,
+                'group' => $invoiceItem['group'] ?? null,
+                'groupTitle' => $invoiceItem['groupTitle'] ?? null,
+                'taraInvoiceItemList' => $payload['taraInvoiceItemList'],
+            ]
+        );
+
         $response = $this->http($config['base_url'])
             ->withToken($accessToken, 'bearer')
             ->post('/api/getToken', $payload);
@@ -74,6 +91,16 @@ class TaraGateway implements PaymentGatewayInterface
                 'raw_response' => $data,
             ]);
 
+            $this->audit->failure(
+                $payment->fresh(),
+                PaymentAuditStep::GATEWAY_RESPONSE,
+                'tara_token_failed',
+                'دریافت توکن تارا ناموفق بود.',
+                null,
+                ['result' => $result],
+                $data
+            );
+
             $this->paymentLog->statusChanged($payment->fresh(), $previous, Payment::STATUS_FAILED, 'خطا در دریافت توکن تارا');
             $this->orderLog->paymentLinked($order, $payment->tracking_code, Payment::STATUS_FAILED);
 
@@ -84,6 +111,15 @@ class TaraGateway implements PaymentGatewayInterface
             'transaction_id' => $token,
             'raw_response' => $data,
         ]);
+
+        $this->audit->step(
+            $payment->fresh(),
+            PaymentAuditStep::GATEWAY_RESPONSE,
+            'tara_token_received',
+            'توکن تارا دریافت شد.',
+            ['token_prefix' => mb_substr($token, 0, 8)],
+            $data
+        );
 
         $this->paymentLog->gatewayResponse(
             $payment->fresh(),
@@ -210,16 +246,7 @@ class TaraGateway implements PaymentGatewayInterface
      */
     protected function invoiceItem(Order $order, Payment $payment, array $config, int $gatewayAmount): array
     {
-        return [
-            'name' => 'سفارش '.$order->tracking_code,
-            'code' => $payment->tracking_code,
-            'count' => 1,
-            'unit' => 5,
-            'fee' => $gatewayAmount,
-            'group' => (string) $config['default_group'],
-            'groupTitle' => (string) $config['default_group_title'],
-            'data' => $order->tracking_code,
-        ];
+        return $this->invoiceItems->build($order, $payment, $config, $gatewayAmount);
     }
 
     /** @param  array<string, mixed>  $config */

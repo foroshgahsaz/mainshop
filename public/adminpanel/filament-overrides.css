@@ -8,7 +8,7 @@ body.fi-body aside.fi-main-sidebar {
 
 body.fi-body {
     font-family: Yekan, YekanBakh, Tahoma, Arial, sans-serif !important;
-    background: #f5f8fa !important;
+    background: #fff !important;
     overflow-x: hidden;
     direction: rtl;
 }
@@ -33,6 +33,214 @@ body.fi-body .fi-btn,
 body.fi-body .fi-input,
 body.fi-body .fi-field-wrp-label {
     font-family: Yekan, YekanBakh, Tahoma, Arial, sans-serif !important;
+}
+
+/* Filament checkbox — Bootstrap RTL + Tailwind preflight: checked tick must be explicit */
+.fi-admin-shell input.fi-checkbox-input,
+.fi-admin-shell .fi-ta-record-checkbox input[type='checkbox'],
+.fi-admin-shell .fi-dropdown-list input[type='checkbox'],
+.fi-admin-shell .fi-ta-col-toggle input[type='checkbox'] {
+    width: 1.125rem !important;
+    height: 1.125rem !important;
+    flex-shrink: 0;
+    cursor: pointer;
+    opacity: 1 !important;
+    position: relative !important;
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    appearance: none !important;
+    border: 1px solid #d1d5db !important;
+    border-radius: 0.25rem !important;
+    background-color: #fff !important;
+    color: #7239ea !important;
+    vertical-align: middle;
+}
+
+.fi-admin-shell input.fi-checkbox-input:checked,
+.fi-admin-shell .fi-ta-record-checkbox input[type='checkbox']:checked,
+.fi-admin-shell .fi-dropdown-list input[type='checkbox']:checked,
+.fi-admin-shell .fi-ta-col-toggle input[type='checkbox']:checked {
+    background-color: #7239ea !important;
+    border-color: #7239ea !important;
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 16 16'%3E%3Cpath stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m4 8 2.5 2.5L12 5'/%3E%3C/svg%3E") !important;
+    background-size: 100% 100% !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+}
+
+/* Filament radio — same Bootstrap RTL / appearance reset: checked dot must be explicit */
+.fi-admin-shell input.fi-radio-input,
+.fi-admin-shell .fi-fo-radio input[type='radio'],
+.fi-admin-shell .fi-fo-radio-list input[type='radio'] {
+    width: 1.125rem !important;
+    height: 1.125rem !important;
+    flex-shrink: 0;
+    cursor: pointer;
+    opacity: 1 !important;
+    position: relative !important;
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    appearance: none !important;
+    border: 1px solid #d1d5db !important;
+    border-radius: 999px !important;
+    background-color: #fff !important;
+    color: #7239ea !important;
+    vertical-align: middle;
+}
+
+.fi-admin-shell input.fi-radio-input:checked,
+.fi-admin-shell .fi-fo-radio input[type='radio']:checked,
+.fi-admin-shell .fi-fo-radio-list input[type='radio']:checked {
+    background-color: #7239ea !important;
+    border-color: #7239ea !important;
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='3.25' fill='%23fff'/%3E%3C/svg%3E") !important;
+    background-size: 100% 100% !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+}
+
+.fi-admin-shell .fi-fo-radio-option:has(input:checked),
+.fi-admin-shell .fi-fo-radio-list-option:has(input:checked) {
+    background: rgba(114, 57, 234, 0.08);
+    border-radius: 0.5rem;
+}
+
+/* Filament column wrappers ship with px-3 py-4 — overrides Tailwind padding on cells */
+.fi-admin-shell .fi-ta-icon,
+.fi-admin-shell .fi-ta-image {
+    padding: 0 !important;
+}
+
+.fi-admin-shell .fi-fo-checkbox-list-option-label,
+.fi-admin-shell .fi-fo-checkbox-list .fi-fo-field-wrp-label span {
+    cursor: pointer;
+}
+
+.fi-admin-shell .fi-fo-checkbox-list-option {
+    pointer-events: auto !important;
+}
+
+.fi-admin-shell .fi-select-input {
+    cursor: pointer;
+}
+
+.fi-admin-shell .fi-fo-toggle-buttons {
+    gap: 0.5rem;
+}
+
+.fi-admin-shell .fi-fo-toggle-buttons button,
+.fi-admin-shell .fi-btn-toggle {
+    pointer-events: auto !important;
+    cursor: pointer !important;
+    min-height: 2.5rem;
+}
+
+.fi-admin-shell .fi-fo-toggle-buttons .fi-btn-toggle[aria-pressed='true'],
+.fi-admin-shell .fi-fo-toggle-buttons .fi-btn-toggle[aria-checked='true'],
+.fi-admin-shell .fi-fo-toggle-buttons button[aria-pressed='true'],
+.fi-admin-shell .fi-fo-toggle-buttons .fi-btn.fi-color-primary {
+    background: #7239ea !important;
+    border-color: #7239ea !important;
+    color: #fff !important;
+    box-shadow: 0 0 0 2px rgba(114, 57, 234, 0.2);
+}
+
+.fi-admin-shell .fi-fo-toggle-buttons.fi-fo-toggle-buttons-stacked .fi-btn-toggle,
+.fi-admin-shell .fi-fo-toggle-buttons:not(.fi-fo-toggle-buttons-inline) .fi-btn-toggle {
+    width: 100%;
+    justify-content: flex-start;
+    text-align: right;
+}
+
+/* نقش غیرمشتری — کارت‌های کنارهم با حالت انتخاب واضح */
+.fi-admin-shell .fi-staff-role-toggles.fi-fo-toggle-buttons,
+.fi-admin-shell .fi-fo-field-wrp:has(.fi-staff-role-toggles) .fi-fo-toggle-buttons,
+.fi-admin-shell .fi-staff-role-toggles {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.75rem !important;
+    width: 100%;
+    flex-wrap: unset !important;
+}
+
+@media (max-width: 1100px) {
+    .fi-admin-shell .fi-staff-role-toggles.fi-fo-toggle-buttons,
+    .fi-admin-shell .fi-fo-field-wrp:has(.fi-staff-role-toggles) .fi-fo-toggle-buttons,
+    .fi-admin-shell .fi-staff-role-toggles {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .fi-admin-shell .fi-staff-role-toggles.fi-fo-toggle-buttons,
+    .fi-admin-shell .fi-fo-field-wrp:has(.fi-staff-role-toggles) .fi-fo-toggle-buttons,
+    .fi-admin-shell .fi-staff-role-toggles {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.fi-admin-shell .fi-staff-role-toggles > button,
+.fi-admin-shell .fi-staff-role-toggles .fi-btn,
+.fi-admin-shell .fi-fo-field-wrp:has(.fi-staff-role-toggles) .fi-fo-toggle-buttons > button {
+    width: 100% !important;
+    min-height: 4.75rem !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0.85rem 0.75rem !important;
+    border-radius: 14px !important;
+    border: 1.5px solid #e4e6ef !important;
+    background: #f9f9fb !important;
+    background-image: none !important;
+    color: #3f4254 !important;
+    box-shadow: 0 1px 2px rgba(24, 28, 50, 0.04) !important;
+    display: inline-flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0.4rem !important;
+    white-space: normal !important;
+    text-align: center !important;
+    line-height: 1.35 !important;
+    font-weight: 700 !important;
+    font-size: 13px !important;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease !important;
+}
+
+.fi-admin-shell .fi-staff-role-toggles > button:hover,
+.fi-admin-shell .fi-fo-field-wrp:has(.fi-staff-role-toggles) .fi-fo-toggle-buttons > button:hover {
+    border-color: #cbb7f7 !important;
+    background: #f3eeff !important;
+    color: #7239ea !important;
+    transform: translateY(-1px);
+}
+
+.fi-admin-shell .fi-staff-role-toggles > button svg,
+.fi-admin-shell .fi-fo-field-wrp:has(.fi-staff-role-toggles) .fi-fo-toggle-buttons > button svg {
+    width: 1.35rem !important;
+    height: 1.35rem !important;
+    color: inherit !important;
+}
+
+/* انتخاب‌شده: بنفش پررنگ — نه سفید */
+.fi-admin-shell .fi-staff-role-toggles > button[aria-pressed='true'],
+.fi-admin-shell .fi-staff-role-toggles > button[aria-checked='true'],
+.fi-admin-shell .fi-staff-role-toggles > button.fi-color-primary,
+.fi-admin-shell .fi-staff-role-toggles > button.fi-btn-color-primary,
+.fi-admin-shell .fi-staff-role-toggles > .fi-btn.fi-color-custom,
+.fi-admin-shell .fi-fo-field-wrp:has(.fi-staff-role-toggles) .fi-fo-toggle-buttons > button[aria-pressed='true'],
+.fi-admin-shell .fi-fo-field-wrp:has(.fi-staff-role-toggles) .fi-fo-toggle-buttons > button.fi-color-primary {
+    background: #7239ea !important;
+    background-image: linear-gradient(145deg, #8b5cf6 0%, #7239ea 55%, #5b21b6 100%) !important;
+    border-color: #7239ea !important;
+    color: #fff !important;
+    box-shadow: 0 8px 20px rgba(114, 57, 234, 0.28) !important;
+}
+
+.fi-admin-shell .fi-staff-role-toggles > button[aria-pressed='true'] svg,
+.fi-admin-shell .fi-staff-role-toggles > button.fi-color-primary svg,
+.fi-admin-shell .fi-fo-field-wrp:has(.fi-staff-role-toggles) .fi-fo-toggle-buttons > button[aria-pressed='true'] svg,
+.fi-admin-shell .fi-fo-field-wrp:has(.fi-staff-role-toggles) .fi-fo-toggle-buttons > button.fi-color-primary svg {
+    color: #fff !important;
 }
 
 .fi-admin-shell .sidebar-menu a.submenu-item {
@@ -79,13 +287,128 @@ body.fi-body .fi-field-wrp-label {
 }
 
 body.fi-body .fi-panel-admin {
-    background: #f5f8fa !important;
+    background: #fff !important;
 }
 
-/* ===== Admin shell ===== */
+/* ===== Admin shell (عرض‌ها مطابق نمونه داشبورد) ===== */
 .fi-admin-shell {
+    --ax-sidebar-rail: 156px;
+    --ax-sidebar-menu: 268px;
+    --ax-sidebar-total: calc(var(--ax-sidebar-rail) + var(--ax-sidebar-menu));
     min-height: 100vh;
     position: relative;
+}
+
+.fi-admin-shell .sidebar-secondary {
+    width: var(--ax-sidebar-rail) !important;
+    padding: 14px 8px 18px !important;
+    align-items: stretch !important;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.fi-admin-shell .sidebar-secondary::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+}
+
+.fi-admin-shell .sidebar-divider {
+    width: 80%;
+    margin: 14px auto;
+}
+
+.fi-admin-shell .sidebar-icon-item {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 42px;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    margin-bottom: 2px;
+    font-size: 16px;
+    direction: rtl;
+}
+
+.fi-admin-shell .sidebar-icon-label {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.35;
+    text-align: right;
+    color: rgba(255, 255, 255, 0.88);
+    font-family: Yekan, YekanBakh, Tahoma, Arial, sans-serif;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    order: 2;
+}
+
+.fi-admin-shell .sidebar-icon-item > i {
+    flex-shrink: 0;
+    order: 1;
+}
+
+.fi-admin-shell .sidebar-icon-item.active .sidebar-icon-label {
+    color: #fff;
+}
+
+.fi-admin-shell .sidebar-user-profile {
+    margin-top: auto;
+    margin-bottom: 10px;
+    align-self: stretch;
+}
+
+.fi-admin-shell .sidebar-user-icon {
+    width: 44px;
+    height: 44px;
+    margin-top: 0;
+    align-self: center;
+}
+
+.fi-admin-shell .sidebar-user-name {
+    max-width: 92px;
+    color: rgba(255, 255, 255, 0.92);
+}
+
+.fi-admin-shell .sidebar-user-role {
+    max-width: 92px;
+    color: rgba(255, 255, 255, 0.62);
+}
+
+.fi-admin-shell .sidebar-primary {
+    width: var(--ax-sidebar-menu) !important;
+    right: var(--ax-sidebar-rail) !important;
+}
+
+.fi-admin-shell .sidebar-header {
+    padding: 20px 16px;
+}
+
+.fi-admin-shell .sidebar-menu {
+    padding: 12px;
+}
+
+.fi-admin-shell .main-content {
+    margin-right: var(--ax-sidebar-total) !important;
+}
+
+.fi-admin-shell .main-content.expanded {
+    margin-right: var(--ax-sidebar-rail) !important;
+}
+
+.fi-admin-shell .toggle-sidebar-btn {
+    right: calc(var(--ax-sidebar-total) - 52px) !important;
+}
+
+.fi-admin-shell .sidebar-primary.closed ~ .toggle-sidebar-btn {
+    right: calc(var(--ax-sidebar-rail) - 24px) !important;
 }
 
 .fi-admin-shell .sidebar-secondary {
@@ -141,12 +464,23 @@ body.fi-body .tippy-box {
     z-index: 99999 !important;
 }
 
-/* تصاویر در جدول */
+/* تصاویر در جدول — عرض ثابت (max-width:100% باعث نوار باریک در ستون‌های فشرده می‌شد) */
 .fi-admin-shell .fi-ta-image img,
-.fi-admin-shell .fi-ta-image-column img {
+.fi-admin-shell .fi-ta-image-column img,
+.fi-admin-shell img.fi-admin-table-thumb {
     border-radius: 8px;
     object-fit: cover;
-    max-width: 100%;
+}
+
+.fi-admin-shell .fi-ta-image-column,
+.fi-admin-shell .fi-ta-image {
+    width: auto;
+    min-width: 4.5rem;
+}
+
+.fi-admin-shell img.fi-admin-table-thumb {
+    display: block;
+    flex-shrink: 0;
 }
 
 /* جدول کاربران — استایل نمونه */
@@ -189,10 +523,133 @@ body.fi-body .tippy-box {
     height: 34px;
 }
 
+/* جدول‌های لیست — استایل نمونه (همه Resourceها) */
+.fi-admin-shell .content-area .fi-ta-ctn {
+    border-right: 1px solid #eff2f5;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.fi-admin-shell .fi-ta-table tbody tr {
+    background: #fff !important;
+}
+
+.fi-admin-shell .fi-ta-table tbody tr:nth-child(even) {
+    background: #fff !important;
+}
+
+.fi-admin-shell .fi-ta-image img,
+.fi-admin-shell .fi-ta-image-column img {
+    border-radius: 8px !important;
+}
+
+.fi-admin-user-cell {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.fi-admin-user-cell__text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.fi-admin-user-cell__phone {
+    font-size: 12px;
+    font-weight: 500;
+    color: #7e8299;
+    letter-spacing: 0.02em;
+}
+
+.fi-admin-user-cell__avatar {
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    object-fit: cover;
+}
+
+.fi-admin-user-cell__name {
+    font-weight: 600;
+    color: #181c32;
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.fi-admin-user-cell__trashed-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.4;
+    color: #fff;
+    background: #f1416c;
+}
+
+.fi-admin-shell .fi-ta-row.fi-admin-user-row--trashed {
+    background: #fff5f8 !important;
+    opacity: 0.92;
+}
+
+.fi-admin-shell .fi-ta-row.fi-admin-user-row--trashed .fi-admin-user-cell__name {
+    color: #a1a5b7;
+    text-decoration: line-through;
+}
+
+.fi-admin-shell .fi-ta-cell .text-primary-600,
+.fi-admin-shell .fi-ta-text-item-date,
+.fi-admin-shell .fi-ta-cell .text-custom-600,
+.fi-admin-shell .fi-ta-cell .fi-color-custom .fi-ta-text-item-label {
+    color: #3f4254 !important;
+}
+
+.fi-admin-shell a,
+.fi-admin-shell .fi-link,
+.fi-admin-shell .fi-ta-cell a,
+.fi-admin-shell .fi-ta-text-item-label,
+.fi-admin-shell .fi-ta-text-item:hover .fi-ta-text-item-label,
+.fi-admin-shell .fi-ta-text-item:focus-visible .fi-ta-text-item-label {
+    text-decoration: none !important;
+}
+
+.fi-admin-shell .fi-badge.fi-color-success {
+    background: #e8fff3 !important;
+    color: #50cd89 !important;
+}
+
 .fi-admin-shell .sidebar-menu a.submenu-item:hover,
 .fi-admin-shell .sidebar-menu a.submenu-item.active {
     color: #7239ea;
     font-weight: 500;
+}
+
+/* منوی سفید — بدون پس‌زمینه بنفش روی گروه اصلی (مثل نمونه محصولات) */
+.fi-admin-shell .sidebar-menu .menu-item,
+.fi-admin-shell .sidebar-menu .menu-item.active,
+.fi-admin-shell .sidebar-menu .menu-item:hover {
+    background: transparent !important;
+}
+
+.fi-admin-shell .sidebar-menu .menu-item.active,
+.fi-admin-shell .sidebar-menu .menu-item.active .menu-icon,
+.fi-admin-shell .sidebar-menu .menu-item:hover {
+    color: #7239ea;
+}
+
+.fi-admin-shell .sidebar-menu .menu-item.active .menu-icon {
+    color: #7239ea;
+}
+
+.fi-admin-shell .sidebar-menu .menu-item:hover .menu-icon {
+    color: #7239ea;
 }
 
 .fi-admin-shell .sidebar-secondary .sidebar-icon-item,
@@ -213,31 +670,10 @@ body.fi-body .tippy-box {
     position: relative;
 }
 
+/* برچسب همیشه روی نوار تیره — بدون tooltip شناور */
 .fi-admin-shell .sidebar-secondary [data-tooltip]::after {
-    content: attr(data-tooltip);
-    position: absolute;
-    right: calc(100% + 10px);
-    left: auto;
-    top: 50%;
-    transform: translateY(-50%);
-    background: #2b2b40;
-    color: #fff;
-    font-size: 12px;
-    font-family: Yekan, YekanBakh, Tahoma, sans-serif;
-    padding: 6px 10px;
-    border-radius: 6px;
-    white-space: nowrap;
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transition: opacity 0.15s ease;
-    z-index: 1300;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-}
-
-.fi-admin-shell .sidebar-secondary [data-tooltip]:hover::after {
-    opacity: 1;
-    visibility: visible;
+    display: none !important;
+    content: none !important;
 }
 
 .fi-admin-shell .sidebar-icon-item {
@@ -250,13 +686,20 @@ body.fi-body .tippy-box {
 
 /* ===== Main content (Filament pages) ===== */
 .fi-admin-shell .content-area {
-    padding: 0 0 0 30px !important;
+    padding-block: 0 !important;
+    padding-inline-start: 0 !important;
+    padding-inline-end: 24px !important;
 }
 
 .fi-admin-shell .content-area .fi-main {
     max-width: 100% !important;
+    width: 100% !important;
     padding: 0 !important;
     margin: 0 !important;
+}
+
+.fi-admin-shell .content-area .fi-main.mx-auto {
+    margin-inline: 0 !important;
 }
 
 .fi-admin-shell .content-area .fi-page > section {
@@ -269,7 +712,23 @@ body.fi-body .fi-admin-shell .fi-wi-widget {
     padding-right: 0;
 }
 
-.fi-admin-shell .content-area .fi-section,
+.fi-admin-shell .content-area .fi-section {
+    border-radius: 12px;
+    box-shadow: 0 0 20px rgba(0, 0, 0, 0.04);
+    border: 1px solid #eff2f5;
+    background: #fff;
+    position: relative;
+    z-index: 0;
+    /* Select / dropdown lists must not be clipped by the card */
+    overflow: visible;
+}
+
+.fi-admin-shell .content-area .fi-section:has(.choices.is-open),
+.fi-admin-shell .content-area .fi-section:has(.fi-dropdown-open),
+.fi-admin-shell .content-area .fi-section:has([aria-expanded='true'].fi-select-input) {
+    z-index: 40;
+}
+
 .fi-admin-shell .content-area .fi-ta-ctn {
     border-radius: 12px;
     box-shadow: 0 0 20px rgba(0, 0, 0, 0.04);
@@ -289,17 +748,137 @@ body.fi-body .fi-admin-shell .fi-wi-widget {
 }
 
 .fi-admin-shell .fi-ta-header-cell {
-    background: #f9fafb !important;
+    background: #fff !important;
     color: #5e6278 !important;
     font-weight: 600 !important;
     font-size: 12px !important;
     padding: 12px 16px !important;
 }
 
-.fi-admin-shell .fi-ta-cell {
-    padding: 14px 16px !important;
+.fi-admin-shell .fi-ta-cell,
+.fi-admin-shell .fi-ta-actions-cell {
+    padding: 12px 16px !important;
     color: #3f4254;
     vertical-align: middle;
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+/* لیست محصولات — ردیف‌ها و ستون‌ها فشرده‌تر (مشابه نمونهٔ UI) */
+.fi-admin-shell :is(.fi-resource-products, .fi-resource-payments) .fi-ta-header-cell {
+    padding: 8px 10px !important;
+}
+
+.fi-admin-shell :is(.fi-resource-products, .fi-resource-payments) .fi-ta-cell,
+.fi-admin-shell :is(.fi-resource-products, .fi-resource-payments) .fi-ta-actions-cell {
+    padding: 6px 10px !important;
+    line-height: 1.35;
+}
+
+.fi-admin-shell .fi-resource-products .fi-ta-image-column,
+.fi-admin-shell .fi-resource-products .fi-ta-image {
+    min-width: 2.75rem;
+    width: 2.75rem;
+    padding: 0 !important;
+}
+
+.fi-admin-shell .fi-resource-products .fi-ta-cell .fi-ta-icon,
+.fi-admin-shell .fi-resource-products .fi-ta-cell .fi-ta-image,
+.fi-admin-shell .fi-resource-products .fi-ta-cell .fi-ta-text {
+    padding: 0 !important;
+}
+
+.fi-admin-shell .fi-resource-products img.fi-admin-table-thumb {
+    width: 44px !important;
+    height: 44px !important;
+}
+
+.fi-admin-shell .fi-resource-products .fi-ta-cell .fi-ta-text-item-label {
+    white-space: normal;
+}
+
+.fi-admin-shell .fi-ta-cell .fi-ta-text,
+.fi-admin-shell .fi-ta-cell .fi-ta-text-item,
+.fi-admin-shell .fi-ta-cell > div {
+    padding: 0 !important;
+}
+
+.fi-admin-shell .fi-ta-row {
+    border-bottom: 1px solid #f1f1f4;
+    transition: background-color 0.12s ease;
+}
+
+.fi-admin-shell .fi-ta-row:last-child {
+    border-bottom: none;
+}
+
+.fi-admin-shell .fi-ta-actions-cell {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+.fi-admin-shell .fi-ta-actions-cell .fi-ac-btn-action.fi-btn {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    min-height: 34px;
+    box-shadow: none;
+}
+
+.fi-admin-shell .fi-ta-actions-cell .fi-ac-btn-action.fi-btn.fi-color-primary {
+    border-color: #e4e6ef;
+    color: #7239ea;
+    background: #f8f5ff;
+}
+
+.fi-admin-shell .fi-ta-actions-cell .fi-ac-btn-action.fi-btn.fi-color-primary:hover {
+    background: #7239ea;
+    color: #fff;
+    border-color: #7239ea;
+}
+
+.fi-admin-shell .fi-ta-actions-cell .fi-icon-btn.fi-color-danger {
+    color: #f1416c;
+    border-color: #fce7ec;
+    background: #fff5f8;
+}
+
+.fi-admin-shell .fi-ta-actions-cell .fi-icon-btn.fi-color-danger:hover {
+    background: #f1416c;
+    color: #fff;
+    border-color: #f1416c;
+}
+
+.fi-admin-shell .fi-ta-actions-cell .fi-icon-btn.fi-color-gray {
+    color: #1e1e2d;
+    border-color: #e4e6ef;
+    background: #f5f8fa;
+}
+
+.fi-admin-shell .fi-ta-actions-cell .fi-icon-btn.fi-color-gray:hover {
+    background: #1e1e2d;
+    color: #fff;
+    border-color: #1e1e2d;
+}
+
+.fi-admin-shell .fi-ta-header-cell-label {
+    letter-spacing: 0.01em;
+}
+
+.fi-admin-shell .fi-ta-pagination {
+    padding: 12px 20px 16px !important;
+    border-top: 1px solid #eff2f5;
+    background: #fff;
+}
+
+/* دکمه ایجاد فقط در admin-top-bar — نه داخل جدول */
+.fi-admin-shell .fi-resource-list-records-page .fi-ta-header-toolbar a.fi-btn.fi-color-primary,
+.fi-admin-shell .fi-resource-list-records-page .fi-ta-header-toolbar button.fi-btn.fi-color-primary {
+    display: none !important;
 }
 
 .fi-admin-shell .fi-ta-row:hover .fi-ta-cell {
@@ -360,18 +939,69 @@ body.fi-body .fi-no-notification-icon {
     color: #fff !important;
 }
 
-/* ===== Global header actions (shop + logout) ===== */
-.fi-admin-shell .fi-header {
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-bottom: 8px;
+/* ===== هدر صفحات (مثل نمونه user-list) ===== */
+.fi-admin-shell .fi-page > header.fi-header:not(.fi-admin-list-header),
+.fi-admin-shell .fi-resource-list-records-page > header.fi-header:not(.fi-admin-list-header),
+.fi-admin-shell .fi-resource-manage-related-records-page > header.fi-header {
+    padding: 20px 24px 12px !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+    gap: 12px 16px !important;
+}
+
+.fi-admin-shell .fi-header .fi-header-heading {
+    font-size: 22px !important;
+    font-weight: 600 !important;
+    color: #181c32 !important;
+    line-height: 1.3 !important;
+}
+
+.fi-admin-shell .fi-header .fi-breadcrumbs {
+    margin-top: 4px;
+    font-size: 13px !important;
+    color: #a1a5b7 !important;
+}
+
+.fi-admin-shell .fi-header .fi-breadcrumbs li,
+.fi-admin-shell .fi-header .fi-breadcrumbs a {
+    color: #a1a5b7 !important;
+    font-size: 13px !important;
+}
+
+.fi-admin-shell .fi-header > div:first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+    text-align: right;
 }
 
 .fi-admin-shell .fi-header > div:last-child {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 8px !important;
+    flex: 0 1 auto;
+}
+
+.fi-admin-shell .fi-header .fi-ac-btn-action.fi-btn.fi-color-primary,
+.fi-admin-shell .fi-header .fi-btn.fi-color-primary {
+    background: #7239ea !important;
+    border-color: #7239ea !important;
+    color: #fff !important;
+    font-weight: 600;
+    padding: 0.55rem 1.15rem;
+    border-radius: 8px;
+}
+
+.fi-admin-shell .fi-header .fi-ac-btn-action.fi-btn.fi-color-primary:hover {
+    background: #6528e0 !important;
 }
 
 .fi-admin-global-actions {
@@ -405,6 +1035,313 @@ body.fi-body .fi-no-notification-icon {
 .fi-admin-global-btn-store:hover {
     background: #187de4;
     color: #fff !important;
+}
+
+.fi-admin-global-btn-store--outline {
+    background: #fff !important;
+    color: #3f4254 !important;
+    border: 1px solid #e4e6ef !important;
+    box-shadow: none;
+}
+
+.fi-admin-global-btn-store--outline:hover {
+    background: #f5f8fa !important;
+    color: #181c32 !important;
+}
+
+.fi-admin-global-btn-cache {
+    background: #50cd89 !important;
+    color: #fff !important;
+}
+
+.fi-admin-global-btn-cache:hover {
+    background: #3dad73 !important;
+    color: #fff !important;
+}
+
+/* ===== نوار بالای محتوا ===== */
+.admin-top-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 85px;
+    padding-block: 0;
+    padding-inline-start: 0;
+    padding-inline-end: 24px;
+    background: #fff;
+    border-bottom: 1px solid #eff2f5;
+    position: sticky;
+    top: 0;
+    z-index: 700;
+    box-sizing: border-box;
+    border-inline-start: 1px solid #eff2f5;
+}
+
+.admin-top-bar__primary {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.admin-top-bar__create-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 16px;
+    border-radius: 8px;
+    background: #1e1e2d;
+    color: #fff !important;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    font-family: Yekan, YekanBakh, Tahoma, Arial, sans-serif;
+    white-space: nowrap;
+    border: none;
+    line-height: 1.2;
+}
+
+.admin-top-bar__create-btn:hover {
+    background: #2a2a3d;
+    color: #fff !important;
+}
+
+.admin-top-bar__spacer {
+    flex: 1 1 auto;
+    min-width: 8px;
+}
+
+.admin-top-bar__utilities {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.admin-top-bar__icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: 8px;
+    border: 1px solid #e4e6ef;
+    background: #fff;
+    color: #3f4254;
+    font-size: 17px;
+    cursor: pointer;
+    flex-shrink: 0;
+    text-decoration: none;
+    line-height: 1;
+}
+
+.admin-top-bar__icon-btn--profile {
+    border-color: transparent;
+    background: #fff;
+    color: #181c32;
+    font-size: 18px;
+}
+
+.admin-top-bar__icon-btn--profile:hover {
+    background: #f5f8fa;
+    color: #181c32;
+}
+
+.admin-top-bar__icon-btn--logout {
+    background: #f1416c;
+    border-color: #f1416c;
+    color: #fff;
+}
+
+.admin-top-bar__icon-btn--logout:hover {
+    background: #d9214e;
+    border-color: #d9214e;
+    color: #fff;
+}
+
+.admin-top-bar__icon-btn:disabled {
+    cursor: default;
+    opacity: 1;
+}
+
+.admin-top-bar__vsep {
+    display: block;
+    width: 1px;
+    height: 28px;
+    background: #e4e6ef;
+    flex-shrink: 0;
+    margin: 0 2px;
+}
+
+.admin-top-bar__logout-form {
+    display: inline-flex;
+    margin: 0;
+    padding: 0;
+}
+
+.admin-top-bar .fi-admin-global-btn-store--outline {
+    padding: 8px 14px;
+    font-size: 13px;
+    min-height: 36px;
+}
+
+/* ===== هدر لیست (کاربران | لیست کاربران) ===== */
+.fi-admin-list-header {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px 16px !important;
+    padding-block: 16px 12px !important;
+    padding-inline-start: 0 !important;
+    padding-inline-end: 24px !important;
+    margin: 0 !important;
+    background: white;
+    border-bottom: 1px solid #eff2f5;
+    border-inline-start: 1px solid #eff2f5;
+}
+
+.fi-admin-list-header__trail {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    color: #181c32;
+    font-weight: 600;
+}
+
+.fi-admin-list-header__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    color: #7239ea;
+    font-size: 15px;
+}
+
+.fi-admin-list-header__section {
+    font-size: 15px;
+    font-weight: 600;
+    color: #181c32;
+}
+
+.fi-admin-list-header__sep {
+    color: #d1d5db;
+    font-weight: 400;
+    font-size: 14px;
+}
+
+.fi-admin-list-header__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-inline-start: auto;
+}
+
+.fi-admin-list-header__actions .fi-btn {
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+.fi-admin-list-header__title {
+    font-size: 14px;
+    font-weight: 500;
+    color: #5e6278;
+}
+
+/* تب‌های مشتریان / مدیران */
+.fi-admin-shell .fi-resource-list-records-page .fi-tabs,
+.fi-admin-shell .fi-page .fi-tabs {
+    padding-block: 0 12px;
+    padding-inline-start: 0;
+    padding-inline-end: 24px;
+    margin-top: 0;
+    margin-bottom: 0;
+    background: #fff;
+    border-bottom: 1px solid #eff2f5;
+    border-inline-start: 1px solid #eff2f5;
+    gap: 8px;
+}
+
+.fi-admin-shell .fi-tabs-item {
+    border-radius: 8px !important;
+    padding: 10px 18px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    color: #a1a5b7 !important;
+    border: 1px solid transparent !important;
+    background: transparent !important;
+}
+
+.fi-admin-shell .fi-tabs-item[aria-selected='true'] {
+    color: #7239ea !important;
+    background: #fff !important;
+    border-color: #e4e6ef !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.fi-admin-shell .fi-resource-list-records-page > section {
+    padding-top: 0 !important;
+    padding-bottom: 24px !important;
+    gap: 12px !important;
+}
+
+.fi-admin-shell .fi-resource-list-records-page .fi-ta-ctn {
+    margin-block: 0 20px;
+    margin-inline: 0;
+    border-radius: 0 0 12px 12px;
+    border: 1px solid #eff2f5;
+    border-inline-start: none;
+    box-shadow: 0 4px 24px rgba(24, 28, 50, 0.04);
+    overflow: hidden;
+}
+
+.fi-admin-shell .fi-resource-list-records-page .fi-ta-header-toolbar {
+    border-radius: 12px 12px 0 0;
+}
+
+@media (max-width: 991px) {
+    .admin-top-bar {
+        min-height: 52px;
+        max-height: none;
+        padding: 8px 12px;
+        flex-wrap: wrap;
+    }
+
+    .fi-admin-list-header {
+        padding: 12px 14px 8px !important;
+    }
+
+
+    .fi-admin-shell .fi-resource-list-records-page .fi-tabs,
+    .fi-admin-shell .fi-page .fi-tabs {
+        padding: 0 14px;
+    }
+
+    .admin-top-bar__primary {
+        order: 1;
+        width: 100%;
+        margin-bottom: 4px;
+    }
+
+    .admin-top-bar__utilities {
+        order: 2;
+        width: 100%;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .admin-top-bar__spacer {
+        display: none;
+    }
 }
 
 .fi-admin-global-btn-logout {
@@ -447,7 +1384,7 @@ body.fi-body .fi-modal-slide-over-window-hiding {
 
 .fi-admin-login-wrap {
     min-height: 100vh;
-    background: #f5f8fa;
+    background: #fff;
     font-family: Yekan, YekanBakh, Tahoma, Arial, sans-serif;
 }
 
@@ -461,17 +1398,107 @@ body.fi-body .fi-modal-slide-over-window-hiding {
     font-family: inherit;
 }
 
+.sidebar-backdrop {
+    display: none;
+}
+
 @media (max-width: 991px) {
-    .fi-admin-shell .main-content {
-        margin-right: 110px !important;
+    .fi-admin-shell .main-content,
+    .fi-admin-shell .main-content.expanded {
+        margin-right: 0 !important;
     }
 
-    .fi-admin-shell .sidebar-primary {
-        transform: translateX(100%);
+    html.fi-admin-compact body:not(.fi-sidebar-menu-open) .fi-admin-shell .sidebar-secondary,
+    html.fi-admin-compact body:not(.fi-sidebar-menu-open) .fi-admin-shell .sidebar-primary {
+        display: none !important;
+        transform: none !important;
+        pointer-events: none !important;
     }
 
-    .fi-admin-shell .sidebar-primary.open {
+    html.fi-admin-compact body.fi-sidebar-menu-open .fi-admin-shell .sidebar-secondary {
+        display: flex !important;
         transform: translateX(0);
+        pointer-events: auto;
+        z-index: 922 !important;
+    }
+
+    html.fi-admin-compact body.fi-sidebar-menu-open .fi-admin-shell .sidebar-primary {
+        width: min(var(--ax-sidebar-menu), calc(100vw - var(--ax-sidebar-rail))) !important;
+        box-shadow: -4px 0 24px rgba(24, 28, 50, 0.12);
+        transform: translateX(0) !important;
+        pointer-events: auto;
+        display: block !important;
+        z-index: 921 !important;
+    }
+
+    html.fi-admin-compact body.fi-sidebar-menu-open .fi-admin-shell .sidebar-primary.closed {
+        transform: translateX(0) !important;
+    }
+
+    html.fi-admin-compact .fi-admin-shell .toggle-sidebar-btn,
+    html.fi-admin-compact .fi-admin-shell .sidebar-primary.closed ~ .toggle-sidebar-btn,
+    html.fi-admin-compact body:not(.fi-sidebar-menu-open) .fi-admin-shell .toggle-sidebar-btn {
+        right: 10px !important;
+        left: auto !important;
+        bottom: 20px !important;
+    }
+
+    html.fi-admin-compact body.fi-sidebar-menu-open .fi-admin-shell .toggle-sidebar-btn {
+        right: min(
+            calc(var(--ax-sidebar-total) - 12px),
+            calc(100vw - 12px)
+        ) !important;
+        left: auto !important;
+    }
+
+    body.fi-sidebar-menu-open .sidebar-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 910;
+        background: rgba(24, 28, 50, 0.45);
+        pointer-events: auto;
+    }
+
+    .fi-admin-shell .content-area {
+        padding-block: 0 !important;
+        padding-inline-start: 0 !important;
+        padding-inline-end: 14px !important;
+    }
+
+    .fi-admin-shell .fi-header {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .fi-admin-shell .content-area .fi-ta-ctn {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .fi-admin-shell .fi-ta-table {
+        min-width: 640px;
+    }
+}
+
+@media (max-width: 767px) {
+    .fi-admin-shell {
+        --ax-sidebar-rail: 132px;
+        --ax-sidebar-menu: 248px;
+    }
+
+    .fi-admin-shell .sidebar-icon-label {
+        font-size: 10px;
+    }
+
+    .fi-admin-shell .content-area {
+        padding-block: 0 !important;
+        padding-inline-start: 0 !important;
+        padding-inline-end: 12px !important;
+    }
+
+    .fi-admin-shell .fi-ta-header-toolbar {
+        flex-wrap: wrap;
     }
 }
 
@@ -487,4 +1514,793 @@ body.fi-body .fi-modal-slide-over-window-hiding {
 .orders-map-widget {
     position: relative;
     z-index: 1;
+}
+
+/* ===== Media Picker (مرکز فایل) ===== */
+.media-picker-field--modern {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.media-picker-field__card {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: 1rem;
+    border: 1px solid #ece8ff;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #faf8ff 0%, #ffffff 100%);
+}
+
+.media-picker-field__preview {
+    flex: 0 0 auto;
+}
+
+.media-picker-field__thumb,
+.media-picker-field__empty {
+    position: relative;
+    display: flex;
+    height: 8.5rem;
+    width: 8.5rem;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border: 1px solid #ddd6fe;
+    border-radius: 18px;
+    background: #f5f3ff;
+    color: #7c3aed;
+    font-size: 11px;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7);
+}
+
+.media-picker-field__thumb img {
+    height: 100%;
+    width: 100%;
+    object-fit: cover;
+}
+
+.media-picker-field__zoom {
+    position: absolute;
+    inset: auto 0.45rem 0.45rem auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 999px;
+    background: rgba(17, 24, 39, 0.55);
+    color: #fff;
+}
+
+.media-picker-field__meta {
+    flex: 1 1 12rem;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.35rem;
+}
+
+.media-picker-field__path {
+    font-size: 12px;
+    color: #6b7280;
+    direction: ltr;
+    text-align: left;
+    word-break: break-all;
+}
+
+.media-picker-field__seo {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    font-size: 12px;
+    color: #4b5563;
+}
+
+.media-picker-field__hint {
+    margin: 0;
+    font-size: 13px;
+    color: #6b7280;
+}
+
+.media-picker-field__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.media-library-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.media-library-grid__selection {
+    margin: 0;
+    padding: 0.55rem 0.75rem;
+    border-radius: 0.65rem;
+    background: var(--primary-50, #f5f3ff);
+    color: var(--primary-700, #6d28d9);
+    font-size: 0.8rem;
+    font-weight: 600;
+    direction: ltr;
+    text-align: right;
+}
+
+.media-library-grid__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    padding: 0.65rem 0.85rem;
+    border-radius: 12px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    font-size: 13px;
+}
+
+.media-library-grid__toolbar-start {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.media-library-grid__toolbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.media-library-grid__tool-btn {
+    border: 1px solid #e5e7eb;
+    background: #fff;
+    color: #374151;
+    border-radius: 8px;
+    padding: 0.35rem 0.7rem;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.media-library-grid__tool-btn:hover:not(:disabled) {
+    background: #f5f3ff;
+    border-color: #c4b5fd;
+}
+
+.media-library-grid__tool-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.media-library-grid__tool-btn--danger {
+    color: #e11d48;
+    border-color: #fecdd3;
+    background: #fff1f2;
+}
+
+.media-library-grid__tool-btn--danger:hover:not(:disabled) {
+    background: #ffe4e6;
+    border-color: #fda4af;
+}
+
+.media-library-grid__count,
+.media-library-grid__tip {
+    display: block;
+    font-size: 12px;
+    color: #6b7280;
+}
+
+.media-library-grid__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-height: 14rem;
+    border: 1px dashed #d8b4fe;
+    border-radius: 16px;
+    background: #faf5ff;
+    color: #7c3aed;
+    text-align: center;
+    padding: 1.5rem;
+}
+
+.media-library-grid__empty-sub {
+    margin: 0;
+    font-size: 12px;
+    color: #6b7280;
+}
+
+.media-library-grid__items {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+    gap: 0.75rem;
+    max-height: 24rem;
+    overflow: auto;
+    padding: 0.25rem;
+}
+
+.media-library-grid__item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.45rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    background: #fff;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.media-library-grid__item.is-checked {
+    border-color: #7239ea;
+    box-shadow: 0 0 0 2px rgba(114, 57, 234, 0.15);
+}
+
+.media-library-grid__check-label {
+    position: absolute;
+    top: 0.55rem;
+    left: 0.55rem;
+    z-index: 2;
+}
+
+.media-library-grid__checkbox {
+    width: 1rem;
+    height: 1rem;
+    accent-color: #7239ea;
+    cursor: pointer;
+}
+
+.media-library-grid__pick {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    border: none;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+    text-align: center;
+    width: 100%;
+}
+
+.media-library-grid__pick:hover .media-library-grid__thumb {
+    box-shadow: 0 8px 20px rgba(114, 57, 234, 0.12);
+}
+
+.media-library-grid__delete {
+    position: absolute;
+    top: 0.45rem;
+    right: 0.45rem;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border: none;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.92);
+    color: #e11d48;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.media-library-grid__item:hover .media-library-grid__delete,
+.media-library-grid__item.is-checked .media-library-grid__delete {
+    opacity: 1;
+}
+
+.media-library-grid__delete:hover {
+    transform: scale(1.05);
+    background: #fff1f2;
+}
+
+.media-library-grid__items.is-loading {
+    opacity: 0.65;
+    pointer-events: none;
+}
+
+.media-library-grid__thumb {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    border-radius: 10px;
+    aspect-ratio: 1;
+    background: #f3f4f6;
+}
+
+.media-library-grid__thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.media-library-grid__name {
+    font-size: 11px;
+    color: #4b5563;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.media-library-grid__seo-badge {
+    align-self: center;
+    font-size: 10px;
+    font-weight: 700;
+    color: #059669;
+    background: #ecfdf5;
+    border-radius: 999px;
+    padding: 0.1rem 0.45rem;
+}
+
+.fi-modal .fi-fo-tabs-tab {
+    font-weight: 600;
+}
+
+.fi-modal .media-library-grid__items {
+    scrollbar-width: thin;
+}
+
+.media-picker-radio-card {
+    display: block;
+}
+
+.media-picker-radio-card img {
+    display: block;
+    height: 6.5rem;
+    width: 100%;
+    border-radius: 0.75rem;
+    object-fit: cover;
+    background: #f3f4f6;
+}
+
+.media-picker-radio-card span {
+    display: block;
+    margin-top: 0.4rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
+    color: #4b5563;
+}
+
+/* FilePond در مودال — اگر JS لود شد، کادر دیده شود */
+.fi-modal .filepond--root {
+    min-height: 8rem !important;
+    max-height: none !important;
+}
+
+.fi-modal .filepond--root svg {
+    max-height: 3.5rem !important;
+    max-width: 3.5rem !important;
+}
+
+/* اگر FilePond mount نشد، input خام مرورگر دیده شود */
+.fi-fo-file-upload:not(:has(.filepond--root)) input[type='file'] {
+    display: block !important;
+    opacity: 1 !important;
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    max-width: 100% !important;
+    padding: 0.75rem !important;
+    pointer-events: auto !important;
+}
+
+/* آپلود بومی فروشگاه — همیشه دکمه انتخاب فایل دارد */
+.shop-image-upload {
+    width: 100%;
+    pointer-events: auto;
+}
+
+.shop-image-upload__box {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+}
+
+.shop-image-upload__preview,
+.shop-image-upload__empty {
+    display: flex;
+    height: 7.5rem;
+    width: 7.5rem;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border: 2px dashed #c4b5fd;
+    border-radius: 1rem;
+    background: #f5f3ff;
+    color: #6d28d9;
+    font-size: 12px;
+}
+
+.shop-image-upload__preview {
+    object-fit: cover;
+    border-style: solid;
+}
+
+.shop-image-upload__actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 12rem;
+}
+
+.shop-image-upload__choose {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0.65rem 1.1rem;
+    border-radius: 8px;
+    background: #7239ea;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.shop-image-upload__choose:hover {
+    background: #6528e0;
+}
+
+.shop-image-upload__input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.shop-image-upload__clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.5rem;
+    padding: 0.5rem 1rem;
+    border: 1px solid #fda4af;
+    border-radius: 8px;
+    background: #fff;
+    color: #e11d48;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.shop-image-upload__progress {
+    margin-top: 0.75rem;
+    padding-top: 0.25rem;
+    background: transparent;
+}
+
+.shop-image-upload__progress-bar {
+    height: 8px;
+    border-radius: 999px;
+    background: #7239ea;
+}
+
+.shop-image-upload__progress-label,
+.shop-image-upload__error {
+    display: block;
+    margin-top: 0.4rem;
+    font-size: 12px;
+}
+
+.shop-image-upload__error {
+    color: #e11d48;
+}
+
+body.fi-has-open-modal .fi-admin-shell .sidebar-secondary,
+body.fi-has-open-modal .fi-admin-shell .sidebar-primary,
+body.fi-has-open-modal .fi-admin-shell .toggle-sidebar-btn {
+    z-index: 1 !important;
+    pointer-events: none !important;
+}
+
+/* ===== SweetAlert2 (admin CRUD + upload feedback) ===== */
+body.fi-body .fi-no {
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+.shop-swal-popup {
+    width: min(22rem, calc(100vw - 2rem)) !important;
+    padding: 1.75rem 1.5rem 1.35rem !important;
+    border-radius: 20px !important;
+    border: 1px solid #eef0f6 !important;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18) !important;
+    font-family: Yekan, YekanBakh, Tahoma, sans-serif !important;
+    direction: rtl;
+    text-align: center;
+}
+
+.shop-swal-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.shop-swal-icon-wrap {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: var(--shop-swal-ring);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 0.35rem;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.65);
+}
+
+.shop-swal-icon-char {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--shop-swal-color);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.shop-swal-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.2rem 0.7rem;
+    border-radius: 999px;
+    background: #f5f3ff;
+    color: #7239ea;
+    font-size: 0.72rem;
+    font-weight: 700;
+    margin-bottom: 0.15rem;
+}
+
+.shop-swal-title {
+    margin: 0;
+    font-size: 1.15rem !important;
+    font-weight: 800 !important;
+    color: #181c32 !important;
+    line-height: 1.6 !important;
+}
+
+.shop-swal-body {
+    margin: 0.15rem 0 0;
+    font-size: 0.9rem !important;
+    color: #5e6278 !important;
+    line-height: 1.8 !important;
+}
+
+.shop-swal-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 96px;
+    padding: 0.62rem 1.35rem;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 0.875rem;
+    font-weight: 700;
+    border: none;
+    cursor: pointer;
+    margin: 0.35rem 4px 0;
+    transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.shop-swal-btn:active {
+    transform: scale(0.98);
+}
+
+.shop-swal-btn--confirm {
+    background: linear-gradient(135deg, #7239ea, #8b5cf6) !important;
+    color: #fff !important;
+    box-shadow: 0 10px 24px rgba(114, 57, 234, 0.28);
+}
+
+.shop-swal-btn--confirm:hover {
+    background: linear-gradient(135deg, #6528e0, #7c3aed) !important;
+}
+
+.shop-swal-btn--cancel {
+    background: #f1f1f4 !important;
+    color: #5e6278 !important;
+}
+
+.shop-swal-btn--cancel:hover {
+    background: #e8e8ed !important;
+}
+
+.shop-swal-animate-in {
+    animation: shop-swal-in 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.shop-swal-animate-out {
+    animation: shop-swal-out 0.18s ease-in forwards;
+}
+
+@keyframes shop-swal-in {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.96);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes shop-swal-out {
+    from {
+        opacity: 1;
+        transform: scale(1);
+    }
+
+    to {
+        opacity: 0;
+        transform: scale(0.96);
+    }
+}
+
+.swal2-timer-progress-bar {
+    background: linear-gradient(90deg, #7239ea, #50cd89) !important;
+}
+
+/* ویرایش کاربر — تب‌های لینک‌دار (رفرش کامل صفحه) */
+.fi-admin-shell .user-edit-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+    padding: 0.35rem;
+    border-radius: 12px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+}
+
+.fi-admin-shell .user-edit-tabs__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.55rem 0.9rem;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #4b5563;
+    text-decoration: none;
+    background: transparent;
+    transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.fi-admin-shell .user-edit-tabs__link:hover {
+    color: #111827;
+    background: #fff;
+}
+
+.fi-admin-shell .user-edit-tabs__link--active {
+    color: #5b21b6;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.fi-admin-shell .user-edit-tabs__icon {
+    font-size: 14px;
+    opacity: 0.85;
+}
+
+/* ===== پنل ادمین و نمایندگی: پس‌زمینه سفید (بدون خاکستری) و حاشیه یکنواخت ===== */
+body.fi-body,
+body.fi-body .fi-layout,
+body.fi-panel-admin.fi-body,
+body.fi-panel-admin .fi-panel-admin,
+body.fi-panel-representative.fi-body,
+body.fi-panel-representative .fi-panel-representative {
+    background: #fff !important;
+}
+
+.fi-admin-shell .main-content {
+    background: #fff;
+    border-inline-start: 1px solid #eff2f5;
+}
+
+.fi-admin-shell .content-area,
+.fi-admin-shell .content-area .fi-main,
+.fi-admin-shell .content-area .fi-page {
+    background: #fff;
+}
+
+.fi-admin-shell .content-area .fi-page > header.fi-header:not(.fi-admin-list-header) {
+    padding: 4px 0 16px !important;
+    padding-inline-end: 24px !important;
+}
+
+.fi-admin-shell .content-area .fi-page:not(.fi-resource-list-records-page) > section {
+    padding-inline-end: 24px !important;
+}
+
+.fi-admin-shell .fi-ta-header,
+.fi-admin-shell .fi-ta-header-toolbar,
+.fi-admin-shell .fi-ta-table > thead > tr,
+.fi-admin-shell .fi-ta-group-header,
+.fi-admin-shell .fi-ta-summary-header-row,
+.fi-admin-shell .fi-ta-empty-state {
+    background: #fff !important;
+}
+
+/* Bootstrap's .shadow-sm (!important) replaces Filament's ring, leaving cards edgeless on white */
+.fi-admin-shell .content-area .fi-wi-stats-overview-stat.shadow-sm {
+    box-shadow: 0 0 0 1px #e4e8ee !important;
+}
+
+.fi-admin-shell .content-area .fi-wi-stats-overview-stat,
+.fi-admin-shell .content-area .fi-ta-ctn,
+.fi-admin-shell .content-area .fi-fo-tabs,
+.fi-admin-shell .content-area .fi-in-tabs {
+    --tw-ring-color: #e4e8ee !important;
+}
+
+@media (max-width: 991px) {
+    .fi-admin-shell .content-area {
+        padding-block: 0 !important;
+        padding-inline-start: 0 !important;
+        padding-inline-end: 16px !important;
+    }
+}
+
+/* ===== داشبوردها (ادمین و نماینده): بدون سایه shadow-sm؛ حاشیه ring-1 / border می‌ماند ===== */
+.fi-admin-shell .fi-dashboard-page .shadow-sm {
+    --tw-shadow: 0 0 #0000 !important;
+    --tw-shadow-colored: 0 0 #0000 !important;
+}
+
+.fi-admin-shell .content-area .fi-dashboard-page .fi-section.shadow-sm,
+.fi-admin-shell .content-area .fi-dashboard-page .fi-ta-ctn.shadow-sm {
+    box-shadow: none !important;
+}
+
+.fi-admin-shell .sidebar-icon-item {
+    position: relative;
+}
+
+.fi-admin-shell .sidebar-icon-badge {
+    position: absolute;
+    top: 2px;
+    left: 4px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: #f1416c;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+}
+
+.fi-admin-shell .submenu-item-badge {
+    margin-inline-start: auto;
+    min-width: 20px;
+    padding: 0 6px;
+    border-radius: 10px;
+    background: #fff5f8;
+    color: #f1416c;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 20px;
+    text-align: center;
 }

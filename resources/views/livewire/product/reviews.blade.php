@@ -80,7 +80,7 @@
     @else
         <div class="product-reviews__login">
             <p>برای ثبت نظر ابتدا وارد حساب کاربری شوید.</p>
-            <a href="{{ route('login') }}" class="product-reviews__login-btn">ورود / ثبت‌نام</a>
+            <x-shop.login-trigger class="product-reviews__login-btn" />
         </div>
     @endauth
 
@@ -101,7 +101,7 @@
                             </span>
                             @if ($review->created_at)
                                 <time class="product-review-card__date" datetime="{{ $review->created_at->toIso8601String() }}">
-                                    {{ $review->created_at->format('Y/m/d') }}
+                                    {{ $review->created_at->shopJalali('Y/m/d') }}
                                 </time>
                             @endif
                         </div>

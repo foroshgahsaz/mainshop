@@ -5,16 +5,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @php
+        use App\Support\ShopAsset;
+        use App\Support\ShopLabels;
+
         $siteSettings = app(\App\Services\Settings\SettingsService::class)->site();
-        $needsSwiper = request()->routeIs('home', 'products.show');
-        $needsListingAssets = request()->routeIs('products.*', 'categories.*', 'brands.*');
+        $needsListingAssets = request()->routeIs('products.*', 'categories.*', 'brands.*', 'pages.show');
+        $needsSwiper = request()->routeIs('home', 'products.show') || $needsListingAssets;
     @endphp
-    <title>@yield('title', $siteSettings['name'] ?? config('app.name', 'چاپینو'))</title>
+    <script>
+        window.__shopPrice = {
+            hidden: @json(ShopLabels::shopPricesHidden()),
+            currency: 'ریال',
+            factor: 10,
+        };
+    </script>
+    <title>@yield('title', site_name())</title>
     @hasSection('meta')
         @yield('meta')
     @else
         <x-seo-meta :seo="\App\Support\SeoPresenter::for(null, [
-            'title' => $siteSettings['name'] ?? config('app.name'),
+            'title' => site_name(),
             'description' => $siteSettings['description'] ?? 'فروشگاه آنلاین',
         ])" />
     @endif
@@ -22,35 +32,39 @@
     @if (! empty($siteSettings['favicon']))
         <link rel="icon" href="{{ \App\Support\ShopMedia::url($siteSettings['favicon']) }}">
     @endif
-    <link rel="preload" href="{{ asset('fonts/yekan/fonts.css') }}" as="style">
     <link rel="stylesheet" href="{{ asset('fonts/yekan/fonts.css') }}">
-    <link rel="stylesheet" href="{{ asset('shop/css/tailwind.css') }}">
+    <link rel="stylesheet" href="{{ ShopAsset::url('shop/css/tailwind.css', 'tailwind_css') }}">
     @if ($needsSwiper)
         <link rel="stylesheet" href="{{ asset('shop/vendor/swiper/swiper-bundle.min.css') }}">
     @endif
-    <link rel="stylesheet" href="{{ asset('shop/css/custom.css') }}">
-    <link rel="stylesheet" href="{{ asset('shop/css/rich-content.css') }}">
+    <link rel="stylesheet" href="{{ ShopAsset::url('shop/css/custom.css', 'custom_css') }}">
+    <link rel="stylesheet" href="{{ ShopAsset::url('shop/css/rich-content.css', 'rich_content_css') }}">
     @if ($needsListingAssets)
-        <link rel="stylesheet" href="{{ asset('shop/css/listing.css') }}">
+        <link rel="stylesheet" href="{{ ShopAsset::url('shop/css/listing.css', 'listing_css') }}">
     @endif
     @auth
-        @if(auth()->user()->isAdmin())
-            <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous">
+        @if(\App\Support\ShopStaffPreview::viewerIsStaff())
+            <link rel="stylesheet" href="{{ asset('vendor/fontawesome/6.4.0/css/all.min.css') }}">
         @endif
     @endauth
     <style>[x-cloak]{display:none!important}</style>
     @stack('styles')
     @livewireStyles
+    @include('shop.partials.site-header-snippets')
 </head>
-<body class="bg-white min-h-screen font-yekan text-gray-800 has-mobile-bottom-nav @if(auth()->check() && auth()->user()->isAdmin()) has-admin-bar @endif @yield('body_class')">
+<body class="bg-white min-h-screen font-yekan text-gray-800 has-mobile-bottom-nav @if(auth()->check() && \App\Support\ShopStaffPreview::viewerIsStaff()) has-admin-bar @endif @yield('body_class')">
 
-    @if(auth()->check() && auth()->user()->isAdmin())
+    @if(auth()->check() && \App\Support\ShopStaffPreview::viewerIsStaff())
         @include('shop.partials.admin-bar')
     @endif
+
+    @include('shop.partials.gateway-test-banner')
 
     @include('shop.partials.cart-sidebar-shell')
 
     <div id="shopAppShell" class="shop-app-shell">
+
+    @include('shop.partials.top-header-banner')
 
     @include('shop.partials.header')
 
@@ -70,18 +84,19 @@
     @include('shop.partials.overlays')
     @include('shop.partials.mobile-menu')
 
-    @guest
+    @if (auth()->guest() || (auth()->check() && ! \App\Support\UserDisplayName::isShopProfileComplete(auth()->user())))
         @include('shop.partials.login-modal-shell')
-    @endguest
+    @endif
 
     @if ($needsSwiper)
         <script src="{{ asset('shop/vendor/swiper/swiper-bundle.min.js') }}" defer></script>
     @endif
-    <script src="{{ asset('shop/js/main.js') }}" defer></script>
+    <script src="{{ ShopAsset::url('shop/js/main.js', 'main_js') }}" defer></script>
     @if ($needsListingAssets)
-        <script src="{{ asset('shop/js/listing-filters.js') }}" defer></script>
+        <script src="{{ ShopAsset::url('shop/js/listing-filters.js', 'listing_filters_js') }}" defer></script>
     @endif
     @stack('scripts')
     @include('partials.livewire-scripts')
+    @include('partials.session-guard')
 </body>
 </html>

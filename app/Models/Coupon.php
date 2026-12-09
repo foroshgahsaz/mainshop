@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Coupon extends Model
@@ -11,6 +12,12 @@ class Coupon extends Model
     public const TYPE_PERCENT = 'percent';
 
     public const TYPE_FIXED = 'fixed';
+
+    public const SCOPE_ALL = 'all';
+
+    public const SCOPE_PRODUCTS = 'products';
+
+    public const SCOPE_CATEGORIES = 'categories';
 
     protected $fillable = [
         'code',
@@ -23,7 +30,10 @@ class Coupon extends Model
         'starts_at',
         'expires_at',
         'is_active',
+        'stackable_with_other_coupons',
+        'allowed_payment_gateways',
         'description',
+        'scope_type',
     ];
 
     protected function casts(): array
@@ -37,12 +47,36 @@ class Coupon extends Model
             'starts_at' => 'datetime',
             'expires_at' => 'datetime',
             'is_active' => 'boolean',
+            'stackable_with_other_coupons' => 'boolean',
+            'allowed_payment_gateways' => 'array',
         ];
+    }
+
+    /** @return list<string> */
+    public function allowedPaymentGateways(): array
+    {
+        $gateways = $this->allowed_payment_gateways;
+
+        if (! is_array($gateways) || $gateways === []) {
+            return [];
+        }
+
+        return array_values(array_filter($gateways, fn ($name) => is_string($name) && $name !== ''));
     }
 
     public function usages(): HasMany
     {
         return $this->hasMany(CouponUsage::class);
+    }
+
+    public function products(): BelongsToMany
+    {
+        return $this->belongsToMany(Product::class, 'coupon_product');
+    }
+
+    public function categories(): BelongsToMany
+    {
+        return $this->belongsToMany(Category::class, 'coupon_category');
     }
 
     public function isValidFor(?User $user, int $orderTotal): bool

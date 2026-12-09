@@ -1,7 +1,23 @@
 @extends('layouts.shop')
 
-@section('title', ($pageTitle ?? 'لیست محصولات') . ' | ' . config('app.name'))
+@section('title', ($pageTitle ?? 'لیست محصولات') . ' | ' . site_name())
 @section('body_class', 'listing-page')
+
+@php
+    $listingSeoModel = $category ?? $brand ?? null;
+    $listingCanonical = match (true) {
+        isset($category) => route('categories.show', $category),
+        isset($brand) => route('brands.show', $brand),
+        default => route('products.index'),
+    };
+@endphp
+
+@section('meta')
+    <x-seo-meta :seo="\App\Support\SeoPresenter::for($listingSeoModel, [
+        'title' => ($pageTitle ?? 'لیست کالاها') . ' | ' . site_name(),
+        'url' => $listingCanonical,
+    ])" />
+@endsection
 
 @section('content')
 @php
@@ -15,18 +31,27 @@
         || request('sort', 'created_at') !== 'created_at';
 @endphp
 
-<div class="max-w-site mx-auto px-4 md:px-6 py-6 md:py-10">
+<div class="max-w-site mx-auto px-4 md:px-6 py-6 md:py-10 listing-page__inner">
     <nav class="listing-breadcrumb mb-4" aria-label="مسیر">
-        <a href="{{ route('home') }}">فروشگاه</a>
-        <span>/</span>
-        @if(isset($category))
-            <span>{{ $category->name }}</span>
+        <a href="{{ route('home') }}">صفحه اصلی</a>
+        @if(isset($category) && ($categoryTrail ?? []) !== [])
+            @foreach($categoryTrail as $crumb)
+                <span class="listing-breadcrumb__sep" aria-hidden="true">→</span>
+                @if($loop->last)
+                    <span class="listing-breadcrumb__current">{{ $crumb['name'] }}</span>
+                @else
+                    <a href="{{ route('categories.show', ['category' => $crumb['path']]) }}">{{ $crumb['name'] }}</a>
+                @endif
+            @endforeach
         @elseif(isset($brand))
-            <span>{{ $brand->name }}</span>
+            <span class="listing-breadcrumb__sep" aria-hidden="true">→</span>
+            <span class="listing-breadcrumb__current">{{ $brand->name }}</span>
         @elseif($searchQuery)
-            <span>جستجو</span>
-        @else
-            <span>لیست کالاها</span>
+            <span class="listing-breadcrumb__sep" aria-hidden="true">→</span>
+            <span class="listing-breadcrumb__current">جستجو</span>
+        @elseif(!isset($category) && !isset($brand) && !$searchQuery)
+            <span class="listing-breadcrumb__sep" aria-hidden="true">→</span>
+            <span class="listing-breadcrumb__current">لیست کالاها</span>
         @endif
     </nav>
 
@@ -43,22 +68,26 @@
                 <p class="listing-search-hero__count">{{ number_format($products->total()) }} محصول یافت شد</p>
             </div>
         </div>
-    @else
-        <div class="mb-6">
-            <h1 class="section-title">{{ $pageTitle ?? 'لیست کالاها' }}</h1>
-            @if(isset($category) && $category->description)
-                <p class="text-sm text-gray-500 mt-2">{{ $category->description }}</p>
-            @endif
-            @if(isset($brand) && $brand->description)
-                <p class="text-sm text-gray-500 mt-2">{{ $brand->description }}</p>
-            @endif
-        </div>
     @endif
 
     <div class="listing-layout">
         @include('shop.partials.product-filters')
 
         <div class="listing-layout__content">
+            @unless($searchQuery)
+                <div class="listing-page__intro mb-4">
+                    <h1 class="section-title">{{ $pageTitle ?? 'لیست کالاها' }}</h1>
+                    @if(isset($category) && $category->description)
+                        <p class="text-sm text-gray-500 mt-2">{{ $category->description }}</p>
+                    @endif
+                    @if(isset($brand) && $brand->description)
+                        <p class="text-sm text-gray-500 mt-2">{{ $brand->description }}</p>
+                    @endif
+                </div>
+            @endunless
+
+            @include('shop.partials.category-listing-carousel')
+
             <div class="listing-toolbar">
                 <div class="listing-toolbar__start">
                     <button type="button" class="listing-filter-toggle lg:hidden" data-open-filters>
@@ -147,10 +176,10 @@
             @else
                 <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5">
                     @foreach($products as $product)
-                        <x-shop.product-card :product="$product" variant="clothing" />
+                        <x-shop.product-card :product="$product" variant="clothing" section="product_listing" />
                     @endforeach
                 </div>
-                <div class="mt-8">{{ $products->withQueryString()->links() }}</div>
+                <div class="listing-pagination">{{ $products->withQueryString()->links('shop.pagination') }}</div>
             @endif
         </div>
     </div>

@@ -4,14 +4,20 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\BrandResource\Pages;
 use App\Filament\Support\AdminImageColumn;
+use App\Filament\Support\AdminShopPreviewToggle;
 use App\Filament\Support\AdminTable;
 use App\Filament\Support\SeoFormSchema;
+use App\Filament\Support\ShopMediaPicker;
 use App\Models\Brand;
+use App\Services\Catalog\BankdarCatalogService;
+use App\Support\AdminAccess;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 class BrandResource extends Resource
@@ -30,6 +36,37 @@ class BrandResource extends Resource
 
     protected static ?string $modelLabel = 'برند';
 
+    public static function canViewAny(): bool
+    {
+        return AdminAccess::canAccessAdminResource(static::class);
+    }
+
+    public static function canCreate(): bool
+    {
+        return AdminAccess::canManageCatalogDefinitionsInAdmin();
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return AdminAccess::canManageCatalogDefinitionsInAdmin();
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return AdminAccess::canManageCatalogDefinitionsInAdmin();
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return AdminAccess::canManageCatalogDefinitionsInAdmin();
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        return app(BankdarCatalogService::class)
+            ->scopeBrandsForActor(parent::getEloquentQuery());
+    }
+
     public static function form(Form $form): Form
     {
         return $form->schema([
@@ -44,17 +81,28 @@ class BrandResource extends Resource
                         ->label('اسلاگ')
                         ->required()
                         ->unique(ignoreRecord: true),
-                    Forms\Components\Textarea::make('description')->label('توضیحات')->columnSpanFull(),
-                    Forms\Components\FileUpload::make('logo')
-                        ->label('لوگو')
-                        ->image()
-                        ->disk('public')
-                        ->directory('brands')
-                        ->visibility('public'),
+                    Forms\Components\Textarea::make('description')
+                        ->label('توضیحات')
+                        ->columnSpanFull()
+                        ->live(debounce: 800),
+                    ShopMediaPicker::image('logo', 'brands', 'لوگو'),
                     Forms\Components\Toggle::make('is_active')->label('فعال')->default(true),
-                    Forms\Components\TextInput::make('position')->label('ترتیب')->numeric()->default(0),
+                    AdminShopPreviewToggle::make(),
+                    Forms\Components\TextInput::make('position')
+                        ->label('ترتیب')
+                        ->numeric()
+                        ->default(0)
+                        ->helperText('عدد کوچک‌تر = بالاتر در منوی برندها و لیست‌های سایت.'),
+                    Forms\Components\Select::make('bankdar_id')
+                        ->label('بنکدار مالک')
+                        ->options(fn (): array => app(BankdarCatalogService::class)->bankdarOptions())
+                        ->searchable()
+                        ->preload()
+                        ->nullable()
+                        ->helperText('اگر مشخص شود، فقط همان بنکدار این برند و محصولاتش را در پنل می‌بیند.')
+                        ->visible(fn (): bool => AdminAccess::canManageCatalogDefinitionsInAdmin()),
                 ])->columns(2),
-            ...SeoFormSchema::contentSection(),
+            ...SeoFormSchema::contentSection('name', 'description'),
         ]);
     }
 
@@ -65,12 +113,28 @@ class BrandResource extends Resource
                 AdminImageColumn::make('logo', 40, 'لوگو')->circular(),
                 Tables\Columns\TextColumn::make('name')->label('نام')->searchable()->sortable(),
                 Tables\Columns\TextColumn::make('slug')->label('اسلاگ'),
+                Tables\Columns\TextColumn::make('bankdar.name')
+                    ->label('بنکدار')
+                    ->placeholder('—')
+                    ->toggleable()
+                    ->visible(fn (): bool => AdminAccess::canManageCatalogDefinitionsInAdmin() || AdminAccess::isSalesManagerOnly()),
                 Tables\Columns\IconColumn::make('is_active')->label('فعال')->boolean(),
+                Tables\Columns\TextColumn::make('position')
+                    ->label('ترتیب')
+                    ->sortable()
+                    ->alignCenter(),
                 Tables\Columns\TextColumn::make('products_count')->counts('products')->label('محصولات'),
             ])
+            ->defaultSort('position')
             ->actions([
-                Tables\Actions\EditAction::make()->label('ویرایش')->iconButton(),
-                Tables\Actions\DeleteAction::make()->label('حذف')->iconButton()
+                Tables\Actions\EditAction::make()
+                    ->label('ویرایش')
+                    ->iconButton()
+                    ->visible(fn (): bool => AdminAccess::canManageCatalogDefinitionsInAdmin()),
+                Tables\Actions\DeleteAction::make()
+                    ->label('حذف')
+                    ->iconButton()
+                    ->visible(fn (): bool => AdminAccess::canManageCatalogDefinitionsInAdmin())
                     ->successNotificationTitle('حذف شد'),
             ]);
     }

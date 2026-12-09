@@ -4,6 +4,7 @@ namespace App\Services\Order;
 
 use App\Models\CouponUsage;
 use App\Models\Order;
+use App\Models\OrderNote;
 use App\Models\Payment;
 use App\Models\User;
 use App\Notifications\OrderCanceledNotification;
@@ -36,7 +37,48 @@ class OrderService
             'auto_canceled'
         );
 
+        $this->sms->orderExpiredUnpaid($order->fresh(['user']));
+
         return $order;
+    }
+
+    public function expireProformaReservation(Order $order): Order
+    {
+        return DB::transaction(function () use ($order) {
+            /** @var Order $locked */
+            $locked = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+
+            if (! $locked->isProforma() || ! $locked->stock_reserved) {
+                throw new \RuntimeException('این پیش‌فاکتور برای انقضای رزرو واجد شرایط نیست.');
+            }
+
+            if ($locked->hasSuccessfulPayment()) {
+                throw new \RuntimeException('پیش‌فاکتور پرداخت‌شده قابل انقضای رزرو نیست.');
+            }
+
+            $previousStatus = $locked->status;
+
+            if ($locked->stock_reserved) {
+                $this->stockService->restoreOrderItems($locked);
+            }
+
+            $locked->update([
+                'stock_reserved' => false,
+                'stock_reserved_until' => null,
+            ]);
+
+            $locked = $locked->fresh(['user']);
+
+            $this->orderLog->system(
+                $locked,
+                'مهلت رزرو پیش‌فاکتور به پایان رسید؛ موجودی آزاد شد. پیش‌فاکتور برای ویرایش ادمین باز است.',
+                'proforma_reservation_expired'
+            );
+
+            $this->sms->proformaReservationExpired($locked);
+
+            return $locked;
+        });
     }
 
     public function markShipped(Order $order, ?string $trackingCode = null, ?User $actor = null): Order
@@ -123,12 +165,49 @@ class OrderService
         };
 
         match ($status) {
+            Order::STATUS_WAREHOUSE_PROCESSING => $this->sms->orderWarehouseProcessing($order),
             Order::STATUS_SHIPPED => $this->sms->orderShipped($order),
             Order::STATUS_DELIVERED => $this->sms->orderDelivered($order),
             default => null,
         };
 
         return $order;
+    }
+
+    /** پس از تأیید پرداخت توسط ادمین — انتقال به پردازش انبار + پیامک. */
+    public function advanceToWarehouseProcessing(Order $order, ?User $actor = null): Order
+    {
+        $order = $order->fresh(['user', 'payments']);
+
+        if (! $order->canAdvanceToWarehouseProcessing()) {
+            throw new \RuntimeException('انتقال به پردازش انبار برای این سفارش مجاز نیست.');
+        }
+
+        return $this->updateStatus($order, Order::STATUS_WAREHOUSE_PROCESSING, $actor);
+    }
+
+    /** خروج از انبار (پردازش انبار → ارسال شده) — حسابداری / ادمین. */
+    public function exitWarehouseToShipped(Order $order, ?User $actor = null, ?string $trackingCode = null): Order
+    {
+        $order = $order->fresh(['user']);
+
+        if (! $order->canExitWarehouse()) {
+            throw new \RuntimeException('خروج از انبار فقط برای سفارش‌های «پردازش انبار» مجاز است.');
+        }
+
+        $shipped = $this->markShipped($order, $trackingCode, $actor);
+
+        if ($actor) {
+            $this->orderLog->byUser(
+                $shipped,
+                $actor,
+                'خروج از انبار انجام شد؛ سفارش به لیست خروجی‌ها منتقل شد.',
+                OrderNote::TYPE_PRIVATE,
+                'warehouse_exit',
+            );
+        }
+
+        return $shipped->fresh(['user', 'notes.author']);
     }
 
     public function updateTracking(Order $order, ?string $trackingCode, ?User $actor = null): Order
@@ -151,9 +230,11 @@ class OrderService
             /** @var Order $order */
             $order = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
 
-            $allowed = $systemExpire || ! $actor?->isAdmin()
-                ? $order->canBeCanceledByCustomer()
-                : $order->canBeCanceledByAdmin();
+            $allowed = $systemExpire
+                ? ($order->canBeCanceledByCustomer() || ($order->isProforma() && ! $order->hasSuccessfulPayment()))
+                : (! $actor?->isAdmin()
+                    ? $order->canBeCanceledByCustomer()
+                    : $order->canBeCanceledByAdmin());
 
             if (! $allowed) {
                 throw new \RuntimeException('این سفارش قابل لغو نیست.');
@@ -191,7 +272,10 @@ class OrderService
 
             $order = $order->fresh(['user']);
             $order->user?->notify(new OrderCanceledNotification($order));
-            $this->sms->orderCanceled($order);
+
+            if (! $systemExpire) {
+                $this->sms->orderCanceled($order);
+            }
 
             return $order;
         });

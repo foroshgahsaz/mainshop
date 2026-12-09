@@ -54,9 +54,11 @@
                             @if (! empty($item['sku']))
                                 <p class="text-[11px] text-gray-400 mt-0.5">کد: {{ $item['sku'] }}</p>
                             @endif
-                            <p class="text-xs sm:text-sm font-black text-brand-green mt-2">
-                                {{ number_format($item['price']) }} تومان
-                            </p>
+                            <x-shop.price
+                                :amount="$item['price']"
+                                :compare="$item['compare_price'] ?? null"
+                                class="mt-2 items-start text-right"
+                            />
                             <div class="flex items-center justify-between mt-2 gap-2">
                                 <div class="shop-qty-control">
                                     <button type="button"
@@ -89,12 +91,18 @@
             <div class="space-y-2 text-sm">
                 <div class="flex justify-between text-gray-600">
                     <span>جمع کالاها</span>
-                    <span>{{ number_format($summary['subtotal']) }} تومان</span>
+                    <span>{{ shop_money($summary['subtotal']) }}</span>
                 </div>
                 @if ($summary['discount'] > 0)
                     <div class="flex justify-between text-emerald-600">
                         <span>تخفیف</span>
-                        <span>− {{ number_format($summary['discount']) }} تومان</span>
+                        <span>− {{ shop_money($summary['discount']) }}</span>
+                    </div>
+                @endif
+                @if (($summary['vat'] ?? 0) > 0)
+                    <div class="flex justify-between text-gray-600">
+                        <span>ارزش افزوده ({{ config('shop.invoice.vat_percent', 10) }}٪)</span>
+                        <span>{{ shop_money($summary['vat']) }}</span>
                     </div>
                 @endif
                 <div class="flex justify-between text-gray-600">
@@ -108,19 +116,26 @@
                         @if ($summary['shipping'] === 0)
                             <span class="text-emerald-600 font-medium">رایگان</span>
                         @else
-                            {{ number_format($summary['shipping']) }} تومان
+                            {{ shop_money($summary['shipping']) }}
                         @endif
                     </span>
                 </div>
                 <div class="flex justify-between font-black text-base pt-2 border-t border-gray-200">
                     <span>مبلغ قابل پرداخت</span>
-                    <span class="text-brand-green">{{ number_format($summary['total']) }} تومان</span>
+                    <span class="text-brand-green">{{ shop_money($summary['total']) }}</span>
                 </div>
             </div>
-            <a href="{{ route('checkout') }}"
-               class="block w-full bg-brand-gold text-white py-3 rounded-xl text-sm font-bold text-center hover:opacity-90 transition-opacity">
-                تکمیل سفارش
-            </a>
+            @if (shop_purchase_disabled())
+                <span class="block w-full bg-gray-400 text-white py-3 rounded-xl text-sm font-bold text-center opacity-80 cursor-not-allowed"
+                      aria-disabled="true">
+                    غیر قابل فروش
+                </span>
+            @else
+                <a href="{{ route('checkout') }}"
+                   class="block w-full bg-brand-gold text-white py-3 rounded-xl text-sm font-bold text-center hover:opacity-90 transition-opacity">
+                    تکمیل سفارش
+                </a>
+            @endif
             <a href="{{ route('cart') }}"
                data-close-cart
                class="block w-full text-center text-xs text-gray-500 hover:text-brand-green py-1">

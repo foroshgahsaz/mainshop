@@ -1,6 +1,14 @@
 <?php
 
+use App\Services\Payment\BajetPayGateway;
+use App\Services\Payment\BetaGateway;
+use App\Services\Payment\DarikGateway;
+use App\Services\Payment\DigiPayGateway;
+use App\Services\Payment\ParsianGateway;
+use App\Services\Payment\SadadGateway;
+use App\Services\Payment\SnappPayGateway;
 use App\Services\Payment\TaraGateway;
+use App\Services\Payment\NopayGateway;
 use App\Services\Payment\ZarinpalGateway;
 
 return [
@@ -8,6 +16,28 @@ return [
     'default' => env('PAYMENT_GATEWAY', 'zarinpal'),
 
     'gateways' => [
+
+        'parsian' => [
+            'driver' => ParsianGateway::class,
+            'type' => 'cash',
+            'label' => 'پارسیان',
+            'description' => 'پرداخت نقدی آنلاین (تجارت الکترونیک پارسیان)',
+            'login_account' => env('PARSIAN_LOGIN_ACCOUNT', ''),
+            'callback_url' => env('PARSIAN_CALLBACK_URL', '/payment/callback/pec'),
+            'amount_unit' => env('PARSIAN_AMOUNT_UNIT', 'toman'),
+        ],
+
+        'sadad' => [
+            'driver' => SadadGateway::class,
+            'type' => 'cash',
+            'label' => 'سداد',
+            'description' => 'پرداخت نقدی آنلاین (درگاه سداد — بانک ملی)',
+            'merchant_id' => env('SADAD_MERCHANT_ID', ''),
+            'terminal_id' => env('SADAD_TERMINAL_ID', ''),
+            'terminal_key' => env('SADAD_TERMINAL_KEY', ''),
+            'callback_url' => env('SADAD_CALLBACK_URL', '/payment/callback/sadad'),
+            'amount_unit' => env('SADAD_AMOUNT_UNIT', 'toman'),
+        ],
 
         'zarinpal' => [
             'driver' => ZarinpalGateway::class,
@@ -18,6 +48,111 @@ return [
             'sandbox' => env('ZARINPAL_SANDBOX', true),
             'callback_url' => env('ZARINPAL_CALLBACK_URL', '/payment/callback'),
             'amount_unit' => env('ZARINPAL_AMOUNT_UNIT', 'toman'),
+        ],
+
+        'bajet' => [
+            'driver' => BajetPayGateway::class,
+            'type' => 'credit',
+            'label' => 'باجت‌پی',
+            'description' => 'پرداخت اعتباری جت‌پی (باجت)',
+            'username' => env('BAJET_USERNAME', ''),
+            'password' => env('BAJET_PASSWORD', ''),
+            'terminal_id' => env('BAJET_TERMINAL_ID', ''),
+            'sandbox' => env('BAJET_SANDBOX', true),
+            'base_url' => env('BAJET_BASE_URL', ''),
+            'sandbox_base_url' => env('BAJET_SANDBOX_BASE_URL', ''),
+            'portal_sandbox_base_url' => env('BAJET_PORTAL_SANDBOX_BASE_URL', ''),
+            'portal_base_url' => env('BAJET_PORTAL_BASE_URL', ''),
+            'callback_url' => env('BAJET_CALLBACK_URL', '/payment/callback/bajet'),
+            'return_url_base' => env('BAJET_RETURN_URL_BASE', ''),
+            'amount_unit' => env('BAJET_AMOUNT_UNIT', 'toman'),
+            'default_product_type' => env('BAJET_DEFAULT_PRODUCT_TYPE', 2),
+            'default_brand' => env('BAJET_DEFAULT_BRAND', 'general'),
+        ],
+
+        'snapppay' => [
+            'driver' => SnappPayGateway::class,
+            'type' => 'credit',
+            'label' => 'اسنپ‌پی',
+            'description' => 'پرداخت اقساطی اسنپ‌پی',
+            'base_url' => env('SNAPPPAY_BASE_URL', 'https://api.snapppay.ir'),
+            'client_id' => env('SNAPPPAY_CLIENT_ID', ''),
+            'client_secret' => env('SNAPPPAY_CLIENT_SECRET', ''),
+            'client_username' => env('SNAPPPAY_CLIENT_USERNAME', ''),
+            'client_password' => env('SNAPPPAY_CLIENT_PASSWORD', ''),
+            'callback_url' => env('SNAPPPAY_CALLBACK_URL', '/payment/callback/snapppay'),
+            'amount_unit' => env('SNAPPPAY_AMOUNT_UNIT', 'toman'),
+        ],
+
+        'digipay' => [
+            'driver' => DigiPayGateway::class,
+            'type' => 'credit',
+            'label' => 'دیجی‌پی',
+            'description' => 'پرداخت اعتباری در ۴ قسط (دیجی‌پی)',
+            'username' => env('DIGIPAY_USERNAME', ''),
+            'password' => env('DIGIPAY_PASSWORD', ''),
+            'client_id' => env('DIGIPAY_CLIENT_ID', ''),
+            'client_secret' => env('DIGIPAY_CLIENT_SECRET', ''),
+            'sandbox' => env('DIGIPAY_SANDBOX', true),
+            'base_url' => env('DIGIPAY_BASE_URL', 'https://api.mydigipay.com/digipay/api'),
+            'sandbox_base_url' => env('DIGIPAY_SANDBOX_BASE_URL', 'https://uat.mydigipay.info/digipay/api'),
+            'callback_url' => env('DIGIPAY_CALLBACK_URL', '/payment/callback/digipay'),
+            'amount_unit' => env('DIGIPAY_AMOUNT_UNIT', 'toman'),
+            'ticket_type' => env('DIGIPAY_TICKET_TYPE', 11),
+            'default_product_type' => env('DIGIPAY_DEFAULT_PRODUCT_TYPE', 1),
+        ],
+
+        'nopay' => [
+            'driver' => NopayGateway::class,
+            'type' => 'credit',
+            'label' => 'نوپی',
+            'description' => 'پرداخت اعتباری CPG (نوپی — پیشگامان پویا)',
+            'api_base_url' => env('NOPAY_API_BASE_URL', ''),
+            'service_username' => env('NOPAY_SERVICE_USERNAME', ''),
+            'service_password' => env('NOPAY_SERVICE_PASSWORD', ''),
+            'service_password_encrypted' => env('NOPAY_SERVICE_PASSWORD_ENCRYPTED', ''),
+            'merchant_number' => env('NOPAY_MERCHANT_NUMBER', ''),
+            'public_key' => env('NOPAY_PUBLIC_KEY', 'WtX3qPVc1lrHX/+ug9iILQ=='),
+            'private_key' => env('NOPAY_PRIVATE_KEY', ''),
+            'callback_url' => env('NOPAY_CALLBACK_URL', '/payment/callback/nopay'),
+            'payment_page_base_url' => env('NOPAY_PAYMENT_PAGE_BASE_URL', ''),
+            'amount_unit' => env('NOPAY_AMOUNT_UNIT', 'toman'),
+            'test_mode' => env('NOPAY_TEST_MODE', false),
+            'test_cell_number' => env('NOPAY_TEST_CELL_NUMBER', ''),
+        ],
+
+        'beta' => [
+            'driver' => BetaGateway::class,
+            'type' => 'credit',
+            'label' => 'بتا (رفاه)',
+            'description' => 'پرداخت اقساطی بستر تأمین اعتبار بانک رفاه — فقط ویزارد نماینده',
+            'shop_checkout' => false,
+            'api_base_url' => env('BETA_API_BASE_URL', 'https://api.rb24.ir'),
+            'token_url' => env('BETA_TOKEN_URL', 'https://api.rb24.ir/connect/token'),
+            'grant_type' => env('BETA_GRANT_TYPE', 'client_credentials'),
+            'client_id' => env('BETA_CLIENT_ID', ''),
+            'client_secret' => env('BETA_CLIENT_SECRET', ''),
+            'api_key' => env('BETA_API_KEY', ''),
+            'amount_unit' => env('BETA_AMOUNT_UNIT', 'rial'),
+            'sale_title_template' => env('BETA_SALE_TITLE_TEMPLATE', 'فروش {tracking}'),
+        ],
+
+        'darik' => [
+            'driver' => DarikGateway::class,
+            'type' => 'credit',
+            'label' => 'داریک',
+            'description' => 'پرداخت اعتباری از کیف پول داریک (رمز پیامکی)',
+            'api_key' => env('DARIK_API_KEY', ''),
+            'username' => env('DARIK_USERNAME', ''),
+            'password' => env('DARIK_PASSWORD', ''),
+            'sandbox' => env('DARIK_SANDBOX', true),
+            'base_url' => env('DARIK_BASE_URL', ''),
+            'sandbox_base_url' => env('DARIK_SANDBOX_BASE_URL', ''),
+            'merchant_code' => env('DARIK_MERCHANT_CODE', ''),
+            'merchant_group_id' => env('DARIK_MERCHANT_GROUP_ID', 2),
+            'province_id' => env('DARIK_PROVINCE_ID', 8),
+            'amount_unit' => env('DARIK_AMOUNT_UNIT', 'toman'),
+            'icon' => null,
         ],
 
         'tara' => [
@@ -34,8 +169,8 @@ return [
             'callback_url' => env('TARA_CALLBACK_URL', '/payment/callback/tara'),
             'amount_unit' => env('TARA_AMOUNT_UNIT', 'toman'),
             'client_ip' => env('TARA_CLIENT_IP'),
-            'default_group' => env('TARA_DEFAULT_GROUP', '1'),
-            'default_group_title' => env('TARA_DEFAULT_GROUP_TITLE', 'عمومی'),
+            'default_group' => env('TARA_DEFAULT_GROUP', '15'),
+            'default_group_title' => env('TARA_DEFAULT_GROUP_TITLE', 'خانه و آشپزخانه'),
             'refund_principal' => env('TARA_REFUND_PRINCIPAL', 'ipg_refund'),
             'refund_password' => env('TARA_REFUND_PASSWORD', '123456'),
             'refund_base_url' => env('TARA_REFUND_BASE_URL', 'https://club.tara-club.ir/club'),

@@ -3,6 +3,8 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Support\CrudSuccessNotification;
+use App\Filament\Support\GatewayCheckoutDisplayFields;
+use App\Filament\Support\GatewayHomepagePlanFields;
 use App\Filament\Support\ShopIconUpload;
 use App\Services\Settings\SettingsService;
 use Filament\Forms;
@@ -55,6 +57,8 @@ class ManageTara extends Page implements HasForms
             'sandbox_refund_base_url' => $tara['sandbox_refund_base_url'],
             'refund_base_url' => $tara['production_refund_base_url'],
             'icon' => ShopIconUpload::forForm($tara['icon'] ?? null),
+            ...GatewayCheckoutDisplayFields::mountState($tara),
+            ...GatewayHomepagePlanFields::mountState($tara),
         ]);
     }
 
@@ -100,10 +104,10 @@ class ManageTara extends Page implements HasForms
                         ->placeholder('101'),
                     Forms\Components\TextInput::make('default_group')
                         ->label('کد گروه کالایی تارا')
-                        ->placeholder('1'),
+                        ->placeholder('15'),
                     Forms\Components\TextInput::make('default_group_title')
                         ->label('عنوان گروه کالایی')
-                        ->placeholder('عمومی'),
+                        ->placeholder('خانه و آشپزخانه'),
                     Forms\Components\TextInput::make('sandbox_base_url')
                         ->label('Base URL تست خرید')
                         ->placeholder('https://stage-pay.tara360.ir/pay')
@@ -130,6 +134,8 @@ class ManageTara extends Page implements HasForms
                         ->placeholder('https://club.tara-club.ir/club')
                         ->columnSpanFull(),
                 ])->columns(2),
+                GatewayCheckoutDisplayFields::section(),
+                GatewayHomepagePlanFields::section(),
             ])
             ->statePath('data');
     }
@@ -147,8 +153,8 @@ class ManageTara extends Page implements HasForms
             'amount_unit' => $data['amount_unit'] ?? 'toman',
             'callback_url' => $data['callback_url'] ?? '/payment/callback/tara',
             'client_ip' => $data['client_ip'] ?? '',
-            'default_group' => $data['default_group'] ?? '1',
-            'default_group_title' => $data['default_group_title'] ?? 'عمومی',
+            'default_group' => $data['default_group'] ?? '15',
+            'default_group_title' => $data['default_group_title'] ?? 'خانه و آشپزخانه',
             'sandbox_base_url' => $data['sandbox_base_url'] ?? '',
             'base_url' => $data['base_url'] ?? '',
             'refund_principal' => $data['refund_principal'] ?? '',
@@ -156,6 +162,8 @@ class ManageTara extends Page implements HasForms
             'sandbox_refund_base_url' => $data['sandbox_refund_base_url'] ?? '',
             'refund_base_url' => $data['refund_base_url'] ?? '',
             'icon' => ShopIconUpload::fromState($data['icon'] ?? null),
+            ...GatewayCheckoutDisplayFields::saveState($data),
+            ...GatewayHomepagePlanFields::saveState($data),
         ]);
 
         CrudSuccessNotification::saved()

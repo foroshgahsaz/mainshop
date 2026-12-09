@@ -218,10 +218,13 @@ function initProductLightbox() {
     },
     on: {
       slideChange(swiper) {
-        if (!modal.classList.contains('is-open')) return;
+        if (!modal.classList.contains('is-open')) {
+          return;
+        }
         setMainGalleryImage(swiper.activeIndex);
       },
     },
+    allowTouchMove: true,
   });
 
   const openLightbox = (index = productGalleryIndex) => {
@@ -233,10 +236,100 @@ function initProductLightbox() {
   };
 
   const closeLightbox = () => {
+    resetLightboxZoom();
     modal.classList.remove('is-open');
     modal.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
   };
+
+  const lightboxStage = modal.querySelector('[data-lightbox-stage]');
+  const lightboxZoomBtn = modal.querySelector('[data-lightbox-zoom]');
+  const LIGHTBOX_ZOOM_SCALE = 2.5;
+  let lightboxZoomed = false;
+  let lightboxPan = { x: 0, y: 0 };
+  let lightboxPanStart = null;
+
+  const getActiveLightboxImage = () => {
+    const slide = lightboxSwiper?.slides?.[lightboxSwiper.activeIndex];
+    return slide?.querySelector('img') ?? null;
+  };
+
+  const applyLightboxZoomTransform = () => {
+    const img = getActiveLightboxImage();
+    if (!img) {
+      return;
+    }
+
+    if (!lightboxZoomed) {
+      img.style.transform = '';
+      lightboxStage?.classList.remove('is-zoomed', 'is-panning');
+      return;
+    }
+
+    img.style.transform = `translate(${lightboxPan.x}px, ${lightboxPan.y}px) scale(${LIGHTBOX_ZOOM_SCALE})`;
+    lightboxStage?.classList.add('is-zoomed');
+  };
+
+  const resetLightboxZoom = () => {
+    lightboxZoomed = false;
+    lightboxPan = { x: 0, y: 0 };
+    lightboxPanStart = null;
+    lightboxZoomBtn?.classList.remove('is-active');
+    lightboxZoomBtn?.setAttribute('aria-pressed', 'false');
+    applyLightboxZoomTransform();
+    lightboxSwiper?.enable();
+  };
+
+  const setLightboxZoom = (enabled) => {
+    lightboxZoomed = enabled;
+    lightboxPan = { x: 0, y: 0 };
+    lightboxZoomBtn?.classList.toggle('is-active', enabled);
+    lightboxZoomBtn?.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+    applyLightboxZoomTransform();
+    if (enabled) {
+      lightboxSwiper?.disable();
+    } else {
+      lightboxSwiper?.enable();
+    }
+  };
+
+  lightboxZoomBtn?.addEventListener('click', (event) => {
+    event.stopPropagation();
+    setLightboxZoom(!lightboxZoomed);
+  });
+
+  lightboxStage?.addEventListener('mousedown', (event) => {
+    if (!lightboxZoomed || event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
+    lightboxPanStart = {
+      originX: event.clientX - lightboxPan.x,
+      originY: event.clientY - lightboxPan.y,
+    };
+    lightboxStage.classList.add('is-panning');
+  });
+
+  document.addEventListener('mousemove', (event) => {
+    if (!lightboxPanStart) {
+      return;
+    }
+    lightboxPan.x = event.clientX - lightboxPanStart.originX;
+    lightboxPan.y = event.clientY - lightboxPanStart.originY;
+    applyLightboxZoomTransform();
+  });
+
+  document.addEventListener('mouseup', () => {
+    if (!lightboxPanStart) {
+      return;
+    }
+    lightboxPanStart = null;
+    lightboxStage?.classList.remove('is-panning');
+  });
+
+  lightboxSwiper.on('slideChange', () => {
+    resetLightboxZoom();
+  });
 
   let draggedRecently = false;
   let dragStart = 0;
@@ -297,23 +390,36 @@ function initProductZoom() {
   const zoomRoot = document.querySelector('.product-zoom');
   const stage = document.querySelector('.product-zoom__stage');
   const lens = document.querySelector('.product-zoom__lens');
-  const result = document.querySelector('.product-zoom__result');
+  const lensImg = document.querySelector('.product-zoom__lens-img');
   const mainImage = document.getElementById('productMainImage');
 
-  if (!zoomRoot || !stage || !lens || !result || !mainImage) return;
+  if (!zoomRoot || !stage || !lens || !lensImg || !mainImage) {
+    return;
+  }
 
-  const zoomLevel = 2.2;
+  const zoomLevel = 2.75;
+
+  const zoomSrc = () => mainImage.dataset.zoom || mainImage.src;
+
+  const resetZoom = () => {
+    zoomRoot.classList.remove('is-active');
+    lens.setAttribute('aria-hidden', 'true');
+  };
 
   const updateZoom = (event) => {
-    if (window.innerWidth < 1024) return;
-    if (document.getElementById('productZoomModal')?.classList.contains('is-open')) return;
+    if (window.innerWidth < 1024) {
+      return;
+    }
+    if (document.getElementById('productZoomModal')?.classList.contains('is-open')) {
+      return;
+    }
 
     const rect = stage.getBoundingClientRect();
     let x = event.clientX - rect.left;
     let y = event.clientY - rect.top;
 
     if (x < 0 || y < 0 || x > rect.width || y > rect.height) {
-      zoomRoot.classList.remove('is-active');
+      resetZoom();
       return;
     }
 
@@ -325,19 +431,23 @@ function initProductZoom() {
     lens.style.left = `${x - lensW / 2}px`;
     lens.style.top = `${y - lensH / 2}px`;
 
-    const bgW = rect.width * zoomLevel;
-    const bgH = rect.height * zoomLevel;
-    const bgX = (x / rect.width) * bgW - result.offsetWidth / 2;
-    const bgY = (y / rect.height) * bgH - result.offsetHeight / 2;
+    const zoomW = rect.width * zoomLevel;
+    const zoomH = rect.height * zoomLevel;
+    const src = zoomSrc();
+    if (lensImg.getAttribute('src') !== src) {
+      lensImg.src = src;
+    }
+    lensImg.style.width = `${zoomW}px`;
+    lensImg.style.height = `${zoomH}px`;
+    lensImg.style.left = `${-(x * zoomLevel - lensW / 2)}px`;
+    lensImg.style.top = `${-(y * zoomLevel - lensH / 2)}px`;
 
-    result.style.backgroundImage = `url('${mainImage.dataset.zoom || mainImage.src}')`;
-    result.style.backgroundSize = `${bgW}px ${bgH}px`;
-    result.style.backgroundPosition = `-${bgX}px -${bgY}px`;
     zoomRoot.classList.add('is-active');
+    lens.setAttribute('aria-hidden', 'false');
   };
 
   stage.addEventListener('mousemove', updateZoom);
-  stage.addEventListener('mouseleave', () => zoomRoot.classList.remove('is-active'));
+  stage.addEventListener('mouseleave', resetZoom);
 }
 
 function initProductOptions() {
@@ -356,7 +466,19 @@ function initProductOptions() {
       btn.classList.add('is-active');
       const price = btn.dataset.price;
       if (!price) return;
-      const priceHtml = `${price} <span>تومان</span>`;
+      const cfg = window.__shopPrice || {};
+      if (cfg.hidden) {
+        const priceHtml = '—';
+        const priceEl = document.getElementById('productPrice');
+        if (priceEl) priceEl.innerHTML = priceHtml;
+        const mobilePriceEl = document.getElementById('productMobilePrice');
+        if (mobilePriceEl) mobilePriceEl.innerHTML = priceHtml;
+        return;
+      }
+      const factor = typeof cfg.factor === 'number' ? cfg.factor : 10;
+      const rial = Number(String(price).replace(/,/g, '')) * factor;
+      const formatted = Number.isFinite(rial) ? rial.toLocaleString('en-US') : price;
+      const priceHtml = `${formatted} <span>${cfg.currency || 'ریال'}</span>`;
       const priceEl = document.getElementById('productPrice');
       if (priceEl) priceEl.innerHTML = priceHtml;
       const mobilePriceEl = document.getElementById('productMobilePrice');

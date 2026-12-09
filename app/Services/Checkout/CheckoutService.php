@@ -14,6 +14,8 @@ use App\Services\Cart\CartService;
 use App\Services\Cart\StockService;
 use App\Services\Order\OrderActivityLogger;
 use App\Services\Sms\OrderSmsNotifier;
+use App\Support\ShopLabels;
+use App\Support\ShopVat;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -28,8 +30,12 @@ class CheckoutService
         protected OrderSmsNotifier $sms,
     ) {}
 
-    public function preview(User $user, ?string $couponCode = null, ?int $shippingMethodId = null): array
-    {
+    public function preview(
+        User $user,
+        ?string $couponCode = null,
+        ?int $shippingMethodId = null,
+        ?string $paymentMethod = null,
+    ): array {
         $items = $this->cartService->getItems();
 
         if ($items->isEmpty()) {
@@ -37,15 +43,31 @@ class CheckoutService
         }
 
         $subtotal = $this->cartService->subtotal();
-        $coupon = $couponCode ? $this->couponService->findValid($couponCode, $user, $subtotal) : null;
-        $discount = $coupon ? $coupon->calculateDiscount($subtotal) : 0;
+        $coupon = null;
+        $couponError = null;
+        $discount = 0;
+        $lines = app(CouponApplicabilityService::class)->cartLinesFromEnrichedItems($items);
+
+        if ($couponCode) {
+            $validation = $this->couponService->validate($couponCode, $user, $subtotal, $paymentMethod, $lines);
+            if (! $validation['valid']) {
+                $couponError = $validation['message'];
+            } else {
+                $coupon = $validation['coupon'];
+                $discountBase = (int) ($validation['eligible_subtotal'] ?? $subtotal);
+                $discount = $coupon->calculateDiscount($discountBase);
+            }
+        }
+
         $shippingMethod = $shippingMethodId
             ? ShippingMethod::where('is_active', true)->findOrFail($shippingMethodId)
             : null;
-        $shipping = $shippingMethod ? $shippingMethod->calculateCost($subtotal - $discount) : 0;
-        $total = max(0, $subtotal - $discount + $shipping);
+        $taxable = max(0, $subtotal - $discount);
+        $shipping = $shippingMethod ? $shippingMethod->calculateCost($taxable) : 0;
+        $vat = ShopVat::amountOnTaxable($taxable);
+        $total = max(0, $taxable + $vat + $shipping);
 
-        return compact('items', 'subtotal', 'coupon', 'discount', 'shippingMethod', 'shipping', 'total');
+        return compact('items', 'subtotal', 'coupon', 'couponError', 'discount', 'shippingMethod', 'shipping', 'taxable', 'vat', 'total');
     }
 
     public function placeOrder(
@@ -56,6 +78,10 @@ class CheckoutService
         string $paymentMethod = 'online',
         ?string $note = null
     ): Order {
+        if (ShopLabels::shopPurchaseDisabled()) {
+            throw new RuntimeException('فعلاً امکان ثبت سفارش آنلاین وجود ندارد (غیر قابل فروش).');
+        }
+
         if ($this->hasActiveShippingMethods() && ! $shippingMethodId) {
             throw new RuntimeException('روش ارسال را انتخاب کنید.');
         }
@@ -69,11 +95,16 @@ class CheckoutService
             throw new RuntimeException('آدرس انتخاب‌شده معتبر نیست.');
         }
 
-        $preview = $this->preview($user, $couponCode, $shippingMethodId);
+        $preview = $this->preview($user, $couponCode, $shippingMethodId, $paymentMethod);
+
+        if ($couponCode && ($preview['couponError'] ?? null)) {
+            throw new RuntimeException($preview['couponError']);
+        }
 
         return DB::transaction(function () use ($user, $address, $preview, $paymentMethod, $note) {
             $order = Order::create([
                 'user_id' => $user->id,
+                'representative_id' => Order::directShopRepresentativeId(),
                 'address_id' => $address->id,
                 'coupon_id' => $preview['coupon']?->id,
                 'shipping_method_id' => $preview['shippingMethod']?->id,
@@ -90,6 +121,11 @@ class CheckoutService
 
             foreach ($preview['items'] as $item) {
                 $product = Product::query()->findOrFail($item['product_id']);
+
+                if ($product->isNotForSale()) {
+                    throw new RuntimeException('محصول «'.$product->name.'» غیر قابل فروش است.');
+                }
+
                 $variant = isset($item['product_variant_id'])
                     ? ProductVariant::query()->find($item['product_variant_id'])
                     : null;

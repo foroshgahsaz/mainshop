@@ -84,6 +84,8 @@ function validateOTP(otp) {
 
 let currentTab = 'mobile';
 let timerInterval;
+let mobileTimerInterval;
+let timerStartedFor = null;
 
 function switchTab(tab) {
     currentTab = tab;
@@ -166,6 +168,7 @@ function togglePassword() {
 
 function backToLogin() {
     clearInterval(timerInterval);
+    timerStartedFor = null;
     document.getElementById('loginPage').style.display = 'block';
     document.getElementById('otpPage').style.display = 'none';
     clearError('otp');
@@ -175,23 +178,125 @@ function backToLogin() {
     });
 }
 
-function startTimer() {
-    let timeLeft = 120;
-    const timerElement = document.getElementById('timer');
-    const resendLink = document.getElementById('resendLink');
+function formatOtpClock(totalSeconds) {
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
 
+    return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+}
+
+function hideAdminResend() {
+    const resendLink = document.getElementById('resendLink');
+    if (!resendLink) {
+        return;
+    }
+
+    resendLink.hidden = true;
+    resendLink.disabled = true;
+    resendLink.classList.add('disabled');
+}
+
+function showAdminResend() {
+    const resendLink = document.getElementById('resendLink');
+    if (!resendLink) {
+        return;
+    }
+
+    resendLink.hidden = false;
+    resendLink.disabled = false;
+    resendLink.classList.remove('disabled');
+}
+
+function startMobileResendTimer() {
+    const mobileForm = document.getElementById('mobileForm');
+    const timerWrap = document.getElementById('mobileResendTimer');
+    const timerElement = document.getElementById('mobileTimer');
+    const submitBtn = document.getElementById('mobileSubmitBtn');
+
+    if (!mobileForm || mobileForm.style.display === 'none' || !timerWrap || !timerElement) {
+        return;
+    }
+
+    clearInterval(mobileTimerInterval);
+
+    const timeLeftStart = parseInt(mobileForm.dataset.resendRemaining || '0', 10);
+    if (!Number.isFinite(timeLeftStart) || timeLeftStart <= 0) {
+        timerWrap.classList.add('hidden');
+        timerWrap.hidden = true;
+        if (submitBtn) {
+            submitBtn.disabled = false;
+        }
+
+        return;
+    }
+
+    let timeLeft = timeLeftStart;
+    timerWrap.classList.remove('hidden');
+    timerWrap.hidden = false;
+    if (submitBtn) {
+        submitBtn.disabled = true;
+    }
+    timerElement.textContent = formatOtpClock(timeLeft);
+
+    mobileTimerInterval = setInterval(() => {
+        timeLeft -= 1;
+
+        if (timeLeft <= 0) {
+            clearInterval(mobileTimerInterval);
+            timerWrap.classList.add('hidden');
+            timerWrap.hidden = true;
+            if (submitBtn) {
+                submitBtn.disabled = false;
+            }
+
+            return;
+        }
+
+        timerElement.textContent = formatOtpClock(timeLeft);
+    }, 1000);
+}
+
+function startTimer() {
+    const otpPage = document.getElementById('otpPage');
+    const timerElement = document.getElementById('timer');
+
+    if (!otpPage || !timerElement || otpPage.style.display === 'none') {
+        return;
+    }
+
+    const timerKey = otpPage.getAttribute('wire:key') || otpPage.dataset.resendSeconds;
+    if (timerStartedFor === timerKey) {
+        return;
+    }
+
+    const timeLeftStart = parseInt(otpPage.dataset.resendSeconds || '0', 10);
+    if (!Number.isFinite(timeLeftStart) || timeLeftStart <= 0) {
+        timerStartedFor = timerKey;
+        timerElement.hidden = true;
+        showAdminResend();
+
+        return;
+    }
+
+    let timeLeft = timeLeftStart;
+
+    timerStartedFor = timerKey;
     clearInterval(timerInterval);
+    hideAdminResend();
+    timerElement.hidden = false;
+    timerElement.textContent = formatOtpClock(timeLeft);
 
     timerInterval = setInterval(() => {
         timeLeft -= 1;
-        const minutes = Math.floor(timeLeft / 60);
-        const seconds = timeLeft % 60;
-        timerElement.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
 
         if (timeLeft <= 0) {
             clearInterval(timerInterval);
-            resendLink.classList.remove('disabled');
+            timerElement.hidden = true;
+            showAdminResend();
+            return;
         }
+
+        timerElement.textContent = formatOtpClock(timeLeft);
     }, 1000);
 }
 
@@ -213,81 +318,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const mobileInput = document.getElementById('mobileInput');
     mobileInput?.addEventListener('input', () => clearError('mobile'));
 
-    document.getElementById('mobileForm')?.addEventListener('submit', (event) => {
-        event.preventDefault();
-        const mobile = mobileInput?.value.trim() ?? '';
-        const validation = validateMobile(mobile);
+    bindOtpInputs();
+    bindOtpFormSubmit();
 
-        if (!validation.valid) {
-            showError('mobile', validation.message);
-            return;
-        }
-
-        clearError('mobile');
-        document.getElementById('displayMobile').textContent = mobile;
-        document.getElementById('loginPage').style.display = 'none';
-        document.getElementById('otpPage').style.display = 'block';
-        startTimer();
-    });
-
-    const otpInputs = document.querySelectorAll('.otp-input');
-
-    otpInputs.forEach((input, index) => {
-        input.addEventListener('input', function () {
-            clearError('otp');
-            otpInputs.forEach((item) => item.classList.remove('error'));
-            this.value = this.value.replace(/[^0-9]/g, '');
-
-            if (this.value.length === 1 && index < otpInputs.length - 1) {
-                otpInputs[index + 1].focus();
-            }
-        });
-
-        input.addEventListener('keydown', function (event) {
-            if (event.key === 'Backspace' && this.value === '' && index > 0) {
-                otpInputs[index - 1].focus();
-            }
-        });
-    });
-
-    document.getElementById('otpForm')?.addEventListener('submit', (event) => {
-        event.preventDefault();
-        let otp = '';
-        otpInputs.forEach((input) => {
-            otp += input.value;
-        });
-
-        const validation = validateOTP(otp);
-        if (!validation.valid) {
-            showError('otp', validation.message);
-            otpInputs.forEach((input) => input.classList.add('error'));
-            return;
-        }
-
-        showError('otp', ErrorMessages.otp.unavailable);
-    });
-
-    document.getElementById('resendLink')?.addEventListener('click', (event) => {
-        event.preventDefault();
-        const link = event.currentTarget;
-        if (link.classList.contains('disabled')) {
-            return;
-        }
-
-        link.classList.add('disabled');
-        clearError('otp');
-        otpInputs.forEach((input) => {
-            input.value = '';
-            input.classList.remove('error');
-        });
-        otpInputs[0]?.focus();
-        startTimer();
-    });
-
-    document.getElementById('backToLoginLink')?.addEventListener('click', (event) => {
-        event.preventDefault();
-        backToLogin();
-    });
+    startMobileResendTimer();
 
     if (window.Livewire) {
         bindLoginLivewireHooks();
@@ -296,9 +330,179 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
+function getAdminOtpInputs() {
+    return Array.from(document.querySelectorAll('#otpForm .otp-input')).sort(
+        (left, right) => Number(left.dataset.index ?? 0) - Number(right.dataset.index ?? 0),
+    );
+}
+
+function collectAdminOtpCode() {
+    return getAdminOtpInputs()
+        .map((input) => input.value.replace(/\D/g, ''))
+        .join('');
+}
+
+function distributeAdminOtpDigits(digits, startIndex = 0) {
+    const otpInputs = getAdminOtpInputs();
+    const onlyDigits = digits.replace(/\D/g, '').slice(0, otpInputs.length - startIndex);
+
+    onlyDigits.split('').forEach((digit, offset) => {
+        const input = otpInputs[startIndex + offset];
+        if (input) {
+            input.value = digit;
+        }
+    });
+
+    syncAdminOtpCode();
+
+    const nextIndex = Math.min(startIndex + onlyDigits.length, otpInputs.length - 1);
+    otpInputs[nextIndex]?.focus();
+
+    return onlyDigits.length;
+}
+
+function focusAdminOtpInput() {
+    const otpPage = document.getElementById('otpPage');
+    if (!otpPage || otpPage.style.display === 'none') {
+        return;
+    }
+
+    const otpInputs = getAdminOtpInputs();
+    const firstEmpty = otpInputs.find((input) => input.value === '') ?? otpInputs[0];
+    firstEmpty?.focus();
+}
+
+function syncAdminOtpCode() {
+    const code = collectAdminOtpCode();
+
+    const hidden = document.getElementById('otpCodeHidden');
+    if (hidden && hidden.value !== code) {
+        hidden.value = code;
+        hidden.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    const root = document.querySelector('.admin-login-root');
+    const wireId = root?.closest('[wire\\:id]')?.getAttribute('wire:id')
+        || document.querySelector('[wire\\:id]')?.getAttribute('wire:id');
+
+    if (wireId && window.Livewire) {
+        const component = Livewire.find(wireId);
+        if (component) {
+            component.set('otpCode', code);
+        }
+    }
+}
+
+function bindOtpInputs() {
+    const otpInputs = getAdminOtpInputs();
+
+    otpInputs.forEach((input, index) => {
+        if (input.dataset.bound === '1') {
+            return;
+        }
+        input.dataset.bound = '1';
+
+        input.addEventListener('input', function () {
+            clearError('otp');
+            otpInputs.forEach((item) => item.classList.remove('error'));
+
+            const digits = this.value.replace(/[^0-9]/g, '');
+            if (digits.length > 1) {
+                this.value = digits.charAt(0);
+                distributeAdminOtpDigits(digits.slice(1), index + 1);
+
+                return;
+            }
+
+            this.value = digits;
+
+            if (this.value.length === 1 && index < otpInputs.length - 1) {
+                otpInputs[index + 1].focus();
+            }
+
+            syncAdminOtpCode();
+        });
+
+        input.addEventListener('keydown', function (event) {
+            if (event.key === 'Backspace' && this.value === '' && index > 0) {
+                otpInputs[index - 1].focus();
+                otpInputs[index - 1].select?.();
+            }
+
+            if (event.key === 'ArrowLeft' && index > 0) {
+                event.preventDefault();
+                otpInputs[index - 1].focus();
+            }
+
+            if (event.key === 'ArrowRight' && index < otpInputs.length - 1) {
+                event.preventDefault();
+                otpInputs[index + 1].focus();
+            }
+        });
+
+        input.addEventListener('paste', function (event) {
+            event.preventDefault();
+            const pasted = event.clipboardData?.getData('text') ?? '';
+            if (!pasted.replace(/\D/g, '')) {
+                return;
+            }
+
+            distributeAdminOtpDigits(pasted, index);
+        });
+    });
+}
+
+function bindOtpFormSubmit() {
+    const form = document.getElementById('otpForm');
+    if (!form || form.dataset.bound === '1') {
+        return;
+    }
+
+    form.dataset.bound = '1';
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+
+        syncAdminOtpCode();
+        const code = collectAdminOtpCode();
+        const otpInputs = getAdminOtpInputs();
+
+        const validation = validateOTP(code);
+        if (!validation.valid) {
+            showError('otp', validation.message);
+            otpInputs.forEach((input) => input.classList.add('error'));
+            return;
+        }
+
+        const root = document.querySelector('[wire\\:id]');
+        const wireId = root?.getAttribute('wire:id');
+        if (!wireId || !window.Livewire) {
+            return;
+        }
+
+        const component = Livewire.find(wireId);
+        await component.set('otpCode', code);
+        await component.call('verifyAdminOtp');
+
+        const redirectUrl = component?.__livewire?.effects?.redirect
+            || component?.effects?.redirect;
+
+        if (redirectUrl) {
+            window.location.assign(redirectUrl);
+        }
+    }, true);
+}
+
 function bindLoginLivewireHooks() {
     const restore = () => {
-        requestAnimationFrame(restoreLoginTab);
+        requestAnimationFrame(() => {
+            restoreLoginTab();
+            bindOtpInputs();
+            bindOtpFormSubmit();
+            focusAdminOtpInput();
+            startTimer();
+            startMobileResendTimer();
+        });
     };
 
     Livewire.hook('message.processed', restore);

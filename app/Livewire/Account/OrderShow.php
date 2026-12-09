@@ -25,12 +25,19 @@ class OrderShow extends Component
             'items.product',
             'address',
             'shippingMethod',
+            'freightCarrier.province',
+            'freightCarrier.city',
             'payments',
             'coupon',
             'notes' => fn ($q) => $q->where('type', OrderNote::TYPE_CUSTOMER)->with('author'),
         ]);
 
-        $this->selectedGateway = $this->defaultGateway($catalog);
+        $proformaGateway = $this->order->proformaPaymentGateway();
+        if ($proformaGateway !== null && $catalog->isEnabled($proformaGateway)) {
+            $this->selectedGateway = $proformaGateway;
+        } else {
+            $this->selectedGateway = $this->defaultGateway($catalog);
+        }
     }
 
     public function cancel(OrderService $orderService): void
@@ -47,44 +54,52 @@ class OrderShow extends Component
 
     public function payAgain(PaymentService $payments, PaymentGatewayCatalog $catalog): void
     {
-        if (! $this->order->canPayAgain()) {
-            session()->flash('error', 'این سفارش قابل پرداخت مجدد نیست.');
+        if (! $this->order->canInitiateOnlinePayment()) {
+            session()->flash('error', 'این سفارش قابل پرداخت نیست.');
 
             return;
         }
 
-        $this->validate([
-            'selectedGateway' => ['required', Rule::in($catalog->enabledNames())],
-        ], [
-            'selectedGateway.required' => 'درگاه پرداخت را انتخاب کنید.',
-            'selectedGateway.in' => 'درگاه پرداخت معتبر نیست.',
-        ]);
+        $gateway = $this->order->proformaPaymentGateway();
+
+        if ($gateway === null) {
+            $this->validate([
+                'selectedGateway' => ['required', Rule::in($catalog->enabledNamesForShop())],
+            ], [
+                'selectedGateway.required' => 'درگاه پرداخت را انتخاب کنید.',
+                'selectedGateway.in' => 'درگاه پرداخت معتبر نیست.',
+            ]);
+
+            $gateway = $this->selectedGateway;
+        }
 
         try {
-            $payment = $payments->createForOrder($this->order, $this->selectedGateway);
+            $payment = $payments->createForOrder($this->order, $gateway);
             $url = $payments->initiate($payment, $this->order);
-            $this->redirect($url);
-        } catch (\RuntimeException $e) {
-            session()->flash('error', $e->getMessage());
+            $this->redirect($url, navigate: false);
+        } catch (\Throwable $e) {
+            session()->flash('error', $e instanceof \RuntimeException
+                ? $e->getMessage()
+                : 'خطا در اتصال به درگاه پرداخت.');
         }
     }
 
     public function render(PaymentGatewayCatalog $catalog)
     {
         return view('livewire.account.order-show', [
-            'creditGateways' => $catalog->credit(),
-            'cashGateways' => $catalog->cash(),
+            'creditGateways' => $catalog->creditForShop(),
+            'cashGateways' => $catalog->cashForShop(),
         ]);
     }
 
     protected function defaultGateway(PaymentGatewayCatalog $catalog): string
     {
-        $cash = $catalog->cash();
+        $cash = $catalog->cashForShop();
         if ($cash !== []) {
             return $cash[0]['name'];
         }
 
-        $credit = $catalog->credit();
+        $credit = $catalog->creditForShop();
         if ($credit !== []) {
             return $credit[0]['name'];
         }

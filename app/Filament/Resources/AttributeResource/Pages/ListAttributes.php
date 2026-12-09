@@ -3,15 +3,9 @@
 namespace App\Filament\Resources\AttributeResource\Pages;
 
 use App\Filament\Resources\AttributeResource;
-use Filament\Actions;
-use Filament\Resources\Pages\ListRecords;
+use App\Filament\Resources\Pages\AdminListRecords;
 
-class ListAttributes extends ListRecords
+class ListAttributes extends AdminListRecords
 {
     protected static string $resource = AttributeResource::class;
-
-    protected function getHeaderActions(): array
-    {
-        return [Actions\CreateAction::make()];
-    }
 }

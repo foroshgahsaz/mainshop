@@ -34,6 +34,26 @@ class UserFactory extends Factory
         ]);
     }
 
+    public function salesManager(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'is_admin' => false,
+            'is_sales_manager' => true,
+            'is_bankdar' => false,
+            'is_accountant' => false,
+        ]);
+    }
+
+    public function bankdar(?int $provinceId = null): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'is_admin' => false,
+            'is_sales_manager' => false,
+            'is_bankdar' => true,
+            'bankdar_province_id' => $provinceId,
+        ]);
+    }
+
     public function unverified(): static
     {
         return $this->state(fn (array $attributes) => [

@@ -3,7 +3,10 @@
 namespace App\Filament\Widgets;
 
 use App\Filament\Resources\OrderResource;
+use App\Filament\Support\UserTableColumns;
 use App\Models\Order;
+use App\Services\Representative\SalesRegionService;
+use App\Support\AdminAccess;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
@@ -16,23 +19,25 @@ class LatestOrdersTable extends BaseWidget
 
     protected int|string|array $columnSpan = 'full';
 
+    protected static bool $isLazy = false;
+
     public function table(Table $table): Table
     {
+        $query = Order::query()->with('user')->latest();
+
+        if (AdminAccess::isLimitedStaffOnly()) {
+            $query = app(SalesRegionService::class)
+                ->scopeOrdersManagedBy($query, (int) auth()->id());
+        }
+
         return $table
-            ->query(
-                Order::query()
-                    ->with('user')
-                    ->latest()
-                    ->limit(8)
-            )
+            ->query($query->take(8))
             ->columns([
                 Tables\Columns\TextColumn::make('tracking_code')
                     ->label('کد سفارش')
                     ->searchable()
                     ->copyable(),
-                Tables\Columns\TextColumn::make('user.name')
-                    ->label('مشتری')
-                    ->placeholder('—'),
+                UserTableColumns::nameOnly('user.name', 'مشتری'),
                 Tables\Columns\TextColumn::make('final_amount')
                     ->label('مبلغ')
                     ->numeric()
@@ -43,6 +48,7 @@ class LatestOrdersTable extends BaseWidget
                     ->formatStateUsing(fn (string $state): string => match ($state) {
                         Order::STATUS_PENDING => 'در انتظار',
                         Order::STATUS_PROCESSING => 'در حال پردازش',
+                        Order::STATUS_WAREHOUSE_PROCESSING => 'پردازش انبار',
                         Order::STATUS_SHIPPED => 'ارسال شده',
                         Order::STATUS_DELIVERED => 'تحویل شده',
                         Order::STATUS_CANCELED => 'لغو شده',
@@ -57,7 +63,7 @@ class LatestOrdersTable extends BaseWidget
                     }),
                 Tables\Columns\TextColumn::make('created_at')
                     ->label('تاریخ')
-                    ->since()
+                    ->shopJalaliDateTime()
                     ->sortable(),
             ])
             ->actions([

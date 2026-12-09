@@ -31,7 +31,7 @@
     @else
         <div class="product-qa__login">
             <p>برای ثبت پرسش ابتدا وارد حساب کاربری شوید.</p>
-            <a href="{{ route('login') }}" class="product-qa__login-btn">ورود / ثبت‌نام</a>
+            <x-shop.login-trigger class="product-qa__login-btn" />
         </div>
     @endauth
 
@@ -49,7 +49,7 @@
                         <p class="product-qa-item__answer-text">{{ $item->answer }}</p>
                         @if ($item->answered_at)
                             <time class="product-qa-item__date" datetime="{{ $item->answered_at->toIso8601String() }}">
-                                {{ $item->answered_at->format('Y/m/d') }}
+                                {{ $item->answered_at->shopJalali('Y/m/d') }}
                             </time>
                         @endif
                     @else

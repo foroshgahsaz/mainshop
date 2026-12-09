@@ -1,6 +1,15 @@
 @extends('layouts.shop')
 
-@section('title', $author->name . ' | نویسندگان | ' . config('app.name'))
+@section('title', $author->name . ' | نویسندگان | ' . site_name())
+
+@section('meta')
+    <x-seo-meta :seo="\App\Support\SeoPresenter::for(null, [
+        'title' => $author->name . ' | نویسندگان | ' . site_name(),
+        'description' => $author->bio ? \Illuminate\Support\Str::limit(strip_tags($author->bio), 300) : null,
+        'url' => route('authors.show', $author),
+        'type' => 'profile',
+    ])" />
+@endsection
 
 @section('content')
 <div class="max-w-site mx-auto px-4 md:px-6 py-6 md:py-10">
@@ -29,7 +38,7 @@
                         <a href="{{ route('blog.show', $post) }}" class="text-sm font-bold leading-7 block hover:text-brand-gold">
                             {{ $post->title }}
                         </a>
-                        <p class="text-[11px] text-gray-400 mt-2">{{ optional($post->published_at)->format('Y/m/d') }}</p>
+                        <p class="text-[11px] text-gray-400 mt-2">{{ optional($post->published_at)->shopJalali('Y/m/d') }}</p>
                     </div>
                 </article>
             @endforeach

@@ -4,32 +4,93 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\ProductResource\Pages;
 use App\Filament\Resources\ProductResource\RelationManagers;
+use App\Filament\Support\AdminImageColumn;
+use App\Filament\Support\AdminShopPreviewToggle;
 use App\Filament\Support\AdminTable;
 use App\Filament\Support\Filters\PriceRangeFilter;
+use App\Filament\Support\ProductDeleteActions;
 use App\Filament\Support\RichContentEditor;
 use App\Filament\Support\SeoFormSchema;
 use App\Models\Product;
+use App\Services\Catalog\BankdarCatalogService;
+use App\Support\AdminAccess;
+use Illuminate\Database\Eloquent\Model;
+use App\Support\ShopLabels;
+use App\Support\SlugFromTitle;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Forms\Get;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 class ProductResource extends Resource
 {
     protected static ?string $model = Product::class;
 
+    /** Admin URLs use id — model route key is slug (shopfront); avoids 404 after create when slug changes from draft-* */
+    protected static ?string $recordRouteKeyName = 'id';
+
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
     protected static ?string $navigationLabel = 'محصولات';
+
+    protected static ?string $modelLabel = 'محصول';
+
+    protected static ?string $pluralModelLabel = 'محصولات';
 
     protected static ?string $navigationGroup = 'فروشگاه';
 
     protected static ?int $navigationSort = 2;
 
     protected static bool $shouldRegisterNavigation = false;
+
+    public static function canViewAny(): bool
+    {
+        return AdminAccess::canAccessAdminResource(static::class);
+    }
+
+    public static function canCreate(): bool
+    {
+        return AdminAccess::canManageProductsInAdmin();
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        if (! AdminAccess::canManageProductsInAdmin()) {
+            return false;
+        }
+
+        if (AdminAccess::isBankdarOnly() && $record instanceof Product) {
+            return app(BankdarCatalogService::class)
+                ->productBelongsToBankdar($record, (int) auth()->id());
+        }
+
+        return true;
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        if (! AdminAccess::canManageProductsInAdmin()) {
+            return false;
+        }
+
+        if (AdminAccess::isBankdarOnly() && $record instanceof Product) {
+            return app(BankdarCatalogService::class)
+                ->productBelongsToBankdar($record, (int) auth()->id());
+        }
+
+        return true;
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return AdminAccess::canManageProductsInAdmin();
+    }
+
     public static function form(Form $form): Form
     {
         return $form
@@ -38,37 +99,94 @@ class ProductResource extends Resource
                     ->schema([
                         Forms\Components\Select::make('category_id')
                             ->label('دسته‌بندی')
-                            ->relationship('category', 'name')
+                            ->relationship(
+                                'category',
+                                'name',
+                                fn ($query) => app(BankdarCatalogService::class)->scopeCategoriesForActor($query),
+                            )
                             ->required()
                             ->searchable()
                             ->preload(),
 
                         Forms\Components\Select::make('brand_id')
                             ->label('برند')
-                            ->relationship('brand', 'name')
+                            ->relationship(
+                                'brand',
+                                'name',
+                                fn ($query) => app(BankdarCatalogService::class)->scopeBrandsForActor($query),
+                            )
                             ->searchable()
-                            ->preload(),
+                            ->preload()
+                            ->live()
+                            ->afterStateUpdated(fn (callable $set) => $set('product_template_id', null)),
+
+                        ...self::catalogTaxonomyFormFields(),
+
+                        Forms\Components\Hidden::make('_slug_name_source')
+                            ->dehydrated(false)
+                            ->afterStateHydrated(function (Forms\Components\Hidden $component, $state): void {
+                                if (filled($state)) {
+                                    return;
+                                }
+                                $record = $component->getLivewire()->getRecord();
+                                if (! $record instanceof Product) {
+                                    return;
+                                }
+                                $name = trim($record->name);
+                                $slug = trim((string) $record->slug);
+                                if ($name !== '' && $slug === SlugFromTitle::fromProductName($name)) {
+                                    $component->state($name);
+
+                                    return;
+                                }
+                                $component->state('__manual__');
+                            }),
 
                         Forms\Components\TextInput::make('name')
                             ->label('نام محصول')
                             ->required()
                             ->maxLength(255)
                             ->live(onBlur: true)
-                            ->afterStateUpdated(
-                                fn($state, callable $set) =>
-                                $set('slug', \Illuminate\Support\Str::slug($state))
-                            ),
+                            ->afterStateUpdated(function (?string $state, callable $set, Forms\Get $get): void {
+                                $slug = trim((string) $get('slug'));
+                                $source = (string) $get('_slug_name_source');
+                                $auto = SlugFromTitle::fromProductName($state);
+
+                                if ($slug === '' || str_starts_with($slug, 'draft-')) {
+                                    $set('slug', $auto);
+                                    $set('_slug_name_source', $state);
+
+                                    return;
+                                }
+
+                                if ($source !== '__manual__' && ($source === '' || $slug === SlugFromTitle::fromProductName($source))) {
+                                    $set('slug', $auto);
+                                    $set('_slug_name_source', $state);
+                                }
+                            }),
 
                         Forms\Components\TextInput::make('slug')
                             ->label('اسلاگ')
                             ->required()
                             ->unique(ignoreRecord: true)
-                            ->maxLength(255),
+                            ->maxLength(255)
+                            ->live(onBlur: true)
+                            ->afterStateUpdated(function (?string $state, callable $set, Forms\Get $get): void {
+                                $name = trim((string) $get('name'));
+                                $slug = trim((string) $state);
+                                if ($name !== '' && $slug === SlugFromTitle::fromProductName($name)) {
+                                    $set('_slug_name_source', $name);
+                                } else {
+                                    $set('_slug_name_source', '__manual__');
+                                }
+                            })
+                            ->helperText('از نام ساخته می‌شود: فاصله → خط تیره (مثلاً سرویس-چینی). حروف فارسی و انگلیسی حفظ می‌شوند.'),
 
                         Forms\Components\Textarea::make('short_description')
                             ->label('توضیحات کوتاه')
                             ->maxLength(255)
-                            ->columnSpanFull(),
+                            ->columnSpanFull()
+                            ->live(debounce: 800),
 
                         RichContentEditor::make('description', 'توضیحات کامل', 'products'),
                     ])->columns(2),
@@ -91,7 +209,9 @@ class ProductResource extends Resource
                             ->label('موجودی')
                             ->numeric()
                             ->default(0)
-                            ->minValue(0),
+                            ->minValue(0)
+                            ->dehydrateStateUsing(fn ($state) => max(0, (int) ($state === null || $state === '' ? 0 : $state)))
+                            ->helperText('فعلاً از این فرم ثبت می‌شود. پس از راه‌اندازی «مدیر موجودی»، مرجع نهایی موجودی از آن پنل خواهد بود.'),
 
                         Forms\Components\TextInput::make('sku')
                             ->label('SKU')
@@ -110,17 +230,21 @@ class ProductResource extends Resource
                             ->label('فعال')
                             ->default(true)
                             ->helperText('در صورت غیرفعال بودن، محصول در سایت نمایش داده نمی‌شود'),
+                        AdminShopPreviewToggle::make(),
 
                         Forms\Components\Toggle::make('is_featured')
                             ->label('محصول ویژه')
                             ->default(false)
                             ->helperText('محصولات ویژه در بخش‌های خاصی از سایت نمایش داده می‌شوند'),
+                        Forms\Components\Toggle::make('is_not_for_sale')
+                            ->label('غیر قابل فروش')
+                            ->default(false)
+                            ->helperText('قیمت نمایش داده می‌شود ولی افزودن به سبد و خرید آنلاین غیرفعال است؛ زیر قیمت متن «غیر قابل فروش» می‌آید.'),
                     ])->columns(2),
 
                 ...SeoFormSchema::productSection(),
             ]);
     }
-
 
     public static function table(Table $table): Table
     {
@@ -128,61 +252,279 @@ class ProductResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('id')
                     ->label('ID')
-                    ->sortable(),
+                    ->sortable()
+                    ->badge()
+                    ->color('gray')
+                    ->width('3.5rem')
+                    ->grow(false),
+
+                AdminImageColumn::make('primary_image_path', 44, 'تصویر', 'admin_product_list'),
+
+                Tables\Columns\TextColumn::make('sku')
+                    ->label('SKU')
+                    ->searchable()
+                    ->copyable()
+                    ->placeholder('—')
+                    ->toggleable()
+                    ->extraCellAttributes(['class' => 'fi-admin-product-sku']),
 
                 Tables\Columns\TextColumn::make('name')
                     ->label('نام محصول')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->wrap(false)
+                    ->lineClamp(2)
+                    ->extraCellAttributes(['class' => 'fi-admin-product-name'])
+                    ->tooltip(fn (Product $record): string => $record->name),
 
                 Tables\Columns\TextColumn::make('category.name')
                     ->label('دسته‌بندی')
-                    ->sortable(),
+                    ->sortable()
+                    ->badge()
+                    ->color('gray')
+                    ->width('7rem')
+                    ->grow(false)
+                    ->wrap(false),
+
+                Tables\Columns\TextColumn::make('productFamily.name')
+                    ->label('خانواده')
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                Tables\Columns\TextColumn::make('productPlant.name')
+                    ->label('کارخانه')
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                Tables\Columns\TextColumn::make('productTemplate.name')
+                    ->label('قالب')
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 Tables\Columns\TextColumn::make('price')
                     ->label('قیمت')
-                    ->money('irr')
-                    ->sortable(),
+                    ->alignEnd()
+                    ->formatStateUsing(fn (?int $state): string => ShopLabels::formatMoney($state))
+                    ->sortable()
+                    ->width('9rem')
+                    ->grow(false)
+                    ->extraCellAttributes(['class' => 'fi-admin-product-price']),
 
                 Tables\Columns\TextColumn::make('stock')
                     ->label('موجودی')
-                    ->sortable(),
+                    ->sortable()
+                    ->width('4rem')
+                    ->grow(false)
+                    ->alignCenter()
+                    ->extraCellAttributes(['class' => 'fi-admin-product-stock']),
 
                 Tables\Columns\IconColumn::make('is_active')
                     ->label('فعال')
-                    ->boolean(),
+                    ->boolean()
+                    ->width('3.5rem')
+                    ->grow(false)
+                    ->alignCenter(),
 
                 Tables\Columns\IconColumn::make('is_featured')
                     ->label('ویژه')
-                    ->boolean(),
+                    ->boolean()
+                    ->width('3.5rem')
+                    ->grow(false)
+                    ->alignCenter(),
+
+                Tables\Columns\IconColumn::make('is_not_for_sale')
+                    ->label('غیرقابل‌فروش')
+                    ->boolean()
+                    ->trueIcon('heroicon-o-no-symbol')
+                    ->falseIcon('heroicon-o-shopping-cart')
+                    ->trueColor('danger')
+                    ->falseColor('gray')
+                    ->width('4rem')
+                    ->grow(false)
+                    ->alignCenter()
+                    ->toggleable(),
 
                 Tables\Columns\TextColumn::make('created_at')
                     ->label('تاریخ ایجاد')
-                    ->dateTime('Y-m-d'),
+                    ->shopJalaliDateTime()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                Tables\Columns\TextColumn::make('updated_at')
+                    ->label('تاریخ ویرایش')
+                    ->shopJalaliDateTime()
+                    ->sortable()
+                    ->width('8.5rem')
+                    ->grow(false),
+
+                Tables\Columns\TextColumn::make('lastEditedBy.name')
+                    ->label('آخرین ویرایش توسط')
+                    ->placeholder('—')
+                    ->searchable()
+                    ->sortable()
+                    ->width('8rem')
+                    ->grow(false)
+                    ->wrap(false)
+                    ->toggleable(),
             ])
+            ->defaultSort('updated_at', 'desc')
             ->filters([
+                Tables\Filters\Filter::make('sku')
+                    ->form([
+                        Forms\Components\TextInput::make('sku')
+                            ->label('SKU دقیق')
+                            ->maxLength(255),
+                    ])
+                    ->query(function (Builder $query, array $data): Builder {
+                        $sku = trim((string) ($data['sku'] ?? ''));
+                        if ($sku === '') {
+                            return $query;
+                        }
+
+                        $normalized = preg_replace('/\s+/u', '', $sku) ?? $sku;
+
+                        return $query->where(function (Builder $inner) use ($sku, $normalized): void {
+                            $inner
+                                ->where('sku', $sku)
+                                ->orWhere('sku', $normalized)
+                                ->orWhereRaw('REPLACE(sku, " ", "") = ?', [$normalized]);
+                        });
+                    })
+                    ->indicateUsing(function (array $data): ?string {
+                        $sku = trim((string) ($data['sku'] ?? ''));
+
+                        return $sku !== '' ? 'SKU: '.$sku : null;
+                    }),
                 Tables\Filters\SelectFilter::make('category_id')
-                    ->relationship('category', 'name')
+                    ->relationship(
+                        'category',
+                        'name',
+                        fn ($query) => app(\App\Services\Catalog\BankdarCatalogService::class)
+                            ->scopeCategoriesForActor($query),
+                    )
                     ->label('دسته‌بندی'),
                 Tables\Filters\SelectFilter::make('brand_id')
-                    ->relationship('brand', 'name')
+                    ->relationship(
+                        'brand',
+                        'name',
+                        fn ($query) => app(\App\Services\Catalog\BankdarCatalogService::class)
+                            ->scopeBrandsForActor($query),
+                    )
                     ->label('برند'),
                 PriceRangeFilter::make('price', 10000000),
                 Tables\Filters\TernaryFilter::make('is_active')
                     ->label('وضعیت'),
                 Tables\Filters\TernaryFilter::make('is_featured')
                     ->label('محصول ویژه'),
+                Tables\Filters\TernaryFilter::make('is_not_for_sale')
+                    ->label('غیر قابل فروش'),
+                Tables\Filters\TrashedFilter::make()
+                    ->visible(fn (): bool => AdminAccess::isFullAdmin()),
             ])
             ->actions([
-                Tables\Actions\EditAction::make()->label('ویرایش')->iconButton(),
-                Tables\Actions\DeleteAction::make()->label('حذف')->iconButton()
-                    ->successNotificationTitle('حذف شد'),
+                Tables\Actions\Action::make('viewStorefront')
+                    ->label('نمایش محصول')
+                    ->icon('heroicon-o-eye')
+                    ->iconButton()
+                    ->color('gray')
+                    ->url(fn (Product $record): string => route('products.show', $record))
+                    ->openUrlInNewTab()
+                    ->visible(fn (Product $record): bool => filled($record->slug)),
+                Tables\Actions\EditAction::make()
+                    ->label('ویرایش')
+                    ->iconButton()
+                    ->url(fn (Product $record): string => static::getUrl('edit', ['record' => $record->getKey()])),
+                Tables\Actions\RestoreAction::make()
+                    ->label('بازیابی')
+                    ->visible(fn (Product $record): bool => AdminAccess::isFullAdmin() && $record->trashed()),
+                ProductDeleteActions::tableDeleteAction(),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+                    ProductDeleteActions::tableBulkDeleteAction(),
+                    Tables\Actions\RestoreBulkAction::make()
+                        ->visible(fn (): bool => AdminAccess::isFullAdmin()),
                 ]),
             ]);
+    }
+
+    /**
+     * فیلترهای لیست محصول (ادمین) — برای خروجی اکسل و هم‌خوانی با جدول Filament.
+     *
+     * @param  array{category_id?: mixed, brand_id?: mixed, is_active?: mixed, is_featured?: mixed, is_not_for_sale?: mixed, trashed?: mixed, price_min?: mixed, price_max?: mixed}  $filters
+     */
+    public static function applyListTableFiltersToQuery(Builder $query, array $filters): Builder
+    {
+        $categoryId = $filters['category_id'] ?? null;
+        if (is_numeric($categoryId)) {
+            $query->where('category_id', (int) $categoryId);
+        }
+
+        $brandId = $filters['brand_id'] ?? null;
+        if (is_numeric($brandId)) {
+            $query->where('brand_id', (int) $brandId);
+        }
+
+        $query = static::applyTernaryTableFilter($query, 'is_active', $filters['is_active'] ?? null);
+        $query = static::applyTernaryTableFilter($query, 'is_featured', $filters['is_featured'] ?? null);
+        $query = static::applyTernaryTableFilter($query, 'is_not_for_sale', $filters['is_not_for_sale'] ?? null);
+
+        $priceMin = $filters['price_min'] ?? null;
+        if (is_numeric($priceMin)) {
+            $query->where('price', '>=', (int) $priceMin);
+        }
+
+        $priceMax = $filters['price_max'] ?? null;
+        if (is_numeric($priceMax)) {
+            $query->where('price', '<=', (int) $priceMax);
+        }
+
+        $trashed = $filters['trashed'] ?? null;
+        if ($trashed === 'only') {
+            $query->onlyTrashed();
+        } elseif ($trashed !== 'with' && AdminAccess::isFullAdmin()) {
+            $query->whereNull($query->getModel()->getQualifiedDeletedAtColumn());
+        }
+
+        return $query;
+    }
+
+    protected static function applyTernaryTableFilter(Builder $query, string $column, mixed $value): Builder
+    {
+        if ($value === null || $value === '') {
+            return $query;
+        }
+
+        $bool = filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+        if ($bool === null) {
+            return $query;
+        }
+
+        return $query->where($column, $bool);
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery()->with([
+            'category:id,name',
+            'brand:id,name',
+            'productFamily:id,name',
+            'productPlant:id,name',
+            'productTemplate:id,name',
+            'lastEditedBy:id,name',
+            'createdBy:id,name',
+            'images' => fn ($query) => $query
+                ->select('id', 'product_id', 'image', 'is_primary', 'position')
+                ->orderByDesc('is_primary')
+                ->orderBy('position')
+                ->limit(1),
+        ]);
+
+        if (AdminAccess::isFullAdmin()) {
+            $query = $query->withTrashed();
+        }
+
+        return app(BankdarCatalogService::class)->scopeProductsForActor($query);
     }
 
     public static function getRelations(): array
@@ -198,8 +540,127 @@ class ProductResource extends Resource
     {
         return [
             'index' => Pages\ListProducts::route('/'),
+            'mine' => Pages\ListMyProducts::route('/mine'),
             'create' => Pages\CreateProduct::route('/create'),
             'edit' => Pages\EditProduct::route('/{record}/edit'),
         ];
+    }
+
+    public static function getRecordRouteKeyName(): ?string
+    {
+        return 'id';
+    }
+
+    public static function getUrl(
+        string $name = 'index',
+        array $parameters = [],
+        bool $isAbsolute = true,
+        ?string $panel = null,
+        ?Model $tenant = null,
+    ): string {
+        $record = $parameters['record'] ?? null;
+        if ($record instanceof Product) {
+            $parameters['record'] = $record->getKey();
+        }
+
+        return parent::getUrl($name, $parameters, $isAbsolute, $panel, $tenant);
+    }
+
+    /**
+     * @return array<int, Forms\Components\Component>
+     */
+    private static function catalogTaxonomyFormFields(): array
+    {
+        if (config('shop.catalog.category_only_admin', true)) {
+            return [];
+        }
+
+        if (! Schema::hasTable('product_families')) {
+            return [];
+        }
+
+        $fields = [
+            Forms\Components\Select::make('product_family_id')
+                ->label('خانواده محصول')
+                ->relationship(
+                    'productFamily',
+                    'name',
+                    fn ($query) => $query->where('is_active', true)->orderBy('position')
+                )
+                ->searchable()
+                ->preload()
+                ->live()
+                ->afterStateUpdated(function (callable $set) {
+                    $set('product_plant_id', null);
+                    $set('product_template_id', null);
+                }),
+        ];
+
+        if (Schema::hasTable('product_plants')) {
+            $fields[] = Forms\Components\Select::make('product_plant_id')
+                ->label('کارخانه')
+                ->relationship(
+                    'productPlant',
+                    'name',
+                    modifyQueryUsing: function ($query, Get $get) {
+                        $familyId = $get('product_family_id');
+
+                        return $query
+                            ->where('is_active', true)
+                            ->orderBy('position')
+                            ->when(
+                                $familyId,
+                                fn ($q) => $q->where(function ($q) use ($familyId) {
+                                    $q->where('product_family_id', $familyId)
+                                        ->orWhereNull('product_family_id');
+                                })
+                            );
+                    }
+                )
+                ->searchable()
+                ->preload()
+                ->helperText('مثال: چینی پردیس، چینی اصفهان. با انتخاب خانواده، لیست فیلتر می‌شود.');
+        }
+
+        if (! Schema::hasTable('product_templates')) {
+            $fields[] = Forms\Components\Placeholder::make('product_templates_missing')
+                ->label('قالب محصول')
+                ->content('جدول قالب محصول هنوز ساخته نشده. روی سرور: php artisan migrate --force');
+
+            return $fields;
+        }
+
+        $fields[] = Forms\Components\Select::make('product_template_id')
+            ->label('قالب محصول')
+            ->relationship(
+                'productTemplate',
+                'name',
+                modifyQueryUsing: function ($query, Get $get) {
+                    $brandId = $get('brand_id');
+                    if (! $brandId) {
+                        return $query->whereRaw('0 = 1');
+                    }
+
+                    $familyId = $get('product_family_id');
+
+                    return $query
+                        ->where('brand_id', $brandId)
+                        ->where('is_active', true)
+                        ->orderBy('position')
+                        ->when(
+                            $familyId,
+                            fn ($q) => $q->where(function ($q) use ($familyId) {
+                                $q->where('product_family_id', $familyId)
+                                    ->orWhereNull('product_family_id');
+                            })
+                        );
+                }
+            )
+            ->searchable()
+            ->preload()
+            ->disabled(fn (Get $get): bool => ! $get('brand_id'))
+            ->helperText('ابتدا برند را انتخاب کنید. قالب باید متعلق به همان برند باشد.');
+
+        return $fields;
     }
 }

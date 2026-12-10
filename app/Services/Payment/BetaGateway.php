@@ -283,13 +283,15 @@ class BetaGateway implements PaymentGatewayInterface
     protected function saleTitle(Payment $payment, array $config): string
     {
         $template = (string) ($config['sale_title_template'] ?? 'فروش {tracking}');
+        $siteName = trim((string) ($this->settings->site()['name'] ?? config('app.name', '')));
 
         return str_replace(
-            ['{tracking}', '{payment}', '{order}'],
+            ['{tracking}', '{payment}', '{order}', '{site}'],
             [
                 $payment->tracking_code,
                 $payment->tracking_code,
                 (string) ($payment->order?->tracking_code ?? $payment->order_id),
+                $siteName !== '' ? $siteName : 'فروشگاه',
             ],
             $template
         );

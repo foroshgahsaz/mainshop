@@ -413,7 +413,7 @@ class SettingsService
             'api_base_url' => rtrim((string) ($this->get('beta', 'api_base_url') ?: ($cfg['api_base_url'] ?? 'https://api.rb24.ir')), '/'),
             'token_url' => rtrim((string) ($this->get('beta', 'token_url') ?: ($cfg['token_url'] ?? 'https://api.rb24.ir/connect/token')), '/'),
             'amount_unit' => AmountConverter::UNIT_RIAL,
-            'sale_title_template' => (string) ($this->get('beta', 'sale_title_template') ?: ($cfg['sale_title_template'] ?? 'فروش {tracking}')),
+            'sale_title_template' => (string) ($this->get('beta', 'sale_title_template') ?: ($cfg['sale_title_template'] ?? 'خرید از {site}')),
             'installment_options' => $this->get('beta', 'installment_options') ?: json_encode($defaults, JSON_UNESCAPED_UNICODE),
             'icon' => $this->get('beta', 'icon') ?: null,
             ...$this->gatewayCheckoutDisplayFields('beta'),

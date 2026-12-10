@@ -73,7 +73,7 @@ class ManageBeta extends Page implements HasForms
                         ->helperText('فقط در ویزارد نماینده (طرح پرداخت با درگاه اعتباری beta) — نه checkout فروشگاه'),
                     Forms\Components\TextInput::make('sale_title_template')
                         ->label('عنوان فروش در API')
-                        ->helperText('متغیرها: {tracking}، {payment}، {order}')
+                        ->helperText('متغیرها: {site} نام سایت، {order} کد سفارش، {tracking}/{payment} کد پرداخت. مثال: خرید از {site}')
                         ->maxLength(120)
                         ->required(),
                     ShopIconUpload::make('icon', 'gateway-icons', 'آیکون درگاه')
@@ -149,7 +149,7 @@ class ManageBeta extends Page implements HasForms
             'grant_type' => (string) ($data['grant_type'] ?? 'client_credentials'),
             'api_base_url' => rtrim((string) ($data['api_base_url'] ?? ''), '/'),
             'token_url' => rtrim((string) ($data['token_url'] ?? ''), '/'),
-            'sale_title_template' => (string) ($data['sale_title_template'] ?? 'فروش {tracking}'),
+            'sale_title_template' => (string) ($data['sale_title_template'] ?? 'خرید از {site}'),
             'installment_options' => json_encode(array_values($rows), JSON_UNESCAPED_UNICODE),
             'icon' => ShopIconUpload::fromState($data['icon'] ?? null),
             ...GatewayCheckoutDisplayFields::saveState($data),

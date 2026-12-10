@@ -134,7 +134,7 @@ return [
             'client_secret' => env('BETA_CLIENT_SECRET', ''),
             'api_key' => env('BETA_API_KEY', ''),
             'amount_unit' => env('BETA_AMOUNT_UNIT', 'rial'),
-            'sale_title_template' => env('BETA_SALE_TITLE_TEMPLATE', 'فروش {tracking}'),
+            'sale_title_template' => env('BETA_SALE_TITLE_TEMPLATE', 'خرید از {site}'),
         ],
 
         'darik' => [

@@ -6,6 +6,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\User;
 use App\Models\UserAddress;
+use App\Services\Payment\BetaCreditWirePayload;
 use App\Services\Payment\BetaGateway;
 use App\Services\Settings\SettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -16,7 +17,7 @@ class BetaGatewayCreditBodyTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_send_sale_otp_accepts_gateway_amount_in_rial_when_payment_is_toman(): void
+    public function test_send_sale_otp_sends_pascal_case_wire_body_without_start_date(): void
     {
         app(SettingsService::class)->setMany('beta', [
             'enabled' => true,
@@ -82,14 +83,18 @@ class BetaGatewayCreditBodyTest extends TestCase
         Http::assertSent(function ($request) {
             $data = $request->data();
 
-            return isset($data['amount']) && (int) $data['amount'] === 4_612_280
-                && ! array_key_exists('requestId', $data);
+            return isset($data['Amount']) && (int) $data['Amount'] === 4_612_280
+                && $data['StartDateYearMonth'] === '140509'
+                && array_key_exists('StartDate', $data) && $data['StartDate'] === null
+                && array_key_exists('CashAmount', $data) && $data['CashAmount'] === null
+                && ! array_key_exists('requestId', $data)
+                && ! array_key_exists('RequestId', $data);
         });
 
         $this->assertNotEmpty(data_get($payment->raw_response, 'beta.request_id'));
     }
 
-    public function test_consume_does_not_add_request_id_when_absent_from_request_body(): void
+    public function test_consume_sends_request_id_null_and_otp_pascal_case(): void
     {
         app(SettingsService::class)->setMany('beta', [
             'enabled' => true,
@@ -113,7 +118,9 @@ class BetaGatewayCreditBodyTest extends TestCase
         app(BetaGateway::class)->verify($payment, '123456', 'confirm');
 
         $this->assertIsArray($consumePayload);
-        $this->assertArrayNotHasKey('requestId', $consumePayload);
+        $this->assertArrayHasKey('RequestId', $consumePayload);
+        $this->assertNull($consumePayload['RequestId']);
+        $this->assertSame('123456', $consumePayload['Otp']);
     }
 
     public function test_consume_failure_preserves_beta_state_in_verification_raw(): void
@@ -177,10 +184,11 @@ class BetaGatewayCreditBodyTest extends TestCase
 
         $this->assertTrue($result->successful);
         $this->assertIsArray($consumePayload);
-        $this->assertSame(1_000_000, $consumePayload['amount'] ?? null);
-        $this->assertSame(6, $consumePayload['numberOfInstallments'] ?? null);
-        $this->assertSame('1405/10', $consumePayload['startDateYearMonth'] ?? null);
-        $this->assertSame('123456', $consumePayload['otp'] ?? null);
+        $this->assertSame(1_000_000, $consumePayload['Amount'] ?? null);
+        $this->assertSame(6, $consumePayload['NumberOfInstallments'] ?? null);
+        $this->assertSame('140510', $consumePayload['StartDateYearMonth'] ?? null);
+        $this->assertNull($consumePayload['StartDate'] ?? 'missing');
+        $this->assertSame('123456', $consumePayload['Otp'] ?? null);
     }
 
     protected function makePaymentWithBetaState(): Payment
@@ -207,15 +215,9 @@ class BetaGatewayCreditBodyTest extends TestCase
             'final_amount' => 100_000,
         ]);
 
-        $requestBody = [
-            'title' => 'فروش TEST',
-            'amount' => 1_000_000,
-            'numberOfInstallments' => 6,
-            'startDateYearMonth' => '1405/10',
-            'startDate' => '2026-12-22T00:00:00',
-        ];
-        ksort($requestBody);
-        $fingerprint = hash('sha256', json_encode($requestBody, JSON_UNESCAPED_UNICODE));
+        $wire = app(BetaCreditWirePayload::class);
+        $requestBody = $wire->buildRequest('فروش TEST', 1_000_000, 6, '1405/10');
+        $fingerprint = $wire->fingerprint($requestBody);
 
         return Payment::query()->create([
             'user_id' => $customer->id,

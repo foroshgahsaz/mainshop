@@ -145,19 +145,23 @@ class PaymentGatewayExchangeRecorder
      */
     protected function redactSecrets(array $payload): array
     {
-        if (! array_key_exists('otp', $payload)) {
-            return $payload;
-        }
+        foreach (['otp', 'Otp'] as $key) {
+            if (! array_key_exists($key, $payload)) {
+                continue;
+            }
 
-        $rawOtp = $payload['otp'];
-        unset($payload['otp']);
+            $rawOtp = $payload[$key];
+            unset($payload[$key]);
 
-        if (is_string($rawOtp) && $rawOtp !== '') {
-            $digits = preg_replace('/\D+/', '', $rawOtp) ?? '';
-            $payload['otp'] = '***';
-            $payload['otp_digit_count'] = strlen($digits);
-        } else {
-            $payload['otp'] = '***';
+            if (is_string($rawOtp) && $rawOtp !== '') {
+                $digits = preg_replace('/\D+/', '', $rawOtp) ?? '';
+                $payload['otp'] = '***';
+                $payload['otp_digit_count'] = strlen($digits);
+            } else {
+                $payload['otp'] = '***';
+            }
+
+            break;
         }
 
         return $payload;

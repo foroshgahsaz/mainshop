@@ -15,6 +15,7 @@ class BetaGateway implements PaymentGatewayInterface
 {
     public function __construct(
         protected BetaApiClient $api,
+        protected BetaCreditWirePayload $creditWire,
         protected BetaInstallmentCatalog $installments,
         protected PaymentActivityLogger $paymentLog,
         protected PaymentAuditLogger $audit,
@@ -120,7 +121,7 @@ class BetaGateway implements PaymentGatewayInterface
 
         $normalizedMonth = $this->api->normalizeYearMonthKey($startMonth) ?? $startMonth;
         // مستند بتا: requestId فقط در consume (اختیاری) است؛ گذاشتن آن در credit/request OTP را بی‌اعتبار می‌کند.
-        $body = $this->buildCreditRequestBody($title, $gatewayAmount, $installments, $normalizedMonth);
+        $body = $this->creditWire->buildRequest($title, $gatewayAmount, $installments, $normalizedMonth);
 
         [$response, $data] = $this->api->runWithExchange(
             $payment,
@@ -150,7 +151,7 @@ class BetaGateway implements PaymentGatewayInterface
                         'title' => $title,
                         'request_id' => $resolvedRequestId,
                         'request_body' => $body,
-                        'request_body_fingerprint' => $this->fingerprintCreditBody($body),
+                        'request_body_fingerprint' => $this->creditWire->fingerprint($body),
                     ]),
                     'beta_request' => $data,
                 ]
@@ -187,11 +188,15 @@ class BetaGateway implements PaymentGatewayInterface
         }
 
         $fingerprint = (string) ($beta['request_body_fingerprint'] ?? '');
-        if ($fingerprint !== '' && $fingerprint !== $this->fingerprintCreditBody($body)) {
+        if ($fingerprint !== '' && $fingerprint !== $this->creditWire->fingerprint($body)) {
             return GatewayVerificationResult::failed(null, 'اطلاعات ثبت فروش بتا با زمان ارسال رمز یکسان نیست. دوباره «ارسال رمز» بزنید.');
         }
 
-        $consumeBody = array_merge($body, ['otp' => $otp]);
+        $consumeBody = $this->creditWire->buildConsume(
+            $body,
+            $otp,
+            null,
+        );
 
         [$response, $data] = $this->api->runWithExchange(
             $payment,
@@ -230,7 +235,7 @@ class BetaGateway implements PaymentGatewayInterface
         $orderId = data_get($data, 'data');
         $txn = is_scalar($orderId) ? (string) $orderId : '';
 
-        $paidAmount = AmountConverter::fromGateway((int) ($body['amount'] ?? 0), AmountConverter::UNIT_TOMAN);
+        $paidAmount = AmountConverter::fromGateway((int) ($body['Amount'] ?? $body['amount'] ?? 0), AmountConverter::UNIT_TOMAN);
 
         return GatewayVerificationResult::success(
             $txn !== '' ? $txn : (string) ($beta['request_id'] ?? ''),
@@ -300,36 +305,6 @@ class BetaGateway implements PaymentGatewayInterface
                 throw new RuntimeException('تنظیمات درگاه بتا (API Key / OAuth) ناقص است.');
             }
         }
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    protected function buildCreditRequestBody(string $title, int $gatewayAmount, int $installments, string $startMonth): array
-    {
-        $body = [
-            'title' => $title,
-            'amount' => $gatewayAmount,
-            'numberOfInstallments' => $installments,
-            'startDateYearMonth' => $startMonth,
-        ];
-
-        $startDate = $this->api->startDateIsoForYearMonth($startMonth);
-        if ($startDate !== null) {
-            $body['startDate'] = $startDate;
-        }
-
-        return $body;
-    }
-
-    /**
-     * @param  array<string, mixed>  $body
-     */
-    protected function fingerprintCreditBody(array $body): string
-    {
-        ksort($body);
-
-        return hash('sha256', json_encode($body, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
     }
 
     /**

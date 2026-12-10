@@ -1441,6 +1441,7 @@ resources/views/layouts/shop.blade.php
 
 | تاریخ | توضیح |
 |-------|--------|
+| 2026-12-10 | بتا: wire PascalCase + `StartDateYearMonth` فشرده (`YYYYMM`) مطابق نمونه پشتیبانی — `BetaCreditWirePayload` |
 | 2026-12-08 | ادمین پرداخت: تاریخچه `gateway_exchanges` بتا؛ consume همان `request_body` + OTP (بدون `requestId` در credit/request طبق مستند بانک) — [dev/07](dev/07-add-payment-gateway.md) |
 | 2026-12-08 | بتا: رفع خطای هم‌خوانی مبلغ هنگام «ارسال رمز» — `gateway_amount` (ریال) در برابر `payment.amount` (تومان×۱۰) — [dev/07](dev/07-add-payment-gateway.md) |
 | 2026-12-08 | ویزارد/پیش‌فاکتور نماینده: ورودی **مبلغ نقدی** (بتا/داریک/ترکیبی)، اسکرول چرخ‌موس روی پنل جمع‌بندی؛ ادمین: ویرایش کوپن پیش‌فاکتور تا قبل از پرداخت — §9.5.1 |

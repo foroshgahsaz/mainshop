@@ -382,6 +382,22 @@ class Order extends Model
         return $this->status === self::STATUS_WAREHOUSE_PROCESSING;
     }
 
+    /**
+     * باطل‌سازی مالی: پرداخت موفق دارد ولی از انبار خارج نمی‌شود (مثلاً تست درگاه).
+     */
+    public function canVoidForAccounting(): bool
+    {
+        if (! $this->hasSuccessfulPayment()) {
+            return false;
+        }
+
+        return in_array($this->status, [
+            self::STATUS_PENDING,
+            self::STATUS_PROCESSING,
+            self::STATUS_WAREHOUSE_PROCESSING,
+        ], true);
+    }
+
     public function stockWasDeducted(): bool
     {
         return (bool) $this->stock_reserved;

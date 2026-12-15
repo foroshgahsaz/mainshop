@@ -4,6 +4,7 @@ namespace App\Filament\Resources\OrderResource\Pages;
 
 use App\Filament\Resources\OrderResource;
 use App\Filament\Support\OrderDeleteActions;
+use App\Filament\Support\OrderVoidForAccountingActions;
 use App\Models\Order;
 use App\Services\Order\OrderService;
 use App\Support\AdminAccess;
@@ -63,6 +64,7 @@ class ListWarehouseProcessingOrders extends ListOrders
                 ->color('primary')
                 ->button()
                 ->outlined(),
+            OrderVoidForAccountingActions::tableVoidAction(),
             Tables\Actions\Action::make('exitWarehouse')
                 ->label('خروج از انبار')
                 ->icon('heroicon-o-truck')

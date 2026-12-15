@@ -131,7 +131,8 @@ public static function canViewAny(): bool
 - لیست پرداخت: نوع درگاه، طرح، بازه تاریخ؛ اکسل `/admin/payments/export`
 - PDF: `representative.proforma.pdf` برای حسابداری (customer + `?financial=1`)
 - جزئیات سفارش: `OrderPolicy::view` + `PaymentPolicy::view`؛ `canAdvanceOrderToWarehouseInAdmin`، `canExitWarehouseInAdmin`، `canAddOrderNotesInAdmin`
-- لیست‌ها: `/admin/orders/warehouse-processing`، `/admin/orders/outputs` (وضعیت `shipped`)
+- لیست‌ها: `/admin/orders/warehouse-processing`، `/admin/orders/outputs` (وضعیت `shipped`)، `/admin/orders/voided-financial` (لغو با پرداخت موفق — **باطل مالی**)
+- دکمه **باطل (مالی)** در لیست و جزئیات سفارش (`OrderService::voidForAccounting`) — بدون پیامک مشتری؛ یادداشت `financial_void`
 
 جزئیات: [01-roles-and-auth.md](01-roles-and-auth.md)
 

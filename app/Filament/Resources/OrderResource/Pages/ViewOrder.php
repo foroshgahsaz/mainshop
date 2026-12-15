@@ -19,6 +19,7 @@ use App\Services\Representative\RepresentativeProformaService;
 use App\Support\AdminAccess;
 use App\Support\Order\OrderItemLinePricing;
 use Filament\Actions;
+use Filament\Forms;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Illuminate\Support\Collection;
@@ -85,6 +86,8 @@ class ViewOrder extends ViewRecord
     public string $editPostalCode = '';
 
     public string $adminCouponCode = '';
+
+    public string $accountingVoidReason = '';
 
     public function mount(int|string $record): void
     {
@@ -185,6 +188,25 @@ class ViewOrder extends ViewRecord
                 ->modalHeading('خروج از انبار')
                 ->modalDescription('وضعیت به «ارسال شده» تغییر می‌کند؛ سفارش در منوی «خروجی‌ها» دیده می‌شود و تغییر در تاریخچه ثبت می‌شود.')
                 ->action(fn () => $this->exitWarehouseToShipped());
+        }
+
+        if (AdminAccess::canVoidOrderForAccountingInAdmin() && $order->canVoidForAccounting()) {
+            $actions[] = Actions\Action::make('voidForAccounting')
+                ->label('باطل (مالی)')
+                ->icon('heroicon-o-no-symbol')
+                ->color('danger')
+                ->requiresConfirmation()
+                ->modalHeading('باطل‌سازی مالی')
+                ->modalDescription('سفارش از صف پردازش خارج می‌شود و در «باطل‌شده‌ها» نمایش داده می‌شود. از انبار خارج نمی‌شود و پیامک لغو به مشتری ارسال نمی‌شود.')
+                ->form([
+                    Forms\Components\Textarea::make('reason')
+                        ->label('دلیل (اختیاری)')
+                        ->maxLength(500)
+                        ->rows(3),
+                ])
+                ->action(function (array $data): void {
+                    $this->voidOrderForAccounting(isset($data['reason']) ? (string) $data['reason'] : null);
+                });
         }
 
         $actions[] = OrderDeleteActions::pageDeleteAction();
@@ -294,6 +316,22 @@ class ViewOrder extends ViewRecord
             Notification::make()->title('خروج از انبار ثبت شد')->success()->send();
         } catch (\RuntimeException $e) {
             Notification::make()->title('خروج از انبار ممکن نیست')->body($e->getMessage())->danger()->send();
+        }
+    }
+
+    public function voidOrderForAccounting(?string $reason = null): void
+    {
+        if (! AdminAccess::canVoidOrderForAccountingInAdmin()) {
+            return;
+        }
+
+        try {
+            app(OrderService::class)->voidForAccounting($this->record->fresh(), auth()->user(), $reason);
+            $this->refreshRecord();
+            $this->syncFormFields();
+            Notification::make()->title('سفارش باطل (مالی) شد')->success()->send();
+        } catch (\RuntimeException $e) {
+            Notification::make()->title('باطل‌سازی ممکن نیست')->body($e->getMessage())->danger()->send();
         }
     }
 

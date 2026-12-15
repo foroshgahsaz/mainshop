@@ -1251,8 +1251,9 @@ $settings->site();       // نام سایت، لوگو، ...
 | Page | URL | کار |
 |------|-----|-----|
 | List | `/admin/orders` | لیست + فیلتر — ستون کاربر فقط **نام**؛ فیلتر **روش پرداخت** = درگاه‌های فعال (`PaymentGatewayCatalog`) + پرداخت در محل؛ دکمه **خروجی اکسل** (ستون **موبایل مشتری** + فیلترهای جدول) → `GET /admin/orders/export` (`OrderExcelExportService` / OpenSpout) |
-| Warehouse queue | `/admin/orders/warehouse-processing` | فقط `warehouse_processing`؛ دکمه **خروج از انبار** |
+| Warehouse queue | `/admin/orders/warehouse-processing` | فقط `warehouse_processing`؛ دکمه **خروج از انبار** و **باطل (مالی)** |
 | Outputs | `/admin/orders/outputs` | فقط `shipped` (پس از خروج انبار) |
+| Voided (financial) | `/admin/orders/voided-financial` | `canceled` + پرداخت موفق (تست درگاه / بدون خروج انبار) |
 | View | `/admin/orders/{id}` | جزئیات، timeline، items؛ دکمه **PDF فاکتور** (همان قالب `pdf/sales-invoice` نماینده) برای سفارش‌های سایت و پیش‌فاکتور |
 
 **View custom:** `resources/views/filament/orders/` — items table، notes
@@ -1441,6 +1442,7 @@ resources/views/layouts/shop.blade.php
 
 | تاریخ | توضیح |
 |-------|--------|
+| 2026-12-15 | حسابداری: **باطل (مالی)** برای سفارش پرداخت‌شده بدون خروج انبار؛ لیست `/admin/orders/voided-financial` — §24 |
 | 2026-12-10 | بتا: wire PascalCase + `StartDateYearMonth` فشرده (`YYYYMM`) مطابق نمونه پشتیبانی — `BetaCreditWirePayload` |
 | 2026-12-08 | ادمین پرداخت: تاریخچه `gateway_exchanges` بتا؛ consume همان `request_body` + OTP (بدون `requestId` در credit/request طبق مستند بانک) — [dev/07](dev/07-add-payment-gateway.md) |
 | 2026-12-08 | بتا: رفع خطای هم‌خوانی مبلغ هنگام «ارسال رمز» — `gateway_amount` (ریال) در برابر `payment.amount` (تومان×۱۰) — [dev/07](dev/07-add-payment-gateway.md) |

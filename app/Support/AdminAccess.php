@@ -327,6 +327,12 @@ class AdminAccess
         return static::isFullAdmin($user) || static::isAccountantOnly($user);
     }
 
+    /** باطل‌سازی مالی سفارش (بدون ارسال از انبار) — مدیر سیستم یا حسابداری. */
+    public static function canVoidOrderForAccountingInAdmin(?User $user = null): bool
+    {
+        return static::isFullAdmin($user) || static::isAccountantOnly($user);
+    }
+
     /** یادداشت روی سفارش در پنل ادمین (خصوصی برای حسابداری). */
     public static function canAddOrderNotesInAdmin(?User $user = null): bool
     {

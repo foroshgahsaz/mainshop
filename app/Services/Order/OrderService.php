@@ -210,6 +210,67 @@ class OrderService
         return $shipped->fresh(['user', 'notes.author']);
     }
 
+    /**
+     * باطل‌سازی مالی (حسابداری/ادمین): بدون خروج انبار؛ بدون پیامک/اعلان مشتری.
+     */
+    public function voidForAccounting(Order $order, ?User $actor = null, ?string $reason = null): Order
+    {
+        $order = $order->fresh(['user', 'payments']);
+
+        if (! $order->canVoidForAccounting()) {
+            throw new \RuntimeException('باطل‌سازی مالی فقط برای سفارش‌های پرداخت‌شده‌ای که هنوز ارسال نشده‌اند مجاز است.');
+        }
+
+        return DB::transaction(function () use ($order, $actor, $reason) {
+            /** @var Order $order */
+            $order = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+
+            if (! $order->canVoidForAccounting()) {
+                throw new \RuntimeException('باطل‌سازی مالی برای این سفارش مجاز نیست.');
+            }
+
+            $previousStatus = $order->status;
+            $hasCapture = $order->payments()->where('status', Payment::STATUS_SUCCESS)->exists();
+
+            if ($order->stock_reserved) {
+                $this->stockService->restoreOrderItems($order);
+                $order->stock_reserved = false;
+            }
+
+            $order->status = Order::STATUS_CANCELED;
+            $order->save();
+
+            $this->orderLog->statusChanged($order->fresh(), $previousStatus, Order::STATUS_CANCELED, $actor);
+
+            $message = 'سفارش به‌صورت باطل (مالی) ثبت شد؛ از لیست پردازش خارج می‌شود و در «باطل‌شده‌ها» نمایش داده می‌شود.';
+            if ($reason !== null && trim($reason) !== '') {
+                $message .= ' دلیل: '.trim($reason);
+            }
+
+            if ($actor) {
+                $this->orderLog->byUser(
+                    $order->fresh(),
+                    $actor,
+                    $message,
+                    OrderNote::TYPE_PRIVATE,
+                    'financial_void',
+                );
+            } else {
+                $this->orderLog->system($order->fresh(), $message, 'financial_void');
+            }
+
+            if ($hasCapture) {
+                $this->orderLog->system(
+                    $order->fresh(),
+                    'سفارش دارای پرداخت موفق باطل شد. استرداد وجه در درگاه باید به‌صورت دستی انجام شود.',
+                    'manual_refund_required',
+                );
+            }
+
+            return $order->fresh(['user', 'notes.author']);
+        });
+    }
+
     public function updateTracking(Order $order, ?string $trackingCode, ?User $actor = null): Order
     {
         $previous = $order->shipping_tracking_code;

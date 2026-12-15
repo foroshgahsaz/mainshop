@@ -2,7 +2,7 @@
     <h3 class="admin-order__box-title">مدیریت سفارش</h3>
     @if(\App\Support\AdminAccess::isAccountantOnly())
         <p class="admin-order__hint" style="margin-bottom:1rem;font-size:0.875rem;color:var(--gray-600);">
-            پس از تأیید پرداخت، فقط انتقال به <strong>پردازش انبار</strong> مجاز است.
+            پس از تأیید پرداخت، انتقال به <strong>پردازش انبار</strong> یا <strong>باطل (مالی)</strong> برای سفارش‌هایی که از انبار خارج نمی‌شوند (مثلاً تست درگاه) امکان‌پذیر است.
         </p>
         <p class="admin-order__field">
             <span class="admin-order__label">وضعیت فعلی</span>
@@ -19,7 +19,23 @@
             >
                 تأیید پرداخت — پردازش انبار
             </button>
-        @elseif($order->canExitWarehouse() && \App\Support\AdminAccess::canExitWarehouseInAdmin())
+        @endif
+        @if($order->canVoidForAccounting() && \App\Support\AdminAccess::canVoidOrderForAccountingInAdmin())
+            <div class="admin-order__field" style="margin-top:0.75rem;">
+                <label class="admin-order__label">دلیل باطل (اختیاری)</label>
+                <textarea wire:model="accountingVoidReason" class="admin-order__input" rows="2" placeholder="مثلاً تست درگاه"></textarea>
+            </div>
+            <button
+                type="button"
+                wire:click="voidOrderForAccounting(accountingVoidReason)"
+                wire:confirm="سفارش باطل (مالی) می‌شود، از لیست پردازش خارج می‌شود و در «باطل‌شده‌ها» قرار می‌گیرد. پیامک به مشتری ارسال نمی‌شود. ادامه؟"
+                class="admin-order__btn admin-order__btn--secondary admin-order__btn--block"
+                style="margin-top:0.5rem;"
+            >
+                باطل (مالی) — بدون خروج انبار
+            </button>
+        @endif
+        @if($order->canExitWarehouse() && \App\Support\AdminAccess::canExitWarehouseInAdmin())
             <div class="admin-order__field">
                 <label class="admin-order__label">کد رهگیری پست (اختیاری)</label>
                 <input type="text" wire:model="editTracking" class="admin-order__input" dir="ltr" placeholder="POST-...">
@@ -36,9 +52,9 @@
             <p class="admin-order__hint" style="font-size:0.875rem;color:var(--gray-500);">
                 این سفارش در پردازش انبار است؛ خروج از انبار توسط حسابداری یا ادمین انجام می‌شود.
             </p>
-        @else
+        @elseif(! $order->canAdvanceToWarehouseProcessing() && ! $order->canVoidForAccounting())
             <p class="admin-order__hint" style="font-size:0.875rem;color:var(--gray-500);">
-                انتقال به پردازش انبار برای این سفارش در حال حاضر ممکن نیست (پرداخت یا وضعیت نامناسب).
+                انتقال به پردازش انبار یا باطل مالی برای این سفارش در حال حاضر ممکن نیست (پرداخت یا وضعیت نامناسب).
             </p>
         @endif
     @else

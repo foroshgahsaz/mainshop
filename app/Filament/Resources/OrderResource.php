@@ -7,6 +7,7 @@ use App\Filament\Support\AdminTable;
 use App\Filament\Support\FinancialTableFilters;
 use App\Filament\Support\UserTableColumns;
 use App\Filament\Support\OrderDeleteActions;
+use App\Filament\Support\OrderVoidForAccountingActions;
 use App\Models\Order;
 use App\Services\Payment\PaymentGatewayCatalog;
 use App\Services\Representative\SalesRegionService;
@@ -173,6 +174,7 @@ class OrderResource extends Resource
             ])
             ->defaultSort('created_at', 'desc')
             ->actions([
+                OrderVoidForAccountingActions::tableVoidAction(),
                 Tables\Actions\ViewAction::make()
                     ->label('جزئیات')
                     ->icon('heroicon-o-eye')
@@ -314,6 +316,7 @@ class OrderResource extends Resource
             'index' => Pages\ListOrders::route('/'),
             'warehouse' => Pages\ListWarehouseProcessingOrders::route('/warehouse-processing'),
             'outputs' => Pages\ListShippedOutputsOrders::route('/outputs'),
+            'voided' => Pages\ListVoidedFinancialOrders::route('/voided-financial'),
             'create' => Pages\CreateOrder::route('/create'),
             'view' => Pages\ViewOrder::route('/{record}'),
         ];

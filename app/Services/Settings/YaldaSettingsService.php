@@ -64,12 +64,23 @@ class YaldaSettingsService
     {
         return [
             'enabled' => true,
-            'hero_title' => 'یلدایت مبارک — تخفیف‌های ویژه',
-            'badge_text' => 'شب یلدا',
-            'hero_intro' => 'همهٔ محصولات دارای تخفیف را یک‌جا ببینید؛ با فیلتر درصد تخفیف و دسته‌بندی، هدیهٔ مناسب یلدا را سریع‌تر پیدا کنید.',
-            'hero_image' => 'campaigns/yalda/hero.png',
-            'cta_label' => 'مشاهده تخفیف‌ها',
-            'meta_description' => 'تخفیف‌های ویژه یلدا در چینی بازار — فیلتر بر اساس درصد تخفیف و دسته‌بندی.',
+            'announcement_enabled' => true,
+            'announcement_text' => 'جشنواره ویژه شب یلدا در چینی‌بازار',
+            'announcement_highlight' => 'انتخاب‌های خاص، قیمت‌های یلدایی',
+            'season_label' => 'ویژه‌ترین شب سال · جشنواره یلدایی چینی‌بازار',
+            'hero_line_1' => 'یک شب بلند،',
+            'hero_line_2_prefix' => 'هزار خاطره با',
+            'hero_line_2_highlight' => 'یلدا',
+            'hero_intro' => 'امشب، زیبایی را به میز پذیرایی دعوت کن. از درخشش چینی‌های ظریف تا جلوهٔ بلورهای چشم‌نواز؛ انتخاب‌هایی برای ساختن شبی که تا همیشه در خاطر می‌ماند.',
+            'hero_cta_primary' => 'کشف پیشنهادهای ویژه',
+            'hero_cta_secondary' => 'گشت‌وگذار در فروشگاه',
+            'hero_note' => 'انتخابی درخور لحظه‌های خاص',
+            'offers_overline' => 'THE YALDA EDITION · 2026',
+            'offers_title' => 'درخششِ یلدا، روی میز شما',
+            'offers_subtitle' => 'منتخب‌هایی برای پذیرایی باشکوه‌تر در بلندترین شب سال',
+            'promo_title' => 'منتخب جشنواره یلدا',
+            'promo_subtitle' => 'محصول دلخواهت را پیدا کن و برای خرید وارد صفحهٔ محصول شو.',
+            'meta_description' => 'جشنواره یلدا در چینی‌بازار — محصولات با تخفیف، فیلتر درصد و دسته‌بندی.',
         ];
     }
 
@@ -81,14 +92,41 @@ class YaldaSettingsService
     {
         $defaults = $this->defaults();
 
-        return [
+        $normalized = [
             'enabled' => (bool) ($data['enabled'] ?? $defaults['enabled']),
-            'hero_title' => trim((string) ($data['hero_title'] ?? $defaults['hero_title'])),
-            'badge_text' => trim((string) ($data['badge_text'] ?? $defaults['badge_text'])),
+            'announcement_enabled' => (bool) ($data['announcement_enabled'] ?? $defaults['announcement_enabled']),
+            'announcement_text' => trim((string) ($data['announcement_text'] ?? $defaults['announcement_text'])),
+            'announcement_highlight' => trim((string) ($data['announcement_highlight'] ?? $defaults['announcement_highlight'])),
+            'season_label' => trim((string) ($data['season_label'] ?? $defaults['season_label'])),
+            'hero_line_1' => trim((string) ($data['hero_line_1'] ?? $defaults['hero_line_1'])),
+            'hero_line_2_prefix' => trim((string) ($data['hero_line_2_prefix'] ?? $defaults['hero_line_2_prefix'])),
+            'hero_line_2_highlight' => trim((string) ($data['hero_line_2_highlight'] ?? $defaults['hero_line_2_highlight'])),
             'hero_intro' => trim((string) ($data['hero_intro'] ?? $defaults['hero_intro'])),
-            'hero_image' => trim((string) ($data['hero_image'] ?? $defaults['hero_image'])),
-            'cta_label' => trim((string) ($data['cta_label'] ?? $defaults['cta_label'])),
+            'hero_cta_primary' => trim((string) ($data['hero_cta_primary'] ?? $defaults['hero_cta_primary'])),
+            'hero_cta_secondary' => trim((string) ($data['hero_cta_secondary'] ?? $defaults['hero_cta_secondary'])),
+            'hero_note' => trim((string) ($data['hero_note'] ?? $defaults['hero_note'])),
+            'offers_overline' => trim((string) ($data['offers_overline'] ?? $defaults['offers_overline'])),
+            'offers_title' => trim((string) ($data['offers_title'] ?? $defaults['offers_title'])),
+            'offers_subtitle' => trim((string) ($data['offers_subtitle'] ?? $defaults['offers_subtitle'])),
+            'promo_title' => trim((string) ($data['promo_title'] ?? $defaults['promo_title'])),
+            'promo_subtitle' => trim((string) ($data['promo_subtitle'] ?? $defaults['promo_subtitle'])),
             'meta_description' => trim((string) ($data['meta_description'] ?? $defaults['meta_description'])),
         ];
+
+        // سازگاری با نسخهٔ قبلی تنظیمات
+        if (isset($data['hero_title']) && $normalized['offers_title'] === $defaults['offers_title']) {
+            $legacy = trim((string) $data['hero_title']);
+            if ($legacy !== '') {
+                $normalized['offers_title'] = $legacy;
+            }
+        }
+        if (isset($data['badge_text']) && $normalized['season_label'] === $defaults['season_label']) {
+            $legacy = trim((string) $data['badge_text']);
+            if ($legacy !== '') {
+                $normalized['season_label'] = $legacy;
+            }
+        }
+
+        return $normalized;
     }
 }

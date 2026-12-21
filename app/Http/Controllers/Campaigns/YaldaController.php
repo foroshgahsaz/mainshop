@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Services\Settings\SettingsService;
 use App\Services\Settings\YaldaSettingsService;
 use App\Services\Shop\YaldaDiscountListingService;
-use App\Support\ShopMedia;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
@@ -56,7 +55,6 @@ class YaldaController extends Controller
         return view('campaigns.yalda', [
             'siteName' => $settings->site()['name'] ?? config('app.name'),
             'page' => $page,
-            'heroImageUrl' => ShopMedia::url($page['hero_image'] ?? null),
             'products' => $products,
             'categories' => $categories,
             'filters' => $filters,

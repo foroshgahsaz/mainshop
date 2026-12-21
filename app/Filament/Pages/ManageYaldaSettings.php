@@ -3,7 +3,6 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Support\CrudSuccessNotification;
-use App\Filament\Support\ShopMediaPicker;
 use App\Services\Settings\YaldaSettingsService;
 use App\Support\AdminAccess;
 use Filament\Forms;
@@ -58,37 +57,79 @@ class ManageYaldaSettings extends Page implements HasForms
                             ->label('آدرس عمومی')
                             ->content(route('campaigns.yalda')),
                     ]),
-                Forms\Components\Section::make('هیرو و متن‌ها')
+                Forms\Components\Section::make('نوار اعلان بالای محتوا')
+                    ->description('زیر هدر فروشگاه نمایش داده می‌شود.')
                     ->schema([
-                        Forms\Components\TextInput::make('badge_text')
-                            ->label('برچسب کوچک بالای عنوان')
+                        Forms\Components\Toggle::make('announcement_enabled')
+                            ->label('نوار اعلان فعال باشد')
+                            ->default(true)
+                            ->inline(false),
+                        Forms\Components\TextInput::make('announcement_text')
+                            ->label('متن اعلان')
+                            ->maxLength(200),
+                        Forms\Components\TextInput::make('announcement_highlight')
+                            ->label('بخش برجسته (طلایی)')
+                            ->maxLength(120),
+                    ])
+                    ->columns(2),
+                Forms\Components\Section::make('هیرو')
+                    ->description('تصویر جداگانه ندارد؛ صحنهٔ تزئینی CSS نمایش داده می‌شود.')
+                    ->schema([
+                        Forms\Components\TextInput::make('season_label')
+                            ->label('برچسب بالای عنوان')
+                            ->maxLength(160)
+                            ->columnSpanFull(),
+                        Forms\Components\TextInput::make('hero_line_1')
+                            ->label('خط اول عنوان')
                             ->maxLength(80),
-                        Forms\Components\TextInput::make('hero_title')
-                            ->label('عنوان اصلی')
-                            ->required()
-                            ->maxLength(160),
+                        Forms\Components\TextInput::make('hero_line_2_prefix')
+                            ->label('خط دوم (قبل از کلمه برجسته)')
+                            ->maxLength(80),
+                        Forms\Components\TextInput::make('hero_line_2_highlight')
+                            ->label('کلمه برجسته (طلایی)')
+                            ->maxLength(40),
                         Forms\Components\Textarea::make('hero_intro')
                             ->label('متن توضیح')
                             ->rows(3)
                             ->columnSpanFull(),
-                        ShopMediaPicker::image('hero_image', 'campaigns/yalda', 'تصویر هیرو (اختیاری)')
-                            ->columnSpanFull(),
-                        Forms\Components\TextInput::make('cta_label')
-                            ->label('متن دکمه اسکرول به محصولات')
+                        Forms\Components\TextInput::make('hero_cta_primary')
+                            ->label('دکمه اصلی')
                             ->maxLength(80),
+                        Forms\Components\TextInput::make('hero_cta_secondary')
+                            ->label('دکمه ثانویه (لینک فروشگاه)')
+                            ->maxLength(80),
+                        Forms\Components\TextInput::make('hero_note')
+                            ->label('یادداشت پایین هیرو')
+                            ->maxLength(120)
+                            ->columnSpanFull(),
+                    ])
+                    ->columns(2),
+                Forms\Components\Section::make('بخش محصولات')
+                    ->schema([
+                        Forms\Components\TextInput::make('offers_overline')
+                            ->label('خط کوچک انگلیسی/تزئینی')
+                            ->maxLength(80),
+                        Forms\Components\TextInput::make('offers_title')
+                            ->label('عنوان بخش محصولات')
+                            ->required()
+                            ->maxLength(160),
+                        Forms\Components\TextInput::make('offers_subtitle')
+                            ->label('زیرعنوان')
+                            ->maxLength(200)
+                            ->columnSpanFull(),
+                        Forms\Components\TextInput::make('promo_title')
+                            ->label('عنوان نوار فیلتر')
+                            ->maxLength(120),
+                        Forms\Components\TextInput::make('promo_subtitle')
+                            ->label('زیرنویس نوار فیلتر')
+                            ->maxLength(200)
+                            ->columnSpanFull(),
                         Forms\Components\Textarea::make('meta_description')
                             ->label('توضیح متا (سئو)')
                             ->rows(2)
                             ->columnSpanFull(),
                     ])
                     ->columns(2),
-                Forms\Components\Section::make('فیلترهای محصول')
-                    ->description('درصد تخفیف از قیمت و sale_price محصول محاسبه می‌شود. بازه‌ها و چیپ‌های حداقل درصد در کد ثابت‌اند (۵–۹٪ تا ۴۰٪+ و چیپ‌های ۱۰، ۲۰، ۳۰، ۵۰).')
-                    ->schema([
-                        Forms\Components\Placeholder::make('filter_hint')
-                            ->label('')
-                            ->content('دسته‌بندی‌های فیلتر فقط دسته‌هایی را نشان می‌دهند که حداقل یک محصول فعال با تخفیف دارند.'),
-                    ]),
             ])
             ->statePath('data');
     }

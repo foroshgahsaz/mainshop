@@ -1256,6 +1256,13 @@ $settings->site();       // نام سایت، لوگو، ...
 | Voided (financial) | `/admin/orders/voided-financial` | `canceled` + پرداخت موفق (تست درگاه / بدون خروج انبار) |
 | View | `/admin/orders/{id}` | جزئیات، timeline، items؛ دکمه **PDF فاکتور** (همان قالب `pdf/sales-invoice` نماینده) برای سفارش‌های سایت و پیش‌فاکتور |
 
+### کمپین یلدا
+
+| صفحه | URL | کار |
+|------|-----|-----|
+| لندینگ | `/yalda` | محصولات با `sale_price < price`؛ فیلتر چیپ حداقل درصد، بازه (۵–۹ تا ۴۰٪+)، دسته‌های دارای تخفیف |
+| ادمین | `/admin/yalda-settings` | هیرو، فعال/غیرفعال — `YaldaSettingsService` |
+
 **View custom:** `resources/views/filament/orders/` — items table، notes
 
 **ستون روش پرداخت:** `ShopLabels::orderPaymentMethodLabel()` — نام درگاه از **آخرین پرداخت موفق** (`payments.status=success`، `paid_at`/`id`)؛ در غیر این صورت از `orders.payment_method`.
@@ -1442,6 +1449,7 @@ resources/views/layouts/shop.blade.php
 
 | تاریخ | توضیح |
 |-------|--------|
+| 2026-12-21 | کمپین **یلدا** `/yalda` + تنظیمات `/admin/yalda-settings`؛ `YaldaDiscountListingService` |
 | 2026-12-15 | حسابداری: **باطل (مالی)** برای سفارش پرداخت‌شده بدون خروج انبار؛ لیست `/admin/orders/voided-financial` — §24 |
 | 2026-12-10 | بتا: wire PascalCase + `StartDateYearMonth` فشرده (`YYYYMM`) مطابق نمونه پشتیبانی — `BetaCreditWirePayload` |
 | 2026-12-08 | ادمین پرداخت: تاریخچه `gateway_exchanges` بتا؛ consume همان `request_body` + OTP (بدون `requestId` در credit/request طبق مستند بانک) — [dev/07](dev/07-add-payment-gateway.md) |

@@ -170,6 +170,14 @@ class Product extends Model
         return $query->where('is_active', true);
     }
 
+    public function scopeDiscountedOnShop(Builder $query): Builder
+    {
+        return $query
+            ->where('price', '>', 0)
+            ->whereNotNull('sale_price')
+            ->whereColumn('sale_price', '<', 'price');
+    }
+
     public function getEffectivePriceAttribute(): int
     {
         if ($this->sale_price !== null && $this->sale_price < $this->price) {

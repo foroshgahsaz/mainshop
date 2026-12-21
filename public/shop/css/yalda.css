@@ -1,171 +1,696 @@
-.yalda-page .yalda-hero {
-  display: grid;
-  gap: 1.5rem;
+/* صفحه یلدا — تم مکمل فروشگاه (هدر/فوتر مشترک) */
+.yalda-page {
+  --yalda-wine: #4c1025;
+  --yalda-ruby: #a51e3d;
+  --yalda-gold: #e8c27a;
+  --yalda-gold2: #fff0c7;
+  --yalda-paper: #fff9f0;
+  --yalda-ink: #24141b;
+  --yalda-muted: #806d72;
+  background: var(--yalda-paper);
+}
+
+.yalda-page main {
+  background: var(--yalda-paper);
+}
+
+.yalda-announcement {
+  height: 38px;
+  background: #0e080c;
+  color: #f3dfc0;
+  display: flex;
   align-items: center;
-  padding: 1.5rem 1.25rem;
-  border-radius: 1rem;
-  background: linear-gradient(135deg, #7f1d1d 0%, #450a0a 45%, #1c1917 100%);
-  color: #fff7ed;
-  border: 1px solid rgba(251, 191, 36, 0.25);
+  justify-content: center;
+  gap: 9px;
+  font-size: 11px;
+  flex-wrap: wrap;
+  padding: 0 12px;
+  text-align: center;
 }
 
-@media (min-width: 768px) {
-  .yalda-page .yalda-hero {
-    grid-template-columns: 1fr minmax(200px, 320px);
-    padding: 2rem 2.25rem;
-  }
+.yalda-announcement strong {
+  color: var(--yalda-gold);
 }
 
-.yalda-hero__badge {
-  display: inline-block;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  padding: 0.25rem 0.75rem;
-  border-radius: 9999px;
-  background: rgba(251, 191, 36, 0.2);
-  color: #fde68a;
-  margin-bottom: 0.75rem;
+.yalda-hero {
+  min-height: 560px;
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 78% 42%, #8e1c38 0, #4b1026 37%, #1a0a14 75%);
+  color: #fff;
+}
+
+.yalda-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.12;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23e8c27a' stroke-width='.7'%3E%3Cpath d='M90 0v180M0 90h180M26 26l128 128M154 26L26 154'/%3E%3Ccircle cx='90' cy='90' r='52'/%3E%3Ccircle cx='90' cy='90' r='76'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 180px;
+  pointer-events: none;
+}
+
+.yalda-hero__inner {
+  max-width: 1240px;
+  min-height: 560px;
+  margin: auto;
+  padding: 56px 24px 64px;
+  display: grid;
+  grid-template-columns: 1.02fr 0.98fr;
+  align-items: center;
+  gap: 25px;
+  position: relative;
+  z-index: 1;
+}
+
+.yalda-season-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 14px;
+  border: 1px solid #e8c27a60;
+  border-radius: 30px;
+  color: var(--yalda-gold2);
+  font-size: 11px;
+  background: #ffffff08;
+}
+
+.yalda-season-label i {
+  width: 6px;
+  height: 6px;
+  background: var(--yalda-gold);
+  border-radius: 50%;
+  box-shadow: 0 0 12px var(--yalda-gold);
+  font-style: normal;
 }
 
 .yalda-hero__title {
-  font-size: 1.5rem;
-  font-weight: 800;
-  line-height: 1.35;
-  margin: 0 0 0.75rem;
+  font-size: clamp(36px, 5.5vw, 72px);
+  line-height: 1.27;
+  margin: 22px 0 16px;
+  font-weight: 900;
+  letter-spacing: -1px;
 }
 
-@media (min-width: 768px) {
-  .yalda-hero__title {
-    font-size: 1.875rem;
-  }
+.yalda-hero__title em {
+  font-style: normal;
+  color: var(--yalda-gold);
+  position: relative;
 }
 
-.yalda-hero__intro {
-  font-size: 0.9375rem;
-  line-height: 1.7;
-  color: #fed7aa;
-  margin: 0 0 1.25rem;
-  max-width: 40rem;
+.yalda-hero__title em::after {
+  content: "";
+  position: absolute;
+  right: 2px;
+  left: 0;
+  bottom: 0;
+  height: 5px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, transparent, var(--yalda-gold), transparent);
+  opacity: 0.65;
 }
 
-.yalda-hero__cta {
+.yalda-hero__desc {
+  max-width: 500px;
+  color: #f0dce0;
+  font-size: 14px;
+  line-height: 2.2;
+  margin: 0 0 28px;
+}
+
+.yalda-hero__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.yalda-gold-btn {
+  border: 0;
+  border-radius: 9px;
+  padding: 14px 24px;
+  background: linear-gradient(120deg, #f6dfa4, #d7a64e);
+  color: #3a1420;
+  font-size: 12px;
+  font-weight: 900;
+  box-shadow: 0 10px 30px #0a050733;
+  transition: 0.25s;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  padding: 0.625rem 1.25rem;
-  border-radius: 0.5rem;
-  background: #fbbf24;
-  color: #451a03;
-  font-weight: 700;
-  font-size: 0.9375rem;
+  gap: 12px;
   text-decoration: none;
-  transition: background 0.15s ease;
 }
 
-.yalda-hero__cta:hover {
-  background: #f59e0b;
-  color: #451a03;
+.yalda-gold-btn:hover {
+  transform: translateY(-3px);
+  color: #3a1420;
 }
 
-.yalda-hero__image {
-  width: 100%;
-  height: auto;
-  border-radius: 0.75rem;
-  object-fit: cover;
+.yalda-ghost-btn {
+  border: 1px solid #e8c27a77;
+  color: #fff;
+  border-radius: 9px;
+  padding: 13px 21px;
+  font-size: 12px;
+  background: #ffffff08;
+  text-decoration: none;
+}
+
+.yalda-hero__note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 32px;
+  color: #d5b9bf;
+  font-size: 10px;
+}
+
+.yalda-hero__note b {
+  color: var(--yalda-gold);
+}
+
+.yalda-stage {
+  height: 480px;
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.yalda-halo {
+  position: absolute;
+  width: 400px;
+  height: 400px;
+  border: 1px solid #e9c77d40;
+  border-radius: 50%;
+  box-shadow: 0 0 0 20px #e9c77d08, 0 0 0 55px #e9c77d05, 0 0 75px #d43b5225;
+}
+
+.yalda-halo::before,
+.yalda-halo::after {
+  content: "";
+  position: absolute;
+  border: 1px solid #e9c77d35;
+  border-radius: 50%;
+  inset: 35px;
+}
+
+.yalda-halo::after {
+  inset: 72px;
+}
+
+.yalda-platter {
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle, #fffdf8 0 52%, #d7c39e 52.5% 54%, #fff 54.5% 61%, #c9a45f 61.5% 63%, #f8f0e4 63.5% 70%, #a77b3e 70.5% 71.5%, #eee0c9 72%);
+  box-shadow: 0 35px 70px #09030999, inset 0 0 22px #a9875c45;
+  transform: rotate(-9deg);
+}
+
+.yalda-platter__center {
+  text-align: center;
+  color: #71152e;
+  z-index: 2;
+  font-weight: 900;
+  font-size: 26px;
+  line-height: 1.6;
+}
+
+.yalda-platter__center small {
+  display: block;
+  letter-spacing: 3px;
+  font-size: 9px;
+  color: #9a7440;
+}
+
+.yalda-pomegranate {
+  position: absolute;
+  z-index: 4;
+  width: 100px;
+  height: 100px;
+  border-radius: 48% 52% 49% 51%;
+  background: radial-gradient(circle at 30% 25%, #ed6470 0, #b20f35 32%, #650b27 78%);
+  right: 5%;
+  bottom: 8%;
+  transform: rotate(13deg);
+}
+
+.yalda-watermelon {
+  position: absolute;
+  z-index: 4;
+  width: 115px;
+  height: 75px;
+  left: 0;
+  bottom: 10%;
+  border-radius: 10px 10px 75px 75px;
+  background: linear-gradient(180deg, #31804a 0 12%, #f5e5bd 12% 20%, #d52e4c 20%);
+  transform: rotate(16deg);
+}
+
+.yalda-leaf {
+  position: absolute;
+  z-index: 1;
+  color: #547a50;
+  font-size: 55px;
+}
+
+.yalda-leaf--1 {
+  left: 7%;
+  top: 12%;
+  transform: rotate(-30deg);
+}
+
+.yalda-leaf--2 {
+  right: 0;
+  top: 14%;
+  font-size: 46px;
+  transform: rotate(35deg);
+}
+
+.yalda-star {
+  position: absolute;
+  color: var(--yalda-gold);
+  font-size: 22px;
+  z-index: 4;
+  animation: yalda-twinkle 2.6s ease-in-out infinite;
+}
+
+.yalda-star--a { top: 9%; right: 18%; }
+.yalda-star--b { top: 35%; left: 4%; animation-delay: 0.7s; }
+.yalda-star--c { bottom: 8%; right: 18%; animation-delay: 1.2s; }
+
+@keyframes yalda-twinkle {
+  0%, 100% { opacity: 0.4; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+
+.yalda-float-tag {
+  position: absolute;
+  z-index: 5;
+  top: 17%;
+  left: 2%;
+  border: 1px solid #e8c27a70;
+  background: #210d19c9;
+  backdrop-filter: blur(8px);
+  border-radius: 10px;
+  padding: 12px 15px;
+  color: #f9e9c8;
+  font-size: 10px;
+}
+
+.yalda-float-tag b {
+  display: block;
+  color: var(--yalda-gold);
+  font-size: 18px;
+  margin-bottom: 2px;
+}
+
+.yalda-benefits {
+  background: #f3e8d8;
+  border-bottom: 1px solid #e7d7c1;
+}
+
+.yalda-benefit-row {
+  max-width: 1120px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 21px 20px;
+}
+
+.yalda-benefit {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 11px;
+  border-left: 1px solid #ddcbb4;
+}
+
+.yalda-benefit:last-child {
+  border: 0;
+}
+
+.yalda-benefit__icon {
+  width: 37px;
+  height: 37px;
+  border-radius: 12px;
+  background: #fff9ef;
+  color: #8a2940;
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  flex-shrink: 0;
+}
+
+.yalda-benefit b {
+  display: block;
+  color: #4a2731;
+  font-size: 11px;
+}
+
+.yalda-benefit small {
+  display: block;
+  color: #8a7777;
+  font-size: 9px;
+  margin-top: 3px;
+}
+
+.yalda-section {
+  max-width: 1240px;
+  margin: auto;
+  padding: 64px 25px 80px;
+}
+
+.yalda-section-heading {
+  text-align: center;
+  margin-bottom: 35px;
+}
+
+.yalda-overline {
+  letter-spacing: 3px;
+  color: #ad874d;
+  font-size: 10px;
+}
+
+.yalda-section-heading h2 {
+  font-size: 31px;
+  color: var(--yalda-wine);
+  margin: 10px 0 7px;
+  font-weight: 900;
+}
+
+.yalda-section-heading p {
+  font-size: 12px;
+  color: var(--yalda-muted);
+  margin: 0;
+}
+
+.yalda-heading-ornament {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  color: #b58b4b;
+  margin-top: 15px;
+}
+
+.yalda-promo {
+  background: #fff;
+  border: 1px solid #eee2d4;
+  border-radius: 17px;
+  padding: 17px 20px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  box-shadow: 0 8px 28px #4d1c2a08;
+}
+
+.yalda-promo__title {
+  font-size: 12px;
+  color: #5b3841;
+  font-weight: 800;
+}
+
+.yalda-promo__title span {
+  display: block;
+  font-size: 10px;
+  color: #9b8583;
+  font-weight: 400;
+  margin-top: 4px;
+}
+
+.yalda-promo__controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 .yalda-filters {
-  margin-bottom: 1.5rem;
-  padding: 1rem 1.25rem;
-  border-radius: 0.75rem;
-  background: #fff;
-  border: 1px solid #e7e5e4;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
 }
 
-.yalda-filters__title {
-  font-size: 1.125rem;
-  font-weight: 700;
-  margin: 0 0 1rem;
-  color: #1c1917;
+.yalda-filter {
+  border: 1px solid #eadbcb;
+  border-radius: 30px;
+  padding: 8px 14px;
+  background: #fffaf5;
+  color: #80646a;
+  font-size: 10px;
+  transition: 0.2s;
+  text-decoration: none;
 }
 
-.yalda-filters__group + .yalda-filters__group {
-  margin-top: 1rem;
-  padding-top: 1rem;
-  border-top: 1px solid #f5f5f4;
+.yalda-filter--active,
+.yalda-filter:hover {
+  background: var(--yalda-wine);
+  color: #fff;
+  border-color: var(--yalda-wine);
 }
 
-.yalda-filters__label {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: #57534e;
-  margin: 0 0 0.5rem;
+.yalda-sort {
+  border: 1px solid #eadbcb;
+  background: #fffaf5;
+  border-radius: 8px;
+  padding: 9px 12px;
+  color: #775e63;
+  font: inherit;
+  font-size: 10px;
+  min-width: 145px;
 }
 
-.yalda-chips {
+.yalda-bands {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.yalda-chip {
-  display: inline-flex;
   align-items: center;
-  padding: 0.375rem 0.875rem;
-  border-radius: 9999px;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  border: 1px solid #d6d3d1;
-  background: #fafaf9;
-  color: #44403c;
-  text-decoration: none;
-  transition: border-color 0.15s, background 0.15s, color 0.15s;
+  gap: 7px;
+  margin-bottom: 20px;
 }
 
-.yalda-chip:hover {
-  border-color: #b91c1c;
-  color: #b91c1c;
+.yalda-bands__label {
+  font-size: 10px;
+  color: var(--yalda-muted);
+  margin-left: 4px;
 }
 
-.yalda-chip--active {
-  background: #7f1d1d;
-  border-color: #7f1d1d;
-  color: #fff;
+.yalda-results-meta {
+  font-size: 12px;
+  color: var(--yalda-muted);
+  margin: 0 0 20px;
 }
 
-.yalda-chip--active:hover {
-  color: #fff;
+.yalda-results-meta a {
+  color: var(--yalda-ruby);
+  font-weight: 700;
 }
 
-.yalda-filters__hint {
-  font-size: 0.75rem;
-  color: #a8a29e;
-  margin: 0.5rem 0 0;
+.yalda-products {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 17px;
 }
 
-.yalda-filters__select {
-  width: 100%;
-  max-width: 20rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.5rem;
-  border: 1px solid #d6d3d1;
-  font: inherit;
+.yalda-product {
   background: #fff;
+  border: 1px solid #eee3d8;
+  border-radius: 13px;
+  overflow: hidden;
+  transition: 0.28s;
 }
 
-.yalda-filters__count {
-  margin: 1rem 0 0;
-  font-size: 0.875rem;
-  color: #57534e;
+.yalda-product:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 18px 38px #49132415;
+  border-color: #d9c5a7;
 }
 
-.yalda-filters__clear {
-  color: #b91c1c;
-  font-weight: 600;
-  text-decoration: underline;
+.yalda-product__link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
 }
 
-#yalda-products {
+.yalda-product__photo {
+  height: 225px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 48%, #fff 0, #f8f2e9 58%, #eee2d1 100%);
+  overflow: hidden;
+}
+
+.yalda-product__img {
+  max-height: 180px;
+  max-width: 90%;
+  object-fit: contain;
+  z-index: 1;
+}
+
+.yalda-product__sale-tag {
+  position: absolute;
+  top: 13px;
+  right: 13px;
+  background: var(--yalda-ruby);
+  color: #fff;
+  border-radius: 5px;
+  padding: 6px 9px;
+  font-size: 9px;
+  font-weight: 800;
+  z-index: 3;
+}
+
+.yalda-product__content {
+  padding: 15px;
+}
+
+.yalda-product__category {
+  color: #a17d49;
+  font-size: 9px;
+  margin-bottom: 7px;
+}
+
+.yalda-product__title {
+  font-size: 12px;
+  line-height: 1.9;
+  margin: 0 0 13px;
+  min-height: 45px;
+  overflow: hidden;
+  color: #3d2a30;
+  font-weight: 700;
+}
+
+.yalda-product .shop-price__current {
+  color: #072b77 !important;
+  font-weight: 900 !important;
+  font-size: 13px;
+}
+
+.yalda-product .shop-price__compare {
+  color: #ad9fa0;
+  text-decoration: line-through;
+  font-size: 9px;
+}
+
+.yalda-product__cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: #f7f0e7;
+  color: var(--yalda-wine);
+  border-radius: 7px;
+  margin-top: 13px;
+  padding: 10px;
+  font-size: 10px;
+  font-weight: 800;
+  transition: 0.2s;
+}
+
+.yalda-product:hover .yalda-product__cta {
+  background: var(--yalda-wine);
+  color: #fff;
+}
+
+.yalda-empty {
+  text-align: center;
+  padding: 35px;
+  color: var(--yalda-muted);
+  font-size: 13px;
+}
+
+.yalda-pagination {
+  margin-top: 28px;
+}
+
+#offers {
   scroll-margin-top: 5rem;
+}
+
+@media (max-width: 950px) {
+  .yalda-hero__inner {
+    grid-template-columns: 1fr 1fr;
+  }
+  .yalda-products {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 700px) {
+  .yalda-announcement {
+    font-size: 9px;
+    height: auto;
+    min-height: 38px;
+    padding: 6px;
+  }
+  .yalda-hero__inner {
+    display: flex;
+    flex-direction: column-reverse;
+    text-align: center;
+    padding: 24px 18px 40px;
+    min-height: 0;
+  }
+  .yalda-hero {
+    min-height: 0;
+  }
+  .yalda-stage {
+    height: 320px;
+    width: 100%;
+    transform: scale(0.92);
+  }
+  .yalda-hero__desc {
+    margin: 0 auto 20px;
+  }
+  .yalda-hero__actions {
+    justify-content: center;
+  }
+  .yalda-hero__note {
+    justify-content: center;
+    margin-top: 20px;
+  }
+  .yalda-benefit-row {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+  }
+  .yalda-benefit {
+    justify-content: flex-start;
+    border: 0;
+  }
+  .yalda-section {
+    padding: 48px 14px 56px;
+  }
+  .yalda-promo {
+    display: block;
+  }
+  .yalda-filters {
+    margin: 13px 0;
+  }
+  .yalda-sort {
+    width: 100%;
+  }
+  .yalda-products {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .yalda-product__photo {
+    height: 155px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yalda-star {
+    animation: none;
+  }
+  .yalda-gold-btn:hover,
+  .yalda-product:hover {
+    transform: none;
+  }
 }

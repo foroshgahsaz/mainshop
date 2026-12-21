@@ -43,7 +43,9 @@ class YaldaPageTest extends TestCase
             ->assertOk()
             ->assertSee('محصول ۵٪', false)
             ->assertSee('محصول ۱۵٪', false)
-            ->assertSee('yalda-filters', false);
+            ->assertSee('yalda-hero', false)
+            ->assertSee('id="offers"', false)
+            ->assertDontSee('میز یلدا را به یک خاطره تبدیل کن', false);
 
         $this->get('/yalda?discount_band=10-19')
             ->assertOk()

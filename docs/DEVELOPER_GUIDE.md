@@ -1260,8 +1260,8 @@ $settings->site();       // نام سایت، لوگو، ...
 
 | صفحه | URL | کار |
 |------|-----|-----|
-| لندینگ | `/yalda` | محصولات با `sale_price < price`؛ فیلتر چیپ حداقل درصد، بازه (۵–۹ تا ۴۰٪+)، دسته‌های دارای تخفیف |
-| ادمین | `/admin/yalda-settings` | هیرو، فعال/غیرفعال — `YaldaSettingsService` |
+| لندینگ | `/yalda` | layout فروشگاه؛ نوار اعلان + هیرو CSS + فیلتر و گرید محصول (قیمت آبی) |
+| ادمین | `/admin/yalda-settings` | متن هیرو/بخش محصولات، نوار اعلان — `YaldaSettingsService` |
 
 **View custom:** `resources/views/filament/orders/` — items table، notes
 
@@ -1449,6 +1449,8 @@ resources/views/layouts/shop.blade.php
 
 | تاریخ | توضیح |
 |-------|--------|
+| 2026-12-26 | لیست سفارش: **نوپی** — ستون کد پیگیری درگاه = `refNumber` (نه توکن UUID) در `Payment::gatewayTrackingReference` |
+| 2026-12-21 | یلدا: تم premium (هیرو CSS، بدون بنر تصویر/بدون بلوک story) + کارت محصول اختصاصی |
 | 2026-12-21 | کمپین **یلدا** `/yalda` + تنظیمات `/admin/yalda-settings`؛ `YaldaDiscountListingService` |
 | 2026-12-15 | حسابداری: **باطل (مالی)** برای سفارش پرداخت‌شده بدون خروج انبار؛ لیست `/admin/orders/voided-financial` — §24 |
 | 2026-12-10 | بتا: wire PascalCase + `StartDateYearMonth` فشرده (`YYYYMM`) مطابق نمونه پشتیبانی — `BetaCreditWirePayload` |

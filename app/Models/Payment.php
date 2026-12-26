@@ -90,15 +90,24 @@ class Payment extends Model
     {
         $raw = is_array($this->raw_response) ? $this->raw_response : [];
 
-        $candidates = $this->gateway === 'digipay'
-            ? [
+        $gateway = (string) $this->gateway;
+
+        $candidates = match ($gateway) {
+            'digipay' => [
                 data_get($raw, 'digipay_callback.trackingCode'),
                 data_get($raw, 'trackingCode'),
                 $this->transaction_id,
                 $this->card_number,
                 data_get($raw, 'digipay_tracking_code'),
-            ]
-            : [
+            ],
+            'nopay', 'toopi' => [
+                data_get($raw, 'verify.response.result.entity.refNumber'),
+                data_get($raw, 'verify.response.entity.refNumber'),
+                data_get($raw, 'result.entity.refNumber'),
+                $this->card_number,
+                data_get($raw, 'verify.response.result.entity.orderID'),
+            ],
+            default => [
                 data_get($raw, 'trackingCode'),
                 data_get($raw, 'rrn'),
                 data_get($raw, 'data.rrn'),
@@ -107,7 +116,8 @@ class Payment extends Model
                 data_get($raw, 'data.referenceId'),
                 $this->transaction_id,
                 $this->card_number,
-            ];
+            ],
+        };
 
         foreach ($candidates as $candidate) {
             $code = trim((string) $candidate);

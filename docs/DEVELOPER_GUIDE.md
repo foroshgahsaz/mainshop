@@ -809,9 +809,17 @@ $middleware->validateCsrfTokens(except: [
 ### دستورات
 
 ```bash
-php artisan shop:cache-warm      # پر کردن cache (شامل هدر/megaMenu)
+php artisan shop:cache-warm      # payload + هدر/megaMenu + پیش‌ساخت تامبنیل WebP صفحهٔ اصلی (thumbs/)
 php artisan cache:clear          # پاک کردن
 ```
+
+### تصاویر فروشگاه (CPU / TTFB)
+
+- **آپلود ادمین:** `ImageOptimizer` همان لحظه WebP می‌سازد (`config/image-optimizer.php`).
+- **نمایش:** برای سکشن‌های `homepage-images` با `enabled: true`، URL به `/thumb/{section}/{path}` می‌رود؛ اولین درخواست هر تصویر روی **همان پاد PHP** resize می‌کند (GD/Imagick). کش فایل: `storage/.../thumbs/{section}/…`.
+- **رفع لگ بعد از deploy:** `shop:cache-warm` علاوه بر کش Laravel، تامبنیل‌های بخش‌های صفحهٔ اصلی را روی دیسک می‌سازد تا بازدیدکننده اول CPU نخورد.
+- **HTML:** ساخت URL تامبنیل دیگر برای هر `<img>` یک `Storage::exists` هم‌زمان نمی‌زند (`DisplayImageService::url`).
+- **فشرده‌سازی CSS/JS:** ادمین → فشرده‌سازی فروشگاه + `shop:minify-assets` (اختیاری ولی ~۱۰۰KB+ کمتر در هر صفحه).
 
 ### Production (الزامی)
 
@@ -1449,6 +1457,7 @@ resources/views/layouts/shop.blade.php
 
 | تاریخ | توضیح |
 |-------|--------|
+| 2026-12-27 | سرعت فروشگاه: حذف `exists` هم‌زمان هنگام ساخت URL تامبنیل؛ `shop:cache-warm` پیش‌ساخت thumbs صفحهٔ اصلی؛ کم‌کردن query هدر (`HeaderAuth` بدون `fresh` هر رندر) — §11 |
 | 2026-12-26 | لیست سفارش: **نوپی** — ستون کد پیگیری درگاه = `refNumber` (نه توکن UUID) در `Payment::gatewayTrackingReference` |
 | 2026-12-21 | یلدا: تم premium (هیرو CSS، بدون بنر تصویر/بدون بلوک story) + کارت محصول اختصاصی |
 | 2026-12-21 | کمپین **یلدا** `/yalda` + تنظیمات `/admin/yalda-settings`؛ `YaldaDiscountListingService` |

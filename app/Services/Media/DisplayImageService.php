@@ -41,20 +41,50 @@ class DisplayImageService
             return ShopMedia::url($path);
         }
 
-        try {
-            $exists = Storage::disk('public')->exists($path);
-        } catch (\Throwable) {
-            $exists = false;
-        }
-
-        if (! $exists) {
-            return ShopMedia::url($path);
-        }
-
+        // Avoid synchronous disk I/O during Blade render; ThumbnailController handles missing sources.
         return route('shop.thumbnail', [
             'section' => $section,
             'path' => $path,
         ]);
+    }
+
+    /**
+     * Build cached WebP under thumbs/ if missing (CPU-bound; run from shop:cache-warm, not during HTML).
+     */
+    public function ensureDisplayCache(string $section, ?string $path): bool
+    {
+        if (! is_string($path) || $path === '') {
+            return false;
+        }
+
+        $path = MediaPath::normalize($path) ?? ltrim($path, '/');
+
+        if ($path === '' || str_contains($path, '..')) {
+            return false;
+        }
+
+        $preset = $this->homepageImages->forSection($section);
+
+        if ($preset === null || ! ($preset['enabled'] ?? true)) {
+            return true;
+        }
+
+        $disk = Storage::disk('public');
+
+        if (! $disk->exists($path)) {
+            return false;
+        }
+
+        $optimizerPreset = in_array($section, ['hero', 'hero_mobile'], true)
+            ? $this->heroThumbnailPreset($section)
+            : $this->homepageImages->optimizerPreset($section);
+        $cachePath = $this->cachePath($section, $path, $optimizerPreset);
+
+        if (! $disk->exists($cachePath)) {
+            $this->generateCache($disk, $path, $cachePath, $optimizerPreset);
+        }
+
+        return $disk->exists($cachePath);
     }
 
     public function render(string $section, string $path): ?\Symfony\Component\HttpFoundation\BinaryFileResponse

@@ -10,7 +10,9 @@ use App\Models\Post;
 use App\Models\Product;
 use App\Models\ShippingMethod;
 use App\Services\Settings\HomepageSettingsService;
+use App\Services\Media\DisplayImageService;
 use App\Services\Shop\EnsureDarikCreditPlan;
+use App\Support\ShopFormatter;
 use App\Services\Shop\HomepageCreditPlanService;
 use App\Services\Shop\HomepagePartnerService;
 use App\Services\Shop\CatalogFamilyCategoryMapper;
@@ -60,13 +62,12 @@ class ShopCacheService
     {
         $staff = ShopStaffPreview::enabled();
 
-        // اگر ردیف داریک در DB نبود، قبل از کش خانه ساخته شود.
-        app(EnsureDarikCreditPlan::class)->ensure();
-
         return $this->remember(
             self::HOME_PAYLOAD_KEY.$this->staffCacheSuffix($staff),
             config('shop.cache.home_ttl'),
             function () use ($staff) {
+                app(EnsureDarikCreditPlan::class)->ensure();
+
                 $homepage = app(HomepageSettingsService::class);
                 $productQuery = fn () => Product::query()
                     ->visibleOnShop($staff)
@@ -372,12 +373,51 @@ class ShopCacheService
     public function warm(): void
     {
         $this->homePayload();
+        $this->warmHomeDisplayThumbnails();
         $this->headerPayload();
         $this->categories();
         $this->brands();
         $this->productPriceBounds();
         $this->shippingMethods();
         $this->productListing(['sort' => 'created_at', 'direction' => 'desc', 'page' => 1]);
+    }
+
+    public function warmHomeDisplayThumbnails(): void
+    {
+        if (! config('image-optimizer.enabled', true)) {
+            return;
+        }
+
+        $payload = $this->homePayload();
+        $display = app(DisplayImageService::class);
+
+        /** @var array<string, list<string>> $sectionCollections */
+        $sectionCollections = [
+            'deals' => ['discounted'],
+            'new_products' => ['new'],
+            'best_sellers' => ['best_sellers'],
+            'blog' => ['posts'],
+        ];
+
+        foreach ($sectionCollections as $section => $keys) {
+            foreach ($keys as $key) {
+                $items = $payload[$key] ?? collect();
+
+                if (! $items instanceof \Illuminate\Support\Collection) {
+                    continue;
+                }
+
+                foreach ($items as $item) {
+                    if ($key === 'posts') {
+                        $path = $item->image ?? null;
+                    } else {
+                        $path = ShopFormatter::productImagePath($item);
+                    }
+
+                    $display->ensureDisplayCache($section, is_string($path) ? $path : null);
+                }
+            }
+        }
     }
 
     public function forgetProduct(Product $product): void
@@ -450,12 +490,14 @@ class ShopCacheService
      */
     public function plansIndexCards(): array
     {
-        app(EnsureDarikCreditPlan::class)->ensure();
-
         return $this->remember(
             self::PLANS_INDEX_KEY,
             config('shop.cache.home_ttl'),
-            fn () => app(HomepageCreditPlanService::class)->allActiveCards(),
+            function () {
+                app(EnsureDarikCreditPlan::class)->ensure();
+
+                return app(HomepageCreditPlanService::class)->allActiveCards();
+            },
             ['shop', 'home', 'plans']
         );
     }

@@ -379,7 +379,29 @@ class ShopCacheService
         $this->brands();
         $this->productPriceBounds();
         $this->shippingMethods();
-        $this->productListing(['sort' => 'created_at', 'direction' => 'desc', 'page' => 1]);
+        $listing = $this->productListing(['sort' => 'created_at', 'direction' => 'desc', 'page' => 1]);
+        $this->warmProductDisplayThumbnails($listing->getCollection(), 'product_listing');
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, Product>|\Illuminate\Support\Collection<int, mixed>  $products
+     */
+    public function warmProductDisplayThumbnails(\Illuminate\Support\Collection $products, string $section): void
+    {
+        if (! config('image-optimizer.enabled', true)) {
+            return;
+        }
+
+        $display = app(DisplayImageService::class);
+
+        foreach ($products as $product) {
+            if (! $product instanceof Product) {
+                continue;
+            }
+
+            $path = ShopFormatter::productImagePath($product);
+            $display->ensureDisplayCache($section, is_string($path) ? $path : null);
+        }
     }
 
     public function warmHomeDisplayThumbnails(): void

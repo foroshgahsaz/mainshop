@@ -817,7 +817,7 @@ php artisan cache:clear          # پاک کردن
 
 - **آپلود ادمین:** `ImageOptimizer` همان لحظه WebP می‌سازد (`config/image-optimizer.php`).
 - **نمایش:** برای سکشن‌های `homepage-images` با `enabled: true`، URL به `/thumb/{section}/{path}` می‌رود؛ اولین درخواست هر تصویر روی **همان پاد PHP** resize می‌کند (GD/Imagick). کش فایل: `storage/.../thumbs/{section}/…`.
-- **رفع لگ بعد از deploy:** `shop:cache-warm` علاوه بر کش Laravel، تامبنیل‌های بخش‌های صفحهٔ اصلی را روی دیسک می‌سازد تا بازدیدکننده اول CPU نخورد.
+- **رفع لگ بعد از deploy:** `shop:cache-warm` علاوه بر کش Laravel، تامبنیل‌های صفحهٔ اصلی و **صفحهٔ اول لیست محصولات** (`product_listing`) را روی دیسک می‌سازد تا بازدیدکننده اول CPU نخورد.
 - **HTML:** ساخت URL تامبنیل دیگر برای هر `<img>` یک `Storage::exists` هم‌زمان نمی‌زند (`DisplayImageService::url`).
 - **فشرده‌سازی CSS/JS:** ادمین → فشرده‌سازی فروشگاه + `shop:minify-assets` (اختیاری ولی ~۱۰۰KB+ کمتر در هر صفحه).
 

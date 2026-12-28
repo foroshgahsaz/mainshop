@@ -1457,6 +1457,7 @@ resources/views/layouts/shop.blade.php
 
 | تاریخ | توضیح |
 |-------|--------|
+| 2026-12-28 | تست deploy: `GET /up/build` + webhook `POST /internal/deploy/webhook` (`DEPLOY_WEBHOOK_TOKEN`) — [dev/03](dev/03-production-k8s-liara.md) §8 |
 | 2026-12-27 | سرعت فروشگاه: حذف `exists` هم‌زمان هنگام ساخت URL تامبنیل؛ `shop:cache-warm` پیش‌ساخت thumbs صفحهٔ اصلی؛ کم‌کردن query هدر (`HeaderAuth` بدون `fresh` هر رندر) — §11 |
 | 2026-12-26 | لیست سفارش: **نوپی** — ستون کد پیگیری درگاه = `refNumber` (نه توکن UUID) در `Payment::gatewayTrackingReference` |
 | 2026-12-21 | یلدا: تم premium (هیرو CSS، بدون بنر تصویر/بدون بلوک story) + کارت محصول اختصاصی |

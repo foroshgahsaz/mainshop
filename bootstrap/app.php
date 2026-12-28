@@ -25,6 +25,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             'payment/callback/bmi',
             'payment/callback/nopay',
             'payment/callback/toopi',
+            'internal/deploy/webhook',
         ]);
         $middleware->redirectGuestsTo(function ($request) {
             if ($request->expectsJson()) {

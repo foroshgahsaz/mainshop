@@ -300,7 +300,7 @@ class ShopCacheService
                 ->latest()
                 ->take($limit)
                 ->get(),
-            ['shop', 'products']
+            ['shop', 'related']
         );
     }
 
@@ -318,11 +318,11 @@ class ShopCacheService
 
         $callback = fn () => $this->buildProductListingQuery($filters)->paginate($perPage, ['*'], 'page', $page);
 
+        $this->trackListingKey($cacheKey, $page);
+
         if ($this->supportsTags()) {
             return Cache::tags(['shop', 'products'])->remember($cacheKey, $ttl, $callback);
         }
-
-        $this->trackListingKey($cacheKey);
 
         return Cache::remember($cacheKey, $ttl, $callback);
     }
@@ -444,9 +444,38 @@ class ShopCacheService
 
     public function forgetProduct(Product $product): void
     {
-        $this->forget("shop:product:{$product->slug}");
-        $this->flushTag('home');
-        $this->flushTag('products');
+        $slugs = array_values(array_unique(array_filter([
+            $product->slug,
+            $product->getOriginal('slug'),
+        ])));
+
+        foreach ($slugs as $slug) {
+            $this->forgetTaggedKey('shop:product:'.$slug, ['shop', 'products']);
+            $this->forgetTaggedKey('shop:product:'.$slug.':staff', ['shop', 'products']);
+        }
+
+        $this->forgetHomeKeys();
+        $this->forgetRelatedProducts();
+        $this->forgetFirstListingPages();
+    }
+
+    protected function forgetHomeKeys(): void
+    {
+        $keys = [
+            self::HOME_PAYLOAD_KEY,
+            self::HOME_PAYLOAD_KEY.':staff',
+            'shop:home:payload',
+            'shop:home:sliders',
+            'shop:home:sections',
+        ];
+
+        foreach ($keys as $key) {
+            if ($this->supportsTags()) {
+                Cache::tags(['shop', 'home'])->forget($key);
+            }
+
+            Cache::forget($key);
+        }
     }
 
     public function forgetCategory(): void
@@ -540,11 +569,14 @@ class ShopCacheService
             return ['total' => 0, 'items' => collect()];
         }
 
-        $builder = $this->buildProductListingQuery([
-            'search' => $query,
-            'sort' => 'created_at',
-            'direction' => 'desc',
-        ]);
+        $builder = Product::query()
+            ->with(['images' => fn ($q) => $q->orderBy('position'), 'category', 'brand'])
+            ->visibleOnShop(ShopStaffPreview::enabled())
+            ->where(function ($inner) use ($query): void {
+                $inner->where('name', 'like', "%{$query}%")
+                    ->orWhere('sku', 'like', "%{$query}%");
+            })
+            ->orderByDesc('created_at');
 
         $total = (clone $builder)->count();
         $items = $builder->limit($limit)->get();
@@ -559,16 +591,56 @@ class ShopCacheService
     {
         if ($this->supportsTags()) {
             Cache::tags(['shop', 'products'])->flush();
-
-            return;
         }
 
-        foreach (Cache::get(self::LISTING_INDEX_KEY, []) as $key) {
-            Cache::forget($key);
+        foreach ($this->listingIndex() as $key => $page) {
+            $this->forgetListingKey((string) $key);
         }
 
         Cache::forget(self::LISTING_INDEX_KEY);
-        Cache::forget('shop:products:price-bounds');
+        $this->forgetTaggedKey('shop:products:price-bounds', ['shop', 'products']);
+        $this->forgetRelatedProducts();
+    }
+
+    /**
+     * بعد از ویرایش یک محصول فقط صفحهٔ اول لیست‌ها پاک می‌شود.
+     * صفحه‌های بعدی تا پایان TTL می‌مانند. رکورد محصول عوض نمی‌شود.
+     */
+    public function forgetFirstListingPages(): void
+    {
+        $kept = [];
+
+        foreach ($this->listingIndex() as $key => $page) {
+            if ((int) $page <= 1) {
+                $this->forgetListingKey((string) $key);
+
+                continue;
+            }
+
+            $kept[(string) $key] = (int) $page;
+        }
+
+        if ($kept === []) {
+            Cache::forget(self::LISTING_INDEX_KEY);
+        } else {
+            Cache::put(
+                self::LISTING_INDEX_KEY,
+                $kept,
+                config('shop.cache.products_ttl') * 24
+            );
+        }
+
+        $this->forgetTaggedKey('shop:products:price-bounds', ['shop', 'products']);
+    }
+
+    /**
+     * محصولات مرتبط تگ جدا دارند تا پاک‌کردنشان صفحه‌های بعدی لیست را نگه دارد.
+     */
+    protected function forgetRelatedProducts(): void
+    {
+        if ($this->supportsTags()) {
+            Cache::tags(['related'])->flush();
+        }
     }
 
     protected function buildProductListingQuery(array $filters)
@@ -625,22 +697,59 @@ class ShopCacheService
         return $staff ? ':staff' : '';
     }
 
-    protected function trackListingKey(string $key): void
+    protected function trackListingKey(string $key, int $page): void
     {
-        if ($this->supportsTags()) {
+        $index = $this->listingIndex();
+
+        if (($index[$key] ?? null) === $page) {
             return;
         }
 
-        $index = Cache::get(self::LISTING_INDEX_KEY, []);
+        $index[$key] = $page;
+        Cache::put(
+            self::LISTING_INDEX_KEY,
+            $index,
+            config('shop.cache.products_ttl') * 24
+        );
+    }
 
-        if (! in_array($key, $index, true)) {
-            $index[] = $key;
-            Cache::put(
-                self::LISTING_INDEX_KEY,
-                $index,
-                config('shop.cache.products_ttl') * 24
-            );
+    /**
+     * @return array<string, int>
+     */
+    protected function listingIndex(): array
+    {
+        $stored = Cache::get(self::LISTING_INDEX_KEY, []);
+
+        if (! is_array($stored)) {
+            return [];
         }
+
+        $index = [];
+
+        foreach ($stored as $key => $value) {
+            if (is_int($key) && is_string($value)) {
+                $index[$value] = 1;
+
+                continue;
+            }
+
+            if (is_string($key)) {
+                $index[$key] = max(1, (int) $value);
+            }
+        }
+
+        return $index;
+    }
+
+    protected function forgetListingKey(string $key): void
+    {
+        if ($this->supportsTags()) {
+            Cache::tags(['shop', 'products'])->forget($key);
+
+            return;
+        }
+
+        Cache::forget($key);
     }
 
     protected function remember(string $key, int $ttl, callable $callback, array $tags = [])
@@ -654,6 +763,18 @@ class ShopCacheService
 
     protected function forget(string $key): void
     {
+        Cache::forget($key);
+    }
+
+    /**
+     * @param  list<string>  $tags
+     */
+    protected function forgetTaggedKey(string $key, array $tags): void
+    {
+        if ($this->supportsTags()) {
+            Cache::tags($tags)->forget($key);
+        }
+
         Cache::forget($key);
     }
 

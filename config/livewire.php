@@ -117,8 +117,9 @@ return [
     |
     */
 
-    // فروشگاه اسکریپت را خودش با partials.livewire-scripts می‌گذارد.
-    // اگر true بماند، Livewire دوباره livewire.min.js را تزریق می‌کند و هر صفحه دو بار لود می‌شود.
+    // فروشگاه: partials.livewire-scripts
+    // پنل ادمین/نماینده: filament.hooks.styles و filament.hooks.scripts
+    // اگر true باشد و فروشگاه هم اسکریپت دستی بگذارد، Livewire دو بار لود می‌شود.
     'inject_assets' => false,
 
     /*

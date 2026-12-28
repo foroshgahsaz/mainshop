@@ -1,3 +1,4 @@
+@livewireScripts
 <script src="{{ asset('vendor/bootstrap/5.3.0/js/bootstrap.bundle.min.js') }}" defer></script>
 @if (request()->routeIs('filament.admin.pages.dashboard'))
     @include('filament.hooks.dashboard-map-scripts')

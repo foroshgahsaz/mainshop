@@ -654,8 +654,6 @@ class ShopCacheService
                 $q->where(function ($query) use ($search) {
                     $query->where('name', 'like', "%{$search}%")
                         ->orWhere('sku', 'like', "%{$search}%")
-                        ->orWhere('short_description', 'like', "%{$search}%")
-                        ->orWhere('description', 'like', "%{$search}%")
                         ->orWhereHas('brand', fn ($b) => $b->where('name', 'like', "%{$search}%"))
                         ->orWhereHas('category', fn ($c) => $c->where('name', 'like', "%{$search}%"));
                 });

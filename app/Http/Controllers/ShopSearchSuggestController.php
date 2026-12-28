@@ -29,7 +29,7 @@ class ShopSearchSuggestController extends Controller
                 'id' => $product->id,
                 'name' => $product->name,
                 'url' => route('products.show', $product),
-                'image' => ShopFormatter::productImage($product),
+                'image' => ShopFormatter::productImageForSection($product, 'product_thumb'),
                 'price' => ShopLabels::formatMoney($product->effective_price),
             ];
         })->values();

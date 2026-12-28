@@ -67,7 +67,7 @@
     </nav>
 
     <div class="product-page-shell">
-        <div class="product-page-shell__content">
+        <div class="product-page-shell__top">
     <section class="product-top-grid gap-6 lg:gap-8 mb-4 lg:mb-8">
         @if($product->variants->isNotEmpty())
             <div class="product-variant-overlay" id="productVariantOverlay" aria-hidden="true">
@@ -139,24 +139,17 @@
                 @if($product->variants->isNotEmpty())
                     @livewire('product.variant-selector', ['product' => $product], key('variant-selector-'.$product->id))
                 @endif
-
-                <div class="lg:hidden mt-4">
-                    <div class="product-buy-box p-4">
-                        <div class="product-buy-box__seller">
-                            <div><span class="text-gray-500">فروشنده:</span> <strong class="text-gray-800 mr-1">{{ site_name() }}</strong></div>
-                            <span class="text-brand-green text-[11px] font-bold bg-emerald-50 px-2 py-1 rounded-lg">عملکرد عالی</span>
-                        </div>
-                        @livewire('product.add-to-cart', ['product' => $product], key('product-add-mobile-'.$product->id))
-                <div class="mt-3">
-                    @livewire('product.toggle-wishlist', ['product' => $product], key('wishlist-mobile-'.$product->id))
-                </div>
-                    </div>
-                </div>
             </div>
         </div>
 
     </section>
+        </div>
 
+        <aside class="product-page-shell__buy" aria-label="خرید محصول">
+            @include('shop.partials.product-buy-box', ['product' => $product])
+        </aside>
+
+        <div class="product-page-shell__rest">
     <section class="product-trust-row mb-8 md:mb-12">
         <div class="product-trust-item"><span>ارسال سریع</span></div>
         <div class="product-trust-item"><span>۷ روز بازگشت</span></div>
@@ -169,19 +162,6 @@
         'questionCount' => $questionCount,
     ])
         </div>
-
-        <aside class="product-page-shell__aside hidden lg:block" aria-label="خرید محصول">
-            <div class="product-buy-box p-4 md:p-5">
-                <div class="product-buy-box__seller">
-                    <div><span class="text-gray-500">فروشنده:</span> <strong class="text-gray-800 mr-1">{{ site_name() }}</strong></div>
-                    <span class="text-brand-green text-[11px] font-bold bg-emerald-50 px-2 py-1 rounded-lg">عملکرد عالی</span>
-                </div>
-                @livewire('product.add-to-cart', ['product' => $product], key('product-add-'.$product->id))
-                <div class="mt-3">
-                    @livewire('product.toggle-wishlist', ['product' => $product], key('wishlist-'.$product->id))
-                </div>
-            </div>
-        </aside>
     </div>
 
     @if($relatedProducts->isNotEmpty())

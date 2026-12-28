@@ -2,8 +2,10 @@ document.addEventListener('DOMContentLoaded', () => {
   initHeaderMetrics();
   initMobileBottomNavMetrics();
   initMegaMenu();
+  initMegaMenuLazyLoad();
   initMegaFamilyTabs();
   initMobileMegaSplit();
+  initCartBadgeSync();
   initBrandsNavDropdowns();
   initMainSwiper();
   initHomeHeroSwiper();
@@ -720,6 +722,7 @@ function initMegaMenu() {
   let timer = null;
   const open = () => {
     if (timer) { clearTimeout(timer); timer = null; }
+    loadMegaMenuPanels();
     megaBox.classList.add('is-open');
     megaBox.setAttribute('aria-hidden', 'false');
     document.body.classList.add('mega-menu-open');
@@ -822,6 +825,90 @@ function initMobileMegaSplit() {
   }
 }
 
+let megaMenuLoadPromise = null;
+
+function initMegaMenuLazyLoad() {
+  const trigger = document.querySelector('[onclick*="mobileMegaMenu"]');
+  trigger?.addEventListener('click', () => {
+    loadMegaMenuPanels();
+  });
+}
+
+function loadMegaMenuPanels() {
+  if (megaMenuLoadPromise) {
+    return megaMenuLoadPromise;
+  }
+
+  const megaBox = document.getElementById('megaMenuBox');
+  const url = megaBox?.dataset.megaMenuUrl;
+  if (!url) {
+    return Promise.resolve();
+  }
+
+  megaMenuLoadPromise = fetch(url, {
+    headers: { Accept: 'application/json' },
+    credentials: 'same-origin',
+  })
+    .then((response) => {
+      if (!response.ok) {
+        throw new Error('mega-menu');
+      }
+      return response.json();
+    })
+    .then((payload) => {
+      const desktop = document.querySelector('[data-mega-menu-desktop]');
+      if (desktop && payload.desktop) {
+        desktop.innerHTML = payload.desktop;
+        initMegaFamilyTabs();
+      }
+
+      const slot = document.querySelector('[data-mobile-mega-slot]');
+      if (slot && payload.mobile) {
+        const wasOpen = !slot.classList.contains('hidden');
+        const holder = document.createElement('div');
+        holder.innerHTML = payload.mobile.trim();
+        const next = holder.firstElementChild;
+        if (next) {
+          next.setAttribute('data-mobile-mega-slot', '');
+          next.classList.toggle('hidden', !wasOpen);
+          slot.replaceWith(next);
+          initMobileMegaSplit();
+        }
+      }
+    })
+    .catch(() => {
+      megaMenuLoadPromise = null;
+    });
+
+  return megaMenuLoadPromise;
+}
+
+function initCartBadgeSync() {
+  const register = () => {
+    if (typeof Livewire === 'undefined' || window.__cartBadgeSyncBound) {
+      return;
+    }
+    window.__cartBadgeSyncBound = true;
+    Livewire.on('cart-count-updated', (payload) => {
+      const count = payload && typeof payload === 'object' && 'count' in payload
+        ? payload.count
+        : payload;
+      syncCartBadges(count);
+    });
+  };
+
+  document.addEventListener('livewire:init', register);
+  register();
+}
+
+function syncCartBadges(count) {
+  const value = Number(count) || 0;
+  document.querySelectorAll('[data-cart-count], [data-cart-badge]').forEach((badge) => {
+    badge.textContent = value > 0 ? String(value) : '';
+    badge.toggleAttribute('hidden', value < 1);
+  });
+}
+
 function resetMobileMegaSplit() {
   const root = document.querySelector('[data-mobile-mega-split]');
   if (!root) {
@@ -887,6 +974,7 @@ function toggleElement(id, show) {
 
   if (id === 'mobileMenu') {
     if (show) {
+      loadMegaMenuPanels();
       el.classList.add('is-open');
       document.body.classList.add('mobile-menu-open');
       document.body.style.overflow = 'hidden';
@@ -907,6 +995,10 @@ function toggleElement(id, show) {
 }
 
 function toggleAccordion(id) {
+  if (id === 'mobileMegaMenu') {
+    loadMegaMenuPanels();
+  }
+
   const menu = document.getElementById(id);
   if (!menu) {
     return;

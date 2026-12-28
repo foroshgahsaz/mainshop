@@ -826,6 +826,7 @@ php artisan cache:clear          # پاک کردن
 - **Livewire پنل:** Filament اسکریپت Livewire را تزریق نمی‌کند. `@livewireStyles` در `filament.hooks.styles` و `@livewireScripts` در `filament.hooks.scripts` لازم است؛ وگرنه فرم ویرایش خالی می‌ماند و دکمه‌های ذخیره/حذف در حالت loading می‌چرخند.
 - **فایل عمومی `/thumb` و `/data`:** بدون کوکی session؛ `Cache-Control: public, max-age=31536000`. محتوای فایل عوض نمی‌شود.
 - **موج ۲ سرعت:** `rich-content.css` فقط در صفحهٔ محصول، بلاگ و برگه. پیشنهاد جستجو فقط نام و کد کالا را می‌گردد؛ جستجوی صفحهٔ محصولات همچنان توضیحات را هم می‌بیند. هیچ محصول، سفارش یا فایلی حذف نمی‌شود.
+- **موج ۳ سرعت:** یک `CartCounter` در هدر؛ بج سبد پایین موبایل HTML است و با رویداد `cart-count-updated` همگام می‌شود. صفحهٔ محصول یک باکس خرید دارد و CSS جای آن را برای موبایل/دسکتاپ عوض می‌کند. HTML اول مگا منو فقط لینک دسته‌ها را دارد؛ پنل کامل بعد از اولین باز شدن از `GET /shop/mega-menu` می‌آید. فونت Thin از `fonts.css` لود نمی‌شود (فایل روی دیسک می‌ماند) و Regular پیش‌بارگذاری می‌شود. وزن‌های ۴۰۰/۷۰۰/۸۰۰/۹۰۰ می‌مانند.
 
 ### Production (الزامی)
 
@@ -1245,7 +1246,7 @@ $settings->site();       // نام سایت، لوگو، ...
 
 ### مگا منو (درخت دسته)
 
-وقتی حداقل یک `Category` ریشه با `show_in_mega` فعال باشد، payload هدر (`ShopCacheService::headerPayload`) شامل `megaMenu` از `MegaMenuPayloadBuilder` است (کلیدهای `roots` / `has_category_tree` و alias `families` برای سازگاری view). `navCategories` برای مگا خالی می‌شود. UI: `overlays.blade.php` (دسکتاپ) و `mobile-menu.blade.php` (موبایل: مگا/محصولات **اول** لیست؛ split دوستونه با `mobile-mega-split` و `initMobileMegaSplit`؛ همان payload دسکتاپ؛ پنل دسکتاپ زیر ۷۶۸px مخفی است). مهاجرت از مدل خانواده: [dev/10-catalog-category-only.md](dev/10-catalog-category-only.md). تاریخچه خانواده‌محور: [dev/09-mega-menu-families.md](dev/09-mega-menu-families.md).
+وقتی حداقل یک `Category` ریشه با `show_in_mega` فعال باشد، payload هدر (`ShopCacheService::headerPayload`) شامل `megaMenu` از `MegaMenuPayloadBuilder` است (کلیدهای `roots` / `has_category_tree` و alias `families` برای سازگاری view). `navCategories` برای مگا خالی می‌شود. HTML اول: لینک‌های `mega-menu-fallback` داخل `overlays.blade.php` و `mobile-menu.blade.php`. پنل کامل بعد از اولین باز شدن منو از `GET /shop/mega-menu` (`ShopMegaMenuController`) می‌آید و `initMegaFamilyTabs` / `initMobileMegaSplit` دوباره وصل می‌شوند. اگر درخواست شکست بخورد همان لینک‌های دسته قابل استفاده‌اند. مهاجرت از مدل خانواده: [dev/10-catalog-category-only.md](dev/10-catalog-category-only.md). تاریخچه خانواده‌محور: [dev/09-mega-menu-families.md](dev/09-mega-menu-families.md).
 
 | موجودیت | Resource / سرویس |
 |---------|------------------|
@@ -1463,6 +1464,7 @@ resources/views/layouts/shop.blade.php
 
 | تاریخ | توضیح |
 |-------|--------|
+| 2026-12-28 | سرعت موج ۳: یک CartCounter، یک باکس خرید محصول، مگا منوی تنبل، حذف لود فونت Thin — §11 |
 | 2026-12-28 | سرعت موج ۲: کش هدفمند محصول، CSS محتوای غنی فقط صفحات لازم، پیشنهاد جستجو روی نام و SKU — §11 |
 | 2026-12-28 | رفع پنل: بعد از `inject_assets=false` اسکریپت/استایل Livewire در hookهای Filament لود می‌شود تا ویرایش ادمین داده را نشان دهد — §11 |
 | 2026-12-28 | سرعت موج ۱: Livewire یک‌بار (`inject_assets=false` + `livewire.min.js`)؛ `/thumb` و `/data` بدون کوکی session؛ `deploy-recover` فایل min می‌سازد بدون حذف اصل — §11 |

@@ -8,8 +8,6 @@ use Livewire\Component;
 
 class CartCounter extends Component
 {
-    public string $variant = 'header';
-
     public int $count = 0;
 
     public function mount(CartService $cart): void
@@ -21,6 +19,7 @@ class CartCounter extends Component
     public function refreshCount(CartService $cart): void
     {
         $this->count = $cart->count();
+        $this->dispatch('cart-count-updated', count: $this->count);
     }
 
     public function render()

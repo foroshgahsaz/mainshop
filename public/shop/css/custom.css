@@ -1392,6 +1392,27 @@ body.mobile-menu-open {
   }
 }
 
+.shop-mega-fallback {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+.shop-mega-fallback a {
+  color: #374151;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+.shop-mega-fallback a:hover {
+  color: #3bb371;
+}
+
+.cart-badge[hidden],
+.mobile-bottom-nav__badge[hidden] {
+  display: none !important;
+}
+
 .shop-mega-menu.is-open {
   display: block !important;
 }

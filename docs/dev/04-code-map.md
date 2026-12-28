@@ -24,6 +24,7 @@
 | `app/Providers/Filament/RepresentativePanelProvider.php` | پنل `/representative` |
 | `app/Http/Controllers/Representative/RepresentativeBranchRegisterController.php` | صفحهٔ عمومی `/representative/branch/register/` (درخواست نمایندگی — استاتیک) |
 | `app/Http/Controllers/Plans/HowToBuyController.php` | راهنمای خرید اقساطی `/how-to-buy/` |
+| `app/Http/Controllers/ShopMegaMenuController.php` | `GET /shop/mega-menu` — HTML پنل مگا دسکتاپ و موبایل بعد از اولین باز شدن |
 
 ---
 
@@ -164,7 +165,7 @@ app/Services/
 
 ## Tests
 
-`tests/Feature/` — ۵۰+ فایل؛ مهم: `CheckoutAndPaymentLaunchTest`, `SalesManagerAccessTest`, `UnifiedLoginTest`, `RepresentativePhase1Test`, `AdminOtpLoginTest`.
+`tests/Feature/` — ۵۰+ فایل؛ مهم: `CheckoutAndPaymentLaunchTest`, `SalesManagerAccessTest`, `UnifiedLoginTest`, `RepresentativePhase1Test`, `AdminOtpLoginTest`, `ShopPerfWave2Test`, `ShopPerfWave3Test`.
 
 ---
 
@@ -176,9 +177,11 @@ app/Services/
 | `app/Services/Shop/CategoryTreeService.php` | descendant ids برای فیلتر محصول در زیرشاخه |
 | `app/Services/Representative/RepresentativeCategoryCatalogLookup.php` | ویزارد نماینده — drill دسته + برند |
 | `app/Models/MegaMenuLink.php` | لینک دستی ستون/زیرآیتم |
-| `resources/views/shop/partials/overlays.blade.php` | مگا دسکتاپ + مودال جستجو |
-| `resources/views/shop/partials/mobile-menu.blade.php` | drill-down موبایل |
-| `public/shop/js/main.js` | `initMegaFamilyTabs`, `initMobileMegaDrill` |
+| `resources/views/shop/partials/overlays.blade.php` | مگا دسکتاپ (لینک اولیه) + مودال جستجو |
+| `resources/views/shop/partials/mobile-menu.blade.php` | منوی موبایل؛ پنل مگا بعد از اولین باز شدن |
+| `resources/views/shop/partials/mega-menu-fallback.blade.php` | لینک دسته در HTML اول |
+| `app/Http/Controllers/ShopMegaMenuController.php` | پنل کامل مگا بعد از اولین باز شدن |
+| `public/shop/js/main.js` | `initMegaFamilyTabs`, `initMobileMegaSplit`, بارگذاری تنبل مگا |
 
 ---
 

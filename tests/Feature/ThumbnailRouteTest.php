@@ -28,15 +28,16 @@ class ThumbnailRouteTest extends TestCase
         $response->assertOk();
     }
 
-    public function test_thumbnail_route_returns_storage_url_when_source_is_missing(): void
+    public function test_display_url_uses_thumb_route_even_when_source_not_checked_at_render_time(): void
     {
         Storage::fake('public');
 
         $url = app(DisplayImageService::class)->url('categories', 'categories/missing.webp');
 
         $this->assertNotNull($url);
-        $this->assertStringContainsString('categories/missing.webp', $url);
-        $this->assertStringNotContainsString('/thumb/', $url);
+        $this->assertStringContainsString('/thumb/categories/', $url);
+
+        $this->get(parse_url($url, PHP_URL_PATH))->assertNotFound();
     }
 
     public function test_thumbnail_route_returns_404_for_unknown_section(): void

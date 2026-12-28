@@ -16,13 +16,10 @@ class WarmShopCache extends Command
         $driver = config('cache.default');
         $this->info("Cache driver: {$driver}");
 
-        if (! in_array($driver, ['redis', 'memcached'], true)) {
-            $this->warn('برای بهترین عملکرد CACHE_STORE=redis تنظیم کنید.');
-        }
-
-        $this->info('در حال گرم‌کردن کش...');
+        $this->info('در حال گرم‌کردن کش و تامبنیل‌های نمایشی صفحهٔ اصلی...');
         $cache->warm();
-        $this->info('✅ کش فروشگاه آماده است.');
+        $this->info('✅ کش فروشگاه آماده است (payload + تصاویر /thumb در دیسک).');
+        $this->line("Cache driver: {$driver}");
 
         return self::SUCCESS;
     }

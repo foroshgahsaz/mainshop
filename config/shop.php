@@ -102,4 +102,13 @@ return [
         'css_version' => (int) env('SHOP_CSS_VERSION', 22),
     ],
 
+    /**
+     * تأیید deploy روی سرور: GET /up/build — خواندن revision فعلی.
+     * Webhook تست (POST /internal/deploy/webhook): بعد از رسیدن کد جدید، deploy-recover + cache-warm.
+     * توکن را در Liara/GitHub webhook بگذارید؛ git pull را خود پلتفرم انجام می‌دهد.
+     */
+    'deploy' => [
+        'webhook_token' => (string) env('DEPLOY_WEBHOOK_TOKEN', ''),
+    ],
+
 ];

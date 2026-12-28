@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Services\Settings\HomepageSettingsService;
+use App\Support\DeployRevision;
 use App\Support\ShopStoragePaths;
 use App\Support\StoragePermissionFixer;
 use Illuminate\Console\Command;
@@ -19,6 +20,11 @@ class ShopDeployRecover extends Command
     public function handle(): int
     {
         $this->ensurePersistentStorageDirectories();
+
+        $revision = DeployRevision::stamp();
+        if ($revision !== null) {
+            $this->components->info('Deploy revision stamped: '.($revision['short'] ?? $revision['sha']));
+        }
 
         $this->components->info('Clearing cached config, routes, views, and application cache…');
 

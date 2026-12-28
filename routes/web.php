@@ -22,6 +22,8 @@ use App\Http\Controllers\Representative\RepresentativeBranchRegisterController;
 use App\Http\Controllers\Representative\RepresentativePaymentResultController;
 use App\Http\Controllers\ShopSearchSuggestController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\Ops\DeployBuildController;
+use App\Http\Controllers\Ops\DeployWebhookController;
 use App\Http\Controllers\ThumbnailController;
 use App\Support\PublicDiskFileMime;
 use App\Livewire\Account\AccountDashboard;
@@ -37,6 +39,12 @@ use App\Livewire\Cart\CartPage;
 use App\Livewire\Checkout\CheckoutPage;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+
+Route::get('/up/build', DeployBuildController::class)->name('ops.deploy.build');
+
+Route::post('/internal/deploy/webhook', DeployWebhookController::class)
+    ->middleware('throttle:10,1')
+    ->name('ops.deploy.webhook');
 
 Route::get('/thumb/{section}/{path}', ThumbnailController::class)
     ->where('path', '.*')

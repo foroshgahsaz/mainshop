@@ -149,7 +149,8 @@ php artisan queue:work --sleep=3 --tries=3
 ## ۷. بعد از deploy — smoke test
 
 1. `GET /up` — health Laravel
-2. صفحهٔ اصلی فروشگاه
+2. `GET /up/build` — JSON شامل `revision_short` و `stamped_at` (تأیید اینکه سرور همان commit را دارد)
+3. صفحهٔ اصلی فروشگاه
 3. `/admin/login` — OTP تست
 4. آپلود یک تصویر در ادمین (media)
 5. `php artisan shop:health-check` (بخش‌های code, storage)
@@ -158,10 +159,19 @@ php artisan queue:work --sleep=3 --tries=3
 
 ## ۸. بدون git روی پاد
 
-نسخهٔ کد را از **image tag / Liara deploy log** بگیرید. برای مقایسه با GitHub:
+نسخهٔ کد را از **`GET /up/build`** یا Liara deploy log بگیرید. `shop:deploy-recover` بعد از هر اجرا commit را در `storage/app/deploy-revision.json` ثبت می‌کند (یا از `GITHUB_SHA` / `DEPLOY_REVISION` در env).
 
-- commit hash در CI/CD
-- یا `grep redirectAfterAdminLogin app/Filament/Pages/Auth/Login.php` برای feature خاص
+### Webhook تست پس از deploy
+
+وقتی Liara کد جدید را deploy کرد، می‌توانید یک webhook بزنید تا **بدون SSH** همان کارهای دستی انجام شود:
+
+1. در env: `DEPLOY_WEBHOOK_TOKEN` (رشتهٔ طولانی تصادفی)
+2. `POST https://your-domain/internal/deploy/webhook`
+   - هدر: `X-Deploy-Token: <token>`
+   - بدنهٔ اختیاری JSON: `{ "revision": "<commit-sha از GitHub>" }`
+3. پاسخ: `deploy-recover` + `cache-warm` + `build` فعلی
+
+این endpoint **`git pull` نمی‌زند** — دریافت کد از Git همان deploy پلتفرم است؛ webhook فقط کش و migrate را هم‌تراز می‌کند.
 
 ---
 

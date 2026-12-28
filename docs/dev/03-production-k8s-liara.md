@@ -48,6 +48,8 @@ php artisan migrate --force && php artisan shop:deploy-recover
 
 `shop:deploy-recover` چه می‌کند:
 
+- ساخت فایل‌های min فروشگاه (`shop:minify-assets`) بدون حذف CSS/JS اصلی
+
 - پاک کردن config/route/view/cache و **Filament component cache** (`filament:clear-cached-components`) — **بدون این مرحله، routeهای تازهٔ deploy (صفحهٔ عمومی یا Resource ادمین مثل `/admin/otp-messages`) ممکن است 404 بدهند**
 - `migrate --force`
 - در صورت سالم بودن Redis: `--optimize` (config/route/view cache)

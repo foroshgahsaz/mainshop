@@ -26,6 +26,7 @@ use App\Http\Controllers\Ops\DeployBuildController;
 use App\Http\Controllers\Ops\DeployWebhookController;
 use App\Http\Controllers\ThumbnailController;
 use App\Support\PublicDiskFileMime;
+use App\Support\StatelessPublicAsset;
 use App\Livewire\Account\AccountDashboard;
 use App\Livewire\Account\AddressManager;
 use App\Livewire\Account\OrderList;
@@ -48,6 +49,7 @@ Route::post('/internal/deploy/webhook', DeployWebhookController::class)
 
 Route::get('/thumb/{section}/{path}', ThumbnailController::class)
     ->where('path', '.*')
+    ->withoutMiddleware(StatelessPublicAsset::withoutMiddleware())
     ->name('shop.thumbnail');
 
 Route::get('/data/{path}', function (string $path) {
@@ -64,7 +66,7 @@ Route::get('/data/{path}', function (string $path) {
     }
 
     $absolute = $disk->path($path);
-    $headers = [];
+    $headers = StatelessPublicAsset::cacheHeaders();
     $mime = PublicDiskFileMime::forPath($path);
 
     if ($mime !== null) {
@@ -72,7 +74,9 @@ Route::get('/data/{path}', function (string $path) {
     }
 
     return response()->file($absolute, $headers);
-})->where('path', '.*')->name('filesystem.public');
+})->where('path', '.*')
+    ->withoutMiddleware(StatelessPublicAsset::withoutMiddleware())
+    ->name('filesystem.public');
 
 Route::get('/session/ping', fn () => response()->noContent()->header('Cache-Control', 'no-store'))
     ->middleware('throttle:30,1')

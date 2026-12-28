@@ -13,6 +13,12 @@ class ShopAssetTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        ShopAsset::forgetUrlMemo();
+    }
+
     public function test_serves_original_when_minify_disabled(): void
     {
         $this->assertSame('shop/css/custom.css', ShopAsset::resolvePath('shop/css/custom.css', 'custom_css'));

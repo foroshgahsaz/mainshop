@@ -95,6 +95,15 @@ class ShopDeployRecover extends Command
             $this->components->error(\App\Support\OrderProformaSplitColumns::migrationHint());
         }
 
+        if (array_key_exists('shop:minify-assets', Artisan::all())) {
+            $this->components->info('Building minified shop CSS/JS (original files are kept)…');
+            Artisan::call('shop:minify-assets');
+            $minifyOut = trim(Artisan::output());
+            if ($minifyOut !== '') {
+                $this->line($minifyOut);
+            }
+        }
+
         if (array_key_exists('payments:archive-logs', Artisan::all())) {
             Artisan::call('payments:archive-logs');
             $this->line(trim(Artisan::output()));

@@ -140,7 +140,7 @@ app/Services/
 
 | دستور | کار |
 |--------|-----|
-| `shop:deploy-recover` | deploy ایمن + migrate |
+| `shop:deploy-recover` | deploy ایمن + migrate + ساخت min فروشگاه (بدون حذف فایل اصلی) |
 | `shop:expire-pending-orders` | انقضای سفارش/رزرو |
 | `shop:health-check` | تشخیص سلامت |
 | `shop:diagnose-uploads` | آپلود |

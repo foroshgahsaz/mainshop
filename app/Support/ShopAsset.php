@@ -10,12 +10,20 @@ final class ShopAsset
 {
     public const MIN_STORAGE_PREFIX = 'shop-min';
 
+    /** @var array<string, string> */
+    private static array $urlMemo = [];
+
     /**
      * آدرس فایل استاتیک فروشگاه با نسخه؛ در صورت تنظیم ادمین و وجود .min همان سرو می‌شود.
      */
     public static function url(string $publicPath, ?string $assetKey = null): string
     {
         $publicPath = ltrim(str_replace('\\', '/', $publicPath), '/');
+        $memoKey = $publicPath.'|'.($assetKey ?? '');
+
+        if (isset(self::$urlMemo[$memoKey])) {
+            return self::$urlMemo[$memoKey];
+        }
 
         $key = $assetKey ?? self::keyForPath($publicPath);
         $serveMin = $key !== null
@@ -30,7 +38,7 @@ final class ShopAsset
             if (Storage::disk('public')->exists($storageRelative)) {
                 $mtime = (int) Storage::disk('public')->lastModified($storageRelative);
 
-                return self::publicDiskUrl($storageRelative).'?v='.$version.'-'.$mtime;
+                return self::$urlMemo[$memoKey] = self::publicDiskUrl($storageRelative).'?v='.$version.'-'.$mtime;
             }
 
             $minPublic = self::minPathFor($publicPath);
@@ -39,14 +47,19 @@ final class ShopAsset
             if (is_file($fullPath)) {
                 $mtime = (int) filemtime($fullPath);
 
-                return asset($minPublic).'?v='.$version.'-'.$mtime;
+                return self::$urlMemo[$memoKey] = asset($minPublic).'?v='.$version.'-'.$mtime;
             }
         }
 
         $fullPath = public_path($publicPath);
         $mtime = is_file($fullPath) ? (int) filemtime($fullPath) : 1;
 
-        return asset($publicPath).'?v='.$version.'-'.$mtime;
+        return self::$urlMemo[$memoKey] = asset($publicPath).'?v='.$version.'-'.$mtime;
+    }
+
+    public static function forgetUrlMemo(): void
+    {
+        self::$urlMemo = [];
     }
 
     public static function resolvePath(string $publicPath, ?string $assetKey = null): string

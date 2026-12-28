@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductImage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ShopSearchSuggestTest extends TestCase
@@ -77,5 +79,44 @@ class ShopSearchSuggestTest extends TestCase
             ->assertJsonPath('total', 7)
             ->assertJsonCount(5, 'items')
             ->assertJsonStructure(['all_results_url']);
+    }
+
+    public function test_suggest_returns_product_thumb_url_not_full_image(): void
+    {
+        Storage::fake('public');
+
+        $category = Category::query()->create([
+            'name' => 'ظروف',
+            'slug' => 'dishes-thumb',
+            'is_active' => true,
+        ]);
+
+        $product = Product::query()->create([
+            'category_id' => $category->id,
+            'name' => 'سرویس لورین آزمایشی',
+            'slug' => 'lorin-test-thumb',
+            'price' => 100000,
+            'stock' => 3,
+            'is_active' => true,
+        ]);
+
+        $path = 'products/test-lorin.webp';
+        Storage::disk('public')->put($path, 'fake-image-bytes');
+
+        ProductImage::query()->create([
+            'product_id' => $product->id,
+            'image' => $path,
+            'is_primary' => true,
+            'position' => 0,
+        ]);
+
+        $response = $this->getJson(route('shop.search.suggest', ['q' => 'لورین']));
+
+        $response->assertOk()
+            ->assertJsonPath('items.0.name', 'سرویس لورین آزمایشی');
+
+        $imageUrl = (string) $response->json('items.0.image');
+        $this->assertStringContainsString('/thumb/product_thumb/', $imageUrl);
+        $this->assertStringNotContainsString('/data/products/', $imageUrl);
     }
 }

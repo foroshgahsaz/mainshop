@@ -806,6 +806,8 @@ $middleware->validateCsrfTokens(except: [
 
 هر save روی Product، Category، Brand، MenuItem، ... → `ShopCacheService::forget*()`
 
+ویرایش یک محصول کش همان محصول، محصولات مرتبط، صفحهٔ اصلی، و **صفحهٔ اول** لیست‌ها را پاک می‌کند. صفحه‌های بعدی لیست تا پایان TTL می‌مانند. تغییر دسته یا برند هنوز کل کش لیست را پاک می‌کند. `ShopCacheService` در هر درخواست یک نمونه است.
+
 ### دستورات
 
 ```bash
@@ -823,6 +825,7 @@ php artisan cache:clear          # پاک کردن
 - **Livewire فروشگاه:** فقط یک اسکریپت `livewire.min.js` از `partials.livewire-scripts`؛ `config/livewire.php` مقدار `inject_assets=false` تا Livewire دوباره تزریق نکند.
 - **Livewire پنل:** Filament اسکریپت Livewire را تزریق نمی‌کند. `@livewireStyles` در `filament.hooks.styles` و `@livewireScripts` در `filament.hooks.scripts` لازم است؛ وگرنه فرم ویرایش خالی می‌ماند و دکمه‌های ذخیره/حذف در حالت loading می‌چرخند.
 - **فایل عمومی `/thumb` و `/data`:** بدون کوکی session؛ `Cache-Control: public, max-age=31536000`. محتوای فایل عوض نمی‌شود.
+- **موج ۲ سرعت:** `rich-content.css` فقط در صفحهٔ محصول، بلاگ و برگه. پیشنهاد جستجو فقط نام و کد کالا را می‌گردد؛ جستجوی صفحهٔ محصولات همچنان توضیحات را هم می‌بیند. هیچ محصول، سفارش یا فایلی حذف نمی‌شود.
 
 ### Production (الزامی)
 
@@ -1460,6 +1463,7 @@ resources/views/layouts/shop.blade.php
 
 | تاریخ | توضیح |
 |-------|--------|
+| 2026-12-28 | سرعت موج ۲: کش هدفمند محصول، CSS محتوای غنی فقط صفحات لازم، پیشنهاد جستجو روی نام و SKU — §11 |
 | 2026-12-28 | رفع پنل: بعد از `inject_assets=false` اسکریپت/استایل Livewire در hookهای Filament لود می‌شود تا ویرایش ادمین داده را نشان دهد — §11 |
 | 2026-12-28 | سرعت موج ۱: Livewire یک‌بار (`inject_assets=false` + `livewire.min.js`)؛ `/thumb` و `/data` بدون کوکی session؛ `deploy-recover` فایل min می‌سازد بدون حذف اصل — §11 |
 | 2026-12-28 | تست deploy: `GET /up/build` + webhook `POST /internal/deploy/webhook` (`DEPLOY_WEBHOOK_TOKEN`) — [dev/03](dev/03-production-k8s-liara.md) §8 |

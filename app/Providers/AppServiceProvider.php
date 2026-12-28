@@ -96,6 +96,7 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->singleton(PaymentGatewayCatalog::class);
         $this->app->singleton(SettingsService::class);
+        $this->app->scoped(ShopCacheService::class);
         $this->app->scoped(SalesRegionService::class);
 
         $this->app->singleton(LoginResponse::class, AdminLoginResponse::class);

@@ -11,6 +11,7 @@
         $siteSettings = app(\App\Services\Settings\SettingsService::class)->site();
         $needsListingAssets = request()->routeIs('products.*', 'categories.*', 'brands.*', 'pages.show');
         $needsSwiper = request()->routeIs('home', 'products.show') || $needsListingAssets;
+        $needsRichContent = request()->routeIs('products.show', 'blog.show', 'pages.show');
     @endphp
     <script>
         window.__shopPrice = {
@@ -38,7 +39,9 @@
         <link rel="stylesheet" href="{{ asset('shop/vendor/swiper/swiper-bundle.min.css') }}">
     @endif
     <link rel="stylesheet" href="{{ ShopAsset::url('shop/css/custom.css', 'custom_css') }}">
-    <link rel="stylesheet" href="{{ ShopAsset::url('shop/css/rich-content.css', 'rich_content_css') }}">
+    @if ($needsRichContent)
+        <link rel="stylesheet" href="{{ ShopAsset::url('shop/css/rich-content.css', 'rich_content_css') }}">
+    @endif
     @if ($needsListingAssets)
         <link rel="stylesheet" href="{{ ShopAsset::url('shop/css/listing.css', 'listing_css') }}">
     @endif

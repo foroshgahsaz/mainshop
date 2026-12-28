@@ -20,6 +20,7 @@ use App\Http\Controllers\Representative\PaymentReceiptPdfController;
 use App\Http\Controllers\Representative\ProformaPdfController;
 use App\Http\Controllers\Representative\RepresentativeBranchRegisterController;
 use App\Http\Controllers\Representative\RepresentativePaymentResultController;
+use App\Http\Controllers\ShopMegaMenuController;
 use App\Http\Controllers\ShopSearchSuggestController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\Ops\DeployBuildController;
@@ -103,6 +104,7 @@ Route::get('/blackfriday/', BlackFridayController::class)->name('campaigns.black
 Route::get('/yalda', YaldaController::class)->name('campaigns.yalda');
 
 Route::get('/shop/search/suggest', ShopSearchSuggestController::class)->name('shop.search.suggest');
+Route::get('/shop/mega-menu', ShopMegaMenuController::class)->name('shop.mega-menu');
 
 Route::get('/products', [ProductController::class, 'index'])->name('products.index');
 Route::get('/products/{product:slug}', [ProductController::class, 'show'])->name('products.show');

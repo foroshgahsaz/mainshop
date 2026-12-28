@@ -47,6 +47,18 @@ class EnsureShopNotInMaintenance
 
     protected function shouldBypass(Request $request): bool
     {
-        return $request->is('admin', 'admin/*', 'up', 'up/*', 'internal/deploy/*', 'payment/callback', 'payment/callback/*');
+        return $request->is(
+            'admin',
+            'admin/*',
+            'up',
+            'up/*',
+            'internal/deploy/*',
+            'thumb',
+            'thumb/*',
+            'data',
+            'data/*',
+            'payment/callback',
+            'payment/callback/*',
+        );
     }
 }

@@ -819,7 +819,9 @@ php artisan cache:clear          # پاک کردن
 - **نمایش:** برای سکشن‌های `homepage-images` با `enabled: true`، URL به `/thumb/{section}/{path}` می‌رود؛ اولین درخواست هر تصویر روی **همان پاد PHP** resize می‌کند (GD/Imagick). کش فایل: `storage/.../thumbs/{section}/…`.
 - **رفع لگ بعد از deploy:** `shop:cache-warm` علاوه بر کش Laravel، تامبنیل‌های صفحهٔ اصلی و **صفحهٔ اول لیست محصولات** (`product_listing`) را روی دیسک می‌سازد تا بازدیدکننده اول CPU نخورد.
 - **HTML:** ساخت URL تامبنیل دیگر برای هر `<img>` یک `Storage::exists` هم‌زمان نمی‌زند (`DisplayImageService::url`).
-- **فشرده‌سازی CSS/JS:** ادمین → فشرده‌سازی فروشگاه + `shop:minify-assets` (اختیاری ولی ~۱۰۰KB+ کمتر در هر صفحه).
+- **فشرده‌سازی CSS/JS:** ادمین → فشرده‌سازی فروشگاه + `shop:minify-assets`. `shop:deploy-recover` فایل‌های min را می‌سازد و **فایل اصلی را پاک نمی‌کند**؛ سرو min فقط وقتی در ادمین فعال باشد.
+- **Livewire فروشگاه:** فقط یک اسکریپت `livewire.min.js` از `partials.livewire-scripts`؛ `config/livewire.php` مقدار `inject_assets=false` تا Livewire دوباره تزریق نکند. پنل Filament اسکریپت خودش را دارد.
+- **فایل عمومی `/thumb` و `/data`:** بدون کوکی session؛ `Cache-Control: public, max-age=31536000`. محتوای فایل عوض نمی‌شود.
 
 ### Production (الزامی)
 
@@ -1457,6 +1459,7 @@ resources/views/layouts/shop.blade.php
 
 | تاریخ | توضیح |
 |-------|--------|
+| 2026-12-28 | سرعت موج ۱: Livewire یک‌بار (`inject_assets=false` + `livewire.min.js`)؛ `/thumb` و `/data` بدون کوکی session؛ `deploy-recover` فایل min می‌سازد بدون حذف اصل — §11 |
 | 2026-12-28 | تست deploy: `GET /up/build` + webhook `POST /internal/deploy/webhook` (`DEPLOY_WEBHOOK_TOKEN`) — [dev/03](dev/03-production-k8s-liara.md) §8 |
 | 2026-12-27 | سرعت فروشگاه: حذف `exists` هم‌زمان هنگام ساخت URL تامبنیل؛ `shop:cache-warm` پیش‌ساخت thumbs صفحهٔ اصلی؛ کم‌کردن query هدر (`HeaderAuth` بدون `fresh` هر رندر) — §11 |
 | 2026-12-26 | لیست سفارش: **نوپی** — ستون کد پیگیری درگاه = `refNumber` (نه توکن UUID) در `Payment::gatewayTrackingReference` |

@@ -4,6 +4,7 @@ namespace App\Services\Media;
 
 use App\Support\MediaPath;
 use App\Support\ShopMedia;
+use App\Support\StatelessPublicAsset;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -111,12 +112,10 @@ class DisplayImageService
         }
 
         if (! $disk->exists($cachePath)) {
-            return response()->file($disk->path($path));
+            return response()->file($disk->path($path), StatelessPublicAsset::cacheHeaders());
         }
 
-        return response()->file($disk->path($cachePath), [
-            'Cache-Control' => 'public, max-age=31536000',
-        ]);
+        return response()->file($disk->path($cachePath), StatelessPublicAsset::cacheHeaders());
     }
 
     /** @return array<string, mixed> */

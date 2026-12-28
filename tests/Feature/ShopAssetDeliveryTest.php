@@ -37,6 +37,16 @@ class ShopAssetDeliveryTest extends TestCase
         $this->assertStringNotContainsString('vendor/livewire/livewire.js?', $html);
     }
 
+    public function test_admin_login_includes_livewire_assets(): void
+    {
+        $html = $this->get('/admin/login')->assertOk()->getContent();
+
+        $scriptCount = substr_count($html, 'livewire.min.js') + substr_count($html, '/livewire/livewire.js');
+
+        $this->assertSame(1, $scriptCount);
+        $this->assertStringContainsString('[wire\\:loading]', $html);
+    }
+
     public function test_thumbnail_response_has_no_session_cookie_and_long_cache(): void
     {
         Storage::fake('public');

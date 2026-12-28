@@ -1,3 +1,5 @@
+{{-- Filament اسکریپت Livewire را خودش نمی‌گذارد. بعد از inject_assets=false باید صریح لود شود. --}}
+@livewireStyles
 @include('filament.hooks.critical-admin-sidebar')
 @php
     $adminAssetV = max(

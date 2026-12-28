@@ -86,6 +86,8 @@
 
 `app/Livewire/Auth/*`, `Cart/*`, `Checkout/CheckoutPage.php`, `Product/*`, `Account/*`, `Layout/HeaderAuth.php`, `Admin/MediaLibraryGrid.php`.
 
+`inject_assets=false`. فروشگاه: `partials.livewire-scripts`. پنل Filament: `@livewireStyles` / `@livewireScripts` در `resources/views/filament/hooks/styles.blade.php` و `scripts.blade.php`.
+
 ---
 
 ## SEO ادمین (بدون AI)
